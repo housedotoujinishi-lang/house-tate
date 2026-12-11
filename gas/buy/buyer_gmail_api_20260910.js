@@ -374,9 +374,11 @@ function crmDeltaInit_(props, email, now, options) {
   return crmDeltaCommit_(props, state);
 }
 
-/** Merge an entire API page, including its checkpoint patch, without mutating state. */
-function crmDeltaMerge_(state, entries, patch) {
-  var next = crmDeltaCheckedClone_(state), byId = Object.create(null);
+/** Merge an entire API page, including its checkpoint patch, without mutating state.
+ * maxBytes 省略時は増加抑制の既定値（7500）。既存項目への provider 付与など微小更新は
+ * 呼び出し側が CRM_DELTA_HARD_BYTES_ を渡して満杯状態でも通す（2026-12-11） */
+function crmDeltaMerge_(state, entries, patch, maxBytes) {
+  var next = crmDeltaCheckedClone_(state, maxBytes), byId = Object.create(null);
   if (!Array.isArray(entries)) throw new Error('Gmail queue への追加形式が不正です');
   next.queue.forEach(function(item) { byId[item.id] = item; });
   entries.forEach(function(entry) {
@@ -401,7 +403,7 @@ function crmDeltaMerge_(state, entries, patch) {
     if (key === 'historyPageToken' && patch[key] == null) delete next[key];
     else next[key] = crmDeltaClone_(patch[key]);
   });
-  return crmDeltaCheckedClone_(next);
+  return crmDeltaCheckedClone_(next, maxBytes);
 }
 
 /** Fresh work comes first; reserve at most one slot for a due pending item. */
@@ -546,7 +548,8 @@ function crmApiDiscoveryBuyerQuery_() {
 }
 
 function crmApiDiscover_(props, state, metrics, now) {
-  state = crmDeltaCheckedClone_(state);
+  // 入口の防御的コピーは物理上限で通す。増加の抑制は crmApiDiscoveryCommit_ 側が担う（2026-12-11）
+  state = crmDeltaCheckedClone_(state, CRM_DELTA_HARD_BYTES_);
   metrics = metrics || {};
   if (!crmDeltaTime_(now)) throw new Error('Gmail 差分検索の実行時刻が不正です');
   var free = CRM_API_DISCOVERY_QUEUE_TARGET_ - state.queue.length;
@@ -891,7 +894,7 @@ function buyerApiIngest_(mode, startedAt) {
         if (!item.provider) {
           out.metrics.metadata++;
           candidate = buyerApiIsCandidate_(buyerApiResource_(Gmail.Users.Messages.get('me', item.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }), item.id));
-          state = crmDeltaCommit_(props, crmDeltaMerge_(state, [{ id: item.id, provider: candidate ? 'buyer' : 'other' }]));
+          state = crmDeltaCommit_(props, crmDeltaMerge_(state, [{ id: item.id, provider: candidate ? 'buyer' : 'other' }], null, CRM_DELTA_HARD_BYTES_));
         }
         if (!candidate) { state = buyerApiAck_(props, state, selectedIds, [item.id]); out.rejected++; continue; }
         if (out.metrics.full >= (hasRetry && item.status !== 'pending' ? 6 : 8)) continue;
@@ -935,7 +938,10 @@ function buyerApiIngest_(mode, startedAt) {
         }
         if (e && e.buyerBlockExpansion) throw e;
         if (buyerApiErrorKind_(e) !== 'other') throw e;
-        state = buyerApiPending_(props, state, item.id, now, originalWriteStarted ? 'original_write_pending' : e.code || 'original_or_parse_pending');
+        // 原因調査のため実メッセージの先頭を保留コードとログに残す（2026-12-11）
+        if (out.itemErrors == null) out.itemErrors = [];
+        if (out.itemErrors.length < 3) out.itemErrors.push(String(e && e.message || e).slice(0, 110));
+        state = buyerApiPending_(props, state, item.id, now, originalWriteStarted ? 'original_write_pending' : e.code || ('P:' + String(e && e.message || e).slice(0, 45)));
       }
     }
     out.pending = state.queue.filter(function(q) { return q.status === 'pending'; }).length;
@@ -961,7 +967,36 @@ function buyerApiIngest_(mode, startedAt) {
     try { props.setProperty(BUYER_API_STATE_, JSON.stringify(out)); }
     catch (stateError) { if (out.buyerBlockExpansion) throw buyerApiBlockExpansion_(); throw stateError; }
     Logger.log('Gmail API 原本取込: ' + JSON.stringify(out));
+    buyerApiLogRun_(out, state);
   }
+}
+
+/** 実行結果を 99_買い取込実行ログ に残す（最新100行）。可視化専用で、失敗しても本処理に影響させない（2026-12-11） */
+function buyerApiLogRun_(out, state) {
+  try {
+    var ss = SpreadsheetApp.openById(S2A_SPREADSHEET_ID);
+    var sh = ss.getSheetByName('99_買い取込実行ログ');
+    if (!sh) {
+      sh = ss.insertSheet('99_買い取込実行ログ');
+      sh.getRange(1, 1, 1, 4).setValues([['日時', 'phase', 'metrics / queue', '詳細（エラー・保留内訳）']]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    var codes = {};
+    if (state && state.queue) {
+      state.queue.forEach(function(q) {
+        if (q.status === 'pending') { var k = String(q.error || '?').slice(0, 40); codes[k] = (codes[k] || 0) + 1; }
+      });
+    }
+    sh.insertRowAfter(1);
+    sh.getRange(2, 1, 1, 4).setValues([[
+      new Date(),
+      String(out.phase || ''),
+      JSON.stringify(out.metrics || {}) + ' queue=' + (state && state.queue ? state.queue.length : '?') + ' fetched=' + out.fetched + ' accepted=' + out.accepted + ' skipped=' + out.skipped + ' rejected=' + out.rejected,
+      (out.errors || []).concat(out.itemErrors || []).join(' | ').slice(0, 400) + ' / 保留内訳: ' + JSON.stringify(codes).slice(0, 400)
+    ]]);
+    var last = sh.getLastRow();
+    if (last > 101) sh.deleteRows(102, last - 101);
+  } catch (_) {}
 }
 
 function buyerGmailApiReadOnlyTrial() {
