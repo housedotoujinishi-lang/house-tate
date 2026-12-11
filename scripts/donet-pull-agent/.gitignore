@@ -1,0 +1,6 @@
+profile/
+downloads/
+state.json
+.env
+log.txt
+node_modules/

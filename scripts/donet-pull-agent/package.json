@@ -1,0 +1,8 @@
+{
+  "name": "donet-pull-agent",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DONET買い顧客CSVを自動取得してGASに送る店舗PC用エージェント",
+  "scripts": { "setup": "node pull.js --setup", "pull": "node pull.js" },
+  "dependencies": { "playwright": "^1.49.0" }
+}
