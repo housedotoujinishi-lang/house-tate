@@ -9,6 +9,12 @@ DONETの買い顧客（顧客一覧・追客履歴・反響物件）を毎日自
   2回目以降は画面を開かず自動取得します。セッションが切れたときだけ
   ブラウザが開いて再ログインを求めます。
 
+## 手動アップロード（店舗PC設定前でもすぐ使えます）
+
+ブラウザで次のURLを開くと、CSVを選んで取込む画面が出ます（要・合言葉）:
+
+https://script.google.com/macros/s/AKfycbxC6WW0YCICEf0fnxxesmbEk0syrva0fkLrjWQXNxOloufdnohpCBIKlvT9kmFD21Xagw/exec
+
 ## セットアップ（店舗PC・1回だけ）
 
 1. [Node.js LTS](https://nodejs.org/ja) をインストール
@@ -19,9 +25,8 @@ DONETの買い顧客（顧客一覧・追客履歴・反響物件）を毎日自
    npx playwright install chromium
    ```
 4. `.env.example` を `.env` にコピーし、GAS側の値を記入
-   - `UPLOAD_URL`: GASプロジェクト「DONET自動取込（買い顧客）」をウェブアプリとして
-     デプロイしたURL（デプロイ → 新しいデプロイ → ウェブアプリ →
-     実行ユーザー: 自分 / アクセス: 全員）
+   - `UPLOAD_URL`: 下記（デプロイ済み・.env.example にも記入済み）
+     https://script.google.com/macros/s/AKfycbxC6WW0YCICEf0fnxxesmbEk0syrva0fkLrjWQXNxOloufdnohpCBIKlvT9kmFD21Xagw/exec
    - `UPLOAD_TOKEN`: 同プロジェクトで `setupDonetUpload` を実行すると
      実行ログに表示されるトークン
 5. 初回実行:
