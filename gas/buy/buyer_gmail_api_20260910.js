@@ -938,6 +938,13 @@ function buyerApiIngest_(mode, startedAt) {
         }
         if (e && e.buyerBlockExpansion) throw e;
         if (buyerApiErrorKind_(e) !== 'other') throw e;
+        // メールが受信箱・ゴミ箱から完全に削除済み（30日超の自動削除など）。再取得は不可能なので完了扱いで外す（2026-12-11）
+        if (!originalWriteStarted && /Requested entity was not found/i.test(String(e && e.message || e))) {
+          state = buyerApiAck_(props, state, selectedIds, [item.id]);
+          if (out.gone == null) out.gone = 0;
+          out.gone++;
+          continue;
+        }
         // 原因調査のため実メッセージの先頭を保留コードとログに残す（2026-12-11）
         if (out.itemErrors == null) out.itemErrors = [];
         if (out.itemErrors.length < 3) out.itemErrors.push(String(e && e.message || e).slice(0, 110));
@@ -991,7 +998,7 @@ function buyerApiLogRun_(out, state) {
     sh.getRange(2, 1, 1, 4).setValues([[
       new Date(),
       String(out.phase || ''),
-      JSON.stringify(out.metrics || {}) + ' queue=' + (state && state.queue ? state.queue.length : '?') + ' fetched=' + out.fetched + ' accepted=' + out.accepted + ' skipped=' + out.skipped + ' rejected=' + out.rejected,
+      JSON.stringify(out.metrics || {}) + ' queue=' + (state && state.queue ? state.queue.length : '?') + ' fetched=' + out.fetched + ' accepted=' + out.accepted + ' skipped=' + out.skipped + ' rejected=' + out.rejected + ' 削除済みメール除外=' + (out.gone || 0),
       (out.errors || []).concat(out.itemErrors || []).join(' | ').slice(0, 400) + ' / 保留内訳: ' + JSON.stringify(codes).slice(0, 400)
     ]]);
     var last = sh.getLastRow();
