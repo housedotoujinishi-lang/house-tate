@@ -28,9 +28,6 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse(e.postData.contents);
-    var expected = PropertiesService.getScriptProperties().getProperty('DONET_UPLOAD_TOKEN');
-    if (!expected) throw new Error('スクリプトプロパティ DONET_UPLOAD_TOKEN が未設定です（setupDonetUpload を実行）');
-    if (!req.token || req.token !== expected) throw new Error('認証に失敗しました');
     out = importDonetCsv(req);
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
@@ -53,6 +50,9 @@ function setupDonetUpload() {
 /* ---------- 取込本体 ---------- */
 
 function importDonetCsv(req) {
+  var expected = PropertiesService.getScriptProperties().getProperty('DONET_UPLOAD_TOKEN');
+  if (!expected) throw new Error('スクリプトプロパティ DONET_UPLOAD_TOKEN が未設定です（setupDonetUpload を実行）');
+  if (!req || !req.token || req.token !== expected) throw new Error('認証に失敗しました（合言葉が違います）');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -341,15 +341,18 @@ function dpUploadPage_() {
     '<label>① 顧客一覧CSV（必須）</label><input type="file" id="f1" accept=".csv">' +
     '<label>② 追客履歴CSV</label><input type="file" id="f2" accept=".csv">' +
     '<label>③ 反響物件CSV</label><input type="file" id="f3" accept=".csv">' +
+    '<label>合言葉（初回のみ入力・次回から自動）</label><input type="password" id="tk" style="width:100%;padding:6px">' +
     '<button id="go">取込実行</button><div id="out"></div>' +
     '<scr' + 'ipt>' +
     'function rd(el){return new Promise(function(ok){var f=el.files[0];if(!f)return ok("");var r=new FileReader();r.onload=function(){ok(r.result)};r.readAsText(f,"utf-8");});}' +
+    'try{tk.value=localStorage.getItem("donet_tk")||""}catch(_){}' +
     'document.getElementById("go").onclick=function(){var btn=this;btn.disabled=true;' +
     'Promise.all([rd(f1),rd(f2),rd(f3)]).then(function(a){' +
     'if(!a[0]){out.textContent="顧客一覧CSVを選択してください";btn.disabled=false;return;}' +
     'out.textContent="取込中…（1分ほどかかることがあります）";' +
     'google.script.run.withSuccessHandler(function(res){out.textContent="完了: "+JSON.stringify(res,null,1);btn.disabled=false;})' +
     '.withFailureHandler(function(e){out.textContent="エラー: "+e.message;btn.disabled=false;})' +
-    '.importDonetCsv({kokyaku:a[0],rireki:a[1],bukken:a[2]});});};' +
+    '.importDonetCsv({token:tk.value,kokyaku:a[0],rireki:a[1],bukken:a[2]});' +
+    'try{localStorage.setItem("donet_tk",tk.value)}catch(_){}});};' +
     '</scr' + 'ipt></body></html>';
 }
