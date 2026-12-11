@@ -432,6 +432,7 @@ function findDuplicateDbKeys_(db, onlyCustomerId) {
 // ============================================================
 
 function onOpen() {
+  try { crmFastMenu20261211(); } catch (_) {}
   SpreadsheetApp.getUi()
     .createMenu('買い顧客ツール')
     .addItem('① 顧客選択リストを更新', 'refreshCustomerSelector')

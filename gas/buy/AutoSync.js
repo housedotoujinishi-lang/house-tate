@@ -216,6 +216,7 @@ function s2aMigrationLocksOpen_() {
  * MessageIDで冪等なので同じメールが二重登録されることはない。
  */
 function runProdAutoSync() {
+  try { donetProbeOnce20261211(); } catch (e) { console.error('donetProbe: ' + e); }
   return s2aRun_({ mode: 'recent', label: '常設自動同期' });
 }
 

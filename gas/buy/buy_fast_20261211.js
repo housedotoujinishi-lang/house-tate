@@ -310,6 +310,21 @@ function crmFastLogCorrect20261021(req) {
   } finally { lock.releaseLock(); }
 }
 
+/* ---------- スプレッドシート上部メニュー ---------- */
+function crmFastMenu20261211() {
+  SpreadsheetApp.getUi().createMenu('⚡ 高速顧客対応')
+    .addItem('操作画面を開く', 'crmFastOpen20261211')
+    .addToUi();
+}
+function crmFastOpen20261211() {
+  var ss = SpreadsheetApp.getActive();
+  var entry = ss.getSheetByName('⚡買い顧客対応');
+  if (entry) { ss.setActiveSheet(entry); }
+  else {
+    SpreadsheetApp.getUi().alert('高速顧客対応', '専用ページへのリンクは「⚡買い顧客対応」シートにあります。', SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
 /* ---------- Webアプリ入口 ---------- */
 /** 営業ボードUI（sales_board_ui_buy_20261211）を </body> 直前に差し込む */
 function buyBoardInject20261211_(html) { return salesBoardInject20261210_(html); }
