@@ -1,0 +1,168 @@
+{
+  "scriptId": "1MVhCDz_2xOnm_SiChB37sIXlvTWuvVUj9SXQ58yz4-9Cc87WU0ZIVqjT",
+  "files": [
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "source": "{\n  \"timeZone\": \"Asia/Tokyo\",\n  \"dependencies\": {},\n  \"exceptionLogging\": \"STACKDRIVER\",\n  \"runtimeVersion\": \"V8\",\n  \"webapp\": {\n    \"executeAs\": \"USER_DEPLOYING\",\n    \"access\": \"ANYONE_ANONYMOUS\"\n  }\n}",
+      "lastModifyUser": {
+        "domain": "gmail.com",
+        "email": "housedo.toujinishi@gmail.com",
+        "name": "HOUSE DO東寺西",
+        "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIao5dh3S2QltLOkFm1VQaWAXqoUC9pMV4Yez8nc4-o9ytNiw=h128"
+      },
+      "createTime": "2026-08-19T18:54:24.669Z",
+      "updateTime": "2026-08-20T07:58:10.559Z",
+      "functionSet": {}
+    },
+    {
+      "name": "コード",
+      "type": "SERVER_JS",
+      "source": "const DONET_SPREADSHEET_ID = '1QViYETaeMldtVWSKTqctnHVsrPv1noguiSF2B7DHcRY';\nconst DONET_QUEUE_SHEET = '12_DoNET登録キュー';\nconst DONET_GMAIL_QUERY = 'newer_than:2d -in:trash {イエウール すまいステップ 住まいステップ \"sumai-step.com/partner/conversions/\" おうちクラベル SUUMO \"LIFULL HOME\\'S\"} -\"ステータスに変更されました\" -\"審査後課金対象\" -\"新着コメントがあります\" -\"運営事務局より新着コメント\"';\nconst DONET_HEADERS = ['キューID','受信日時','メールID','媒体','顧客ID','顧客名','電話番号','担当者','メール原文','登録状態','ロック日時','実行端末','実行回数','DoNET顧客番号','登録日時','エラーコード','エラー内容','最終更新日時','手動実行','除外理由'];\n\nfunction doPost(e) {\n  try {\n    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    verifyToken_(req.token);\n    if (req.action === 'list') return json_(listPending_());\n    if (req.action === 'listTestCandidates') return json_(listTestCandidates_());\n    if (req.action === 'getTestItem') return json_(getTestItem_(req.queueId));\n    if (req.action === 'claim') return json_(claimNext_(req.device));\n    if (req.action === 'claimById') return json_(claimById_(req.queueId, req.device));\n    if (req.action === 'complete') return json_(finish_(req.queueId, '確認画面待ち', req.device, '', req.result));\n    if (req.action === 'registered') return json_(finish_(req.queueId, '登録完了', req.device, '', req.result));\n    if (req.action === 'fail') return json_(finish_(req.queueId, '要確認', req.device, req.error || '不明なエラー', null));\n    return json_({success:false,error:'未対応のactionです'});\n  } catch (err) {\n    return json_({success:false,error:String(err && err.message || err)});\n  }\n}\n\nfunction setupDoNetQueue() {\n  const ss = SpreadsheetApp.openById(DONET_SPREADSHEET_ID);\n  const sh = ss.getSheetByName(DONET_QUEUE_SHEET) || ss.insertSheet(DONET_QUEUE_SHEET);\n  sh.getRange(1,1,1,DONET_HEADERS.length).setValues([DONET_HEADERS]).setFontWeight('bold').setBackground('#dbeafe');\n  sh.setFrozenRows(1);\n  sh.hideColumns(9);\n  PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', ss.getId());\n}\n\nfunction enqueueDoNetMail(rawMail, meta) {\n  meta = meta || {};\n  if (!rawMail) throw new Error('メール原文が空です');\n  const sh = sheet_();\n  const mailId = String(meta.messageId || '');\n  if (mailId && sh.getLastRow() \u003e 1) {\n    const found = sh.getRange(2,3,sh.getLastRow()-1,1).createTextFinder(mailId).matchEntireCell(true).findNext();\n    if (found) return {success:true,duplicate:true,queueId:sh.getRange(found.getRow(),1).getValue()};\n  }\n  const id = Utilities.getUuid();\n  sh.appendRow([id,new Date(),mailId,meta.source||'',meta.customerId||'',meta.customerName||'',meta.phone||'',meta.assignee||'',rawMail,'登録待ち','','',0,'','','','','',false,'']);\n  sh.getRange(sh.getLastRow(),18).setValue(new Date());\n  return {success:true,queueId:id};\n}\n\nfunction installDoNetGmailQueue() {\n  setupDoNetQueue();\n  const props = PropertiesService.getScriptProperties();\n  props.setProperty('GMAIL_QUEUE_STARTED_AT_MS', String(Date.now()));\n  ScriptApp.getProjectTriggers()\n    .filter(t =\u003e t.getHandlerFunction() === 'pollDoNetGmailQueue')\n    .forEach(t =\u003e ScriptApp.deleteTrigger(t));\n  ScriptApp.newTrigger('pollDoNetGmailQueue').timeBased().everyMinutes(1).create();\n  return {success:true,startedAt:props.getProperty('GMAIL_QUEUE_STARTED_AT_MS'),intervalMinutes:1};\n}\n\nfunction pollDoNetGmailQueue() {\n  const props = PropertiesService.getScriptProperties();\n  const startedAt = Number(props.getProperty('GMAIL_QUEUE_STARTED_AT_MS') || 0);\n  if (!startedAt) throw new Error('installDoNetGmailQueue を先に実行してください');\n  const lock = LockService.getScriptLock();\n  if (!lock.tryLock(1000)) return {success:true,skipped:true,reason:'別の取込処理が実行中です'};\n  try {\n    let added = 0, scanned = 0;\n    const threads = GmailApp.search(DONET_GMAIL_QUERY, 0, 50);\n    for (const thread of threads) {\n      for (const message of thread.getMessages()) {\n        if (message.getDate().getTime() \u003c= startedAt) continue;\n        scanned++;\n        const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n        const source = classifyDoNetMail_(rawMail, message.getSubject());\n        if (!source) continue;\n        const result = enqueueDoNetMail(rawMail, {\n          messageId: message.getId(),\n          source,\n          customerName: firstMailField_(rawMail, ['姓名','氏名','氏名（漢字）','名前']),\n          phone: firstMailField_(rawMail, ['電話番号','発信者番号'])\n        });\n        if (!result.duplicate) added++;\n      }\n    }\n    return {success:true,added,scanned};\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction enqueueLatestSupportedMailForTest() {\n  const query = DONET_GMAIL_QUERY.replace('newer_than:2d', 'newer_than:30d');\n  const messages = [];\n  for (const thread of GmailApp.search(query, 0, 100)) {\n    for (const message of thread.getMessages()) messages.push(message);\n  }\n  messages.sort((a,b) =\u003e b.getDate().getTime() - a.getDate().getTime());\n  for (const message of messages) {\n    const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n    const source = classifyDoNetMail_(rawMail, message.getSubject());\n    if (!source) continue;\n    const result = enqueueDoNetMail(rawMail, {\n      messageId: message.getId(),\n      source,\n      customerName: firstMailField_(rawMail, ['姓名','氏名','氏名（漢字）','名前']),\n      phone: firstMailField_(rawMail, ['電話番号','発信者番号'])\n    });\n    return {success:true,source,messageDate:message.getDate(),duplicate:!!result.duplicate,queueId:result.queueId};\n  }\n  return {success:false,error:'過去30日以内に対象メールが見つかりません'};\n}\n\nfunction enqueueLatestOuchiKuraberuMailForTest() {\n  const query = 'newer_than:90d -in:trash {おうちクラベル おうちダイレクト \"satei.partners-od.jp/assessments/\"} -\"ステータスに変更されました\" -\"審査後課金対象\"';\n  const messages = [];\n  for (const thread of GmailApp.search(query, 0, 100)) {\n    for (const message of thread.getMessages()) messages.push(message);\n  }\n  messages.sort((a,b) =\u003e b.getDate().getTime() - a.getDate().getTime());\n  for (const message of messages) {\n    const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n    const source = classifyDoNetMail_(rawMail, message.getSubject());\n    if (source !== 'おうちクラベル') continue;\n    const result = enqueueDoNetMail(rawMail, {\n      messageId: message.getId(),\n      source,\n      customerName: firstMailField_(rawMail, ['姓名','氏名','氏名（漢字）','名前']),\n      phone: firstMailField_(rawMail, ['電話番号','発信者番号'])\n    });\n    const sh = sheet_();\n    const queueCell = sh.getRange('A:A').createTextFinder(String(result.queueId)).matchEntireCell(true).findNext();\n    const status = queueCell ? String(sh.getRange(queueCell.getRow(), 10).getValue() || '') : '';\n    const output = {\n      success:true,\n      source,\n      subject:message.getSubject(),\n      messageDate:message.getDate(),\n      duplicate:!!result.duplicate,\n      queueId:result.queueId,\n      status\n    };\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:'過去90日以内におうちクラベルの査定依頼が見つかりません'};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction enqueueLatestSumaiStepMailForTest() {\n  const query = 'newer_than:90d -in:trash \"sumai-step.com/partner/conversions/\" -\"ステータスに変更されました\" -\"審査後課金対象\"';\n  const messages = [];\n  for (const thread of GmailApp.search(query, 0, 100)) {\n    for (const message of thread.getMessages()) messages.push(message);\n  }\n  messages.sort((a,b) =\u003e b.getDate().getTime() - a.getDate().getTime());\n  for (const message of messages) {\n    const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n    const source = classifyDoNetMail_(rawMail, message.getSubject());\n    if (source !== '住まいステップ') continue;\n    const result = enqueueDoNetMail(rawMail, {\n      messageId: message.getId(),\n      source,\n      customerName:'',\n      phone:''\n    });\n    const sh = sheet_();\n    const queueCell = sh.getRange('A:A').createTextFinder(String(result.queueId)).matchEntireCell(true).findNext();\n    const status = queueCell ? String(sh.getRange(queueCell.getRow(), 10).getValue() || '') : '';\n    if (queueCell) sh.getRange(queueCell.getRow(), 19).setValue(true);\n    const output = {\n      success:true,\n      source,\n      subject:message.getSubject(),\n      messageDate:message.getDate(),\n      duplicate:!!result.duplicate,\n      queueId:result.queueId,\n      status\n    };\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:'過去90日以内に住まいステップの査定依頼通知が見つかりません'};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction enqueueLatestSuumoBuyerMailForTest() {\n  const query = 'newer_than:90d -in:trash {SUUMO ＳＵＵＭＯ} \"問合せ物件\" \"お客様プロフィール\"';\n  const messages = [];\n  for (const thread of GmailApp.search(query, 0, 100)) {\n    for (const message of thread.getMessages()) messages.push(message);\n  }\n  messages.sort((a,b) =\u003e b.getDate().getTime() - a.getDate().getTime());\n  for (const message of messages) {\n    const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n    const source = classifyDoNetMail_(rawMail, message.getSubject());\n    if (source !== 'SUUMO') continue;\n    const result = enqueueDoNetMail(rawMail, {\n      messageId: message.getId(),\n      source,\n      customerName:firstMailField_(rawMail, ['氏名（漢字）','氏名','名前']),\n      phone:firstMailField_(rawMail, ['電話番号'])\n    });\n    const sh = sheet_();\n    const queueCell = sh.getRange('A:A').createTextFinder(String(result.queueId)).matchEntireCell(true).findNext();\n    const status = queueCell ? String(sh.getRange(queueCell.getRow(), 10).getValue() || '') : '';\n    if (queueCell && status === '登録待ち') sh.getRange(queueCell.getRow(), 19).setValue(true);\n    const output = {\n      success:true,\n      source,\n      subject:message.getSubject(),\n      messageDate:message.getDate(),\n      duplicate:!!result.duplicate,\n      queueId:result.queueId,\n      status\n    };\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:'過去90日以内にSUUMOの購入反響が見つかりません'};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction enqueueLatestHomesBuyerMailForTest() {\n  const query = 'newer_than:90d -in:trash {\"LIFULL HOME\\'S\" \"LIFULL HOME\" support@homes.co.jp} \"自社管理番号\" \"問合せ番号\"';\n  const messages = [];\n  for (const thread of GmailApp.search(query, 0, 100)) {\n    for (const message of thread.getMessages()) messages.push(message);\n  }\n  messages.sort((a,b) =\u003e b.getDate().getTime() - a.getDate().getTime());\n  for (const message of messages) {\n    const rawMail = message.getPlainBody() || stripHtmlForQueue_(message.getBody());\n    if (rawMail.includes('電話問合せがありました') || rawMail.includes('■着信情報')) continue;\n    const source = classifyDoNetMail_(rawMail, message.getSubject());\n    if (source !== \"HOME'S\") continue;\n    const result = enqueueDoNetMail(rawMail, {\n      messageId: message.getId(),\n      source,\n      customerName:firstMailField_(rawMail, ['名前','氏名（漢字）','氏名']),\n      phone:firstMailField_(rawMail, ['電話番号'])\n    });\n    const sh = sheet_();\n    const queueCell = sh.getRange('A:A').createTextFinder(String(result.queueId)).matchEntireCell(true).findNext();\n    const status = queueCell ? String(sh.getRange(queueCell.getRow(), 10).getValue() || '') : '';\n    if (queueCell && status === '登録待ち') sh.getRange(queueCell.getRow(), 19).setValue(true);\n    const output = {\n      success:true,\n      source,\n      kind:'通常問い合わせ',\n      subject:message.getSubject(),\n      messageDate:message.getDate(),\n      duplicate:!!result.duplicate,\n      queueId:result.queueId,\n      status\n    };\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:'過去90日以内にHOME\\'Sの通常問い合わせが見つかりません'};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction retryLatestFailedQueueForTest() {\n  const sh = sheet_();\n  const values = sh.getDataRange().getValues();\n  for (let r = values.length - 1; r \u003e= 1; r--) {\n    const status = String(values[r][9] || '');\n    if (status !== '要確認' && status !== '登録中') continue;\n    const row = r + 1;\n    sh.getRange(row, 10).setValue('登録待ち');\n    sh.getRange(row, 11).clearContent();\n    sh.getRange(row, 12).clearContent();\n    sh.getRange(row, 17).clearContent();\n    sh.getRange(row, 18).setValue(new Date());\n    return {success:true,queueId:String(values[r][0]),customerName:String(values[r][5]||''),previousStatus:status};\n  }\n  return {success:false,error:'再試行できるキューがありません'};\n}\n\nfunction retryLatestSumaiStepQueueForTest() {\n  const sh = sheet_();\n  const values = sh.getDataRange().getValues();\n  for (let r = values.length - 1; r \u003e= 1; r--) {\n    if (String(values[r][3] || '') !== '住まいステップ') continue;\n    const row = r + 1;\n    const previousStatus = String(values[r][9] || '');\n    sh.getRange(row, 10).setValue('登録待ち');\n    sh.getRange(row, 11).clearContent();\n    sh.getRange(row, 12).clearContent();\n    sh.getRange(row, 17).clearContent();\n    sh.getRange(row, 18).setValue(new Date());\n    sh.getRange(row, 19).setValue(true);\n    sh.getRange(row, 20).setValue('住まいステップ動作テスト');\n    const output = {success:true,queueId:String(values[r][0]),previousStatus,status:'登録待ち'};\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:'住まいステップのテストキューがありません'};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction retryLatestHomesQueueForTest() {\n  const sh = sheet_();\n  const values = sh.getDataRange().getValues();\n  for (let r = values.length - 1; r \u003e= 1; r--) {\n    if (String(values[r][3] || '') !== \"HOME'S\") continue;\n    const row = r + 1;\n    const previousStatus = String(values[r][9] || '');\n    sh.getRange(row, 10).setValue('登録待ち');\n    sh.getRange(row, 11).clearContent();\n    sh.getRange(row, 12).clearContent();\n    sh.getRange(row, 17).clearContent();\n    sh.getRange(row, 18).setValue(new Date());\n    sh.getRange(row, 19).setValue(true);\n    sh.getRange(row, 20).setValue(\"HOME'S動作テスト\");\n    const output = {success:true,queueId:String(values[r][0]),previousStatus,status:'登録待ち'};\n    console.log(JSON.stringify(output));\n    return output;\n  }\n  const output = {success:false,error:\"HOME'Sのテストキューがありません\"};\n  console.log(JSON.stringify(output));\n  return output;\n}\n\nfunction retryCurrentTestQueueItem() {\n  const queueId = '15622b02-5824-4c95-bd1b-ac0331454500';\n  const sh = sheet_();\n  const cell = sh.getRange('A:A').createTextFinder(queueId).matchEntireCell(true).findNext();\n  if (!cell) throw new Error('対象のテストキューが見つかりません');\n  const row = cell.getRow();\n  const previousStatus = String(sh.getRange(row, 10).getValue() || '');\n  sh.getRange(row, 10).setValue('登録待ち');\n  sh.getRange(row, 11).clearContent();\n  sh.getRange(row, 12).clearContent();\n  sh.getRange(row, 17).clearContent();\n  sh.getRange(row, 18).setValue(new Date());\n  return {success:true,queueId,previousStatus,status:'登録待ち'};\n}\n\nfunction markCurrentTestQueueConfirmed() {\n  return finish_(\n    '15622b02-5824-4c95-bd1b-ac0331454500',\n    '確認画面待ち',\n    '店舗PC',\n    '',\n    {stoppedBeforeFinalSubmit:true,manualAssist:true,source:'イエウール'}\n  );\n}\n\nfunction excludeQueuedStatusChangeNotifications() {\n  const sh = sheet_();\n  const values = sh.getDataRange().getValues();\n  let excluded = 0;\n  for (let r = 1; r \u003c values.length; r++) {\n    const rawMail = String(values[r][8] || '');\n    const status = String(values[r][9] || '');\n    if (!isDoNetStatusChangeNotification_('', rawMail) || status === '除外') continue;\n    const row = r + 1;\n    sh.getRange(row, 10).setValue('除外');\n    sh.getRange(row, 11).clearContent();\n    sh.getRange(row, 12).clearContent();\n    sh.getRange(row, 17).clearContent();\n    sh.getRange(row, 18).setValue(new Date());\n    sh.getRange(row, 20).setValue('媒体のステータス変更・コメント通知');\n    excluded++;\n  }\n  return {success:true,excluded};\n}\n\nfunction classifyDoNetMail_(text, subject) {\n  const raw = String(text || '');\n  if (isDoNetStatusChangeNotification_(subject, raw)) return '';\n  if ((raw.includes('ＳＵＵＭＯ') || raw.includes('SUUMO')) && raw.includes('問合せ物件') && raw.includes('お客様プロフィール')) return 'SUUMO';\n  if ((raw.includes('LIFULL HOME') || raw.includes('support@homes.co.jp')) && raw.includes('自社管理番号') && raw.includes('問合せ番号')) return \"HOME'S\";\n  if (raw.includes('satei.partners-od.jp/assessments/') || (raw.includes('■オーナー情報') && raw.includes('■査定依頼情報'))) return 'おうちクラベル';\n  if (/https:\\/\\/sumai-step\\.com\\/partner\\/conversions\\/[A-Za-z0-9-]+/.test(raw) && (raw.includes('反響番号') || raw.includes('査定依頼'))) return '住まいステップ';\n  if (raw.includes('反響送信日時') && (raw.includes('管理番号') || raw.includes('アンケート結果'))) return '住まいステップ';\n  if ((raw.includes('イエウール') || raw.includes('査定依頼')) && raw.includes('物件住所') && raw.includes('電話番号')) return 'イエウール';\n  return '';\n}\n\nfunction isDoNetStatusChangeNotification_(subject, text) {\n  const combined = String(subject || '') + '\\n' + String(text || '');\n  return /ステータス(?:が|を|の)?[^\\n]{0,30}変更|ステータスに変更されました|審査後課金対象|課金対象外|審査結果のお知らせ|反響管理画面に運営事務局より新着コメント|運営事務局より新着コメント|新着コメントがあります/.test(combined);\n}\n\nfunction firstMailField_(text, labels) {\n  const lines = String(text || '').replace(/\\r/g, '').split('\\n');\n  for (const label of labels) {\n    const escaped = label.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n    const re = new RegExp('^' + escaped + '[ \\\\t　]*(?:[:：]|\\\\t)[ \\\\t　]*(.+)$');\n    for (const line of lines) {\n      const match = line.trim().replace(/^[■・][ \\\\t　]*/, '').match(re);\n      if (match && match[1].trim()) return match[1].trim();\n    }\n  }\n  return '';\n}\n\nfunction stripHtmlForQueue_(html) {\n  return String(html || '')\n    .replace(/\u003cbr\\s*\\/?\u003e/gi, '\\n')\n    .replace(/\u003c\\/p\u003e|\u003c\\/div\u003e|\u003c\\/tr\u003e/gi, '\\n')\n    .replace(/\u003c[^\u003e]+\u003e/g, '')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '\u003c')\n    .replace(/&gt;/g, '\u003e');\n}\n\nfunction claimNext_(device) {\n  const lock = LockService.getScriptLock();\n  if (!lock.tryLock(10000)) throw new Error('別の端末が処理中です');\n  try {\n    const sh = sheet_(), values = sh.getDataRange().getValues();\n    const now = new Date();\n    const rowIndexes = Array.from({length:Math.max(0,values.length-1)},(_,i)=\u003ei+1)\n      .sort((a,b)=\u003eNumber(Boolean(values[b][18]))-Number(Boolean(values[a][18])) || a-b);\n    for (const r of rowIndexes) {\n      const status=String(values[r][9]||'');\n      const lockedAt=values[r][10] instanceof Date ? values[r][10] : null;\n      const stale=status==='登録中' && lockedAt && now-lockedAt\u003e10*60*1000;\n      if (status!=='登録待ち' && !stale) continue;\n      if (isDoNetStatusChangeNotification_('', values[r][8])) {\n        sh.getRange(r+1,10).setValue('除外');\n        sh.getRange(r+1,11).clearContent();\n        sh.getRange(r+1,12).clearContent();\n        sh.getRange(r+1,18).setValue(now);\n        sh.getRange(r+1,20).setValue('媒体のステータス変更・コメント通知');\n        continue;\n      }\n      sh.getRange(r+1,10,1,9).setValues([['登録中',now,device||'',Number(values[r][12]||0)+1,values[r][13]||'',values[r][14]||'',values[r][15]||'',values[r][16]||'',now]]);\n      return {success:true,item:{queueId:String(values[r][0]),receivedAt:values[r][1],messageId:String(values[r][2]||''),source:String(values[r][3]||''),customerId:String(values[r][4]||''),customerName:String(values[r][5]||''),phone:String(values[r][6]||''),assignee:String(values[r][7]||''),rawMail:String(values[r][8]||'')}};\n    }\n    return {success:true,item:null};\n  } finally { lock.releaseLock(); }\n}\n\nfunction listPending_() {\n  const sh = sheet_(), values = sh.getDataRange().getValues();\n  const items = [];\n  for (let r = 1; r \u003c values.length; r++) {\n    const status = String(values[r][9] || '');\n    if (status !== '登録待ち') continue;\n    if (isDoNetStatusChangeNotification_('', values[r][8])) continue;\n    const rawMail = String(values[r][8] || '');\n    const source = String(values[r][3] || '');\n    const customerName = String(values[r][5] || '') || firstMailField_(rawMail, ['姓名','氏名','氏名（漢字）','名前']);\n    const phone = String(values[r][6] || '') || firstMailField_(rawMail, ['電話番号','発信者番号']);\n    const warnings = [];\n    if (!customerName) warnings.push(source === '住まいステップ' ? '氏名は媒体画面から取得' : '氏名を要確認');\n    if (!phone) warnings.push(source === '住まいステップ' ? '電話番号は媒体画面から取得' : '電話番号を要確認');\n    items.push({\n      queueId:String(values[r][0]),\n      receivedAt:values[r][1],\n      source,\n      customerName,\n      phone,\n      assignee:String(values[r][7] || ''),\n      manual:Boolean(values[r][18]),\n      warnings\n    });\n  }\n  items.sort((a,b) =\u003e Number(b.manual) - Number(a.manual) || new Date(a.receivedAt) - new Date(b.receivedAt));\n  return {success:true,items};\n}\n\nfunction listTestCandidates_() {\n  const wanted = ['イエウール','住まいステップ','おうちクラベル','SUUMO',\"HOME'S\"];\n  const sh = sheet_(), values = sh.getDataRange().getValues();\n  const latest = {};\n  for (let r = values.length - 1; r \u003e= 1; r--) {\n    const source = String(values[r][3] || '');\n    if (!wanted.includes(source) || latest[source]) continue;\n    const rawMail = String(values[r][8] || '');\n    const status = String(values[r][9] || '');\n    if (!rawMail || status === '除外' || isDoNetStatusChangeNotification_('', rawMail)) continue;\n    const customerName = String(values[r][5] || '') || firstMailField_(rawMail, ['姓名','氏名','氏名（漢字）','名前']);\n    const phone = String(values[r][6] || '') || firstMailField_(rawMail, ['電話番号','発信者番号']);\n    latest[source] = {\n      queueId:String(values[r][0]),\n      receivedAt:values[r][1],\n      source,\n      customerName,\n      phone,\n      status,\n      testOnly:true,\n      warnings:[source === '住まいステップ' && !customerName ? '氏名は媒体画面から取得' : '', '最終登録しないテスト'].filter(Boolean)\n    };\n  }\n  const items = wanted.map(source =\u003e latest[source]).filter(Boolean);\n  const missing = wanted.filter(source =\u003e !latest[source]);\n  return {success:true,items,missing,testOnly:true};\n}\n\nfunction getTestItem_(queueId) {\n  if (!queueId) throw new Error('queueIdがありません');\n  const sh = sheet_();\n  const cell = sh.getRange('A:A').createTextFinder(String(queueId)).matchEntireCell(true).findNext();\n  if (!cell || cell.getRow() === 1) throw new Error('テスト対象が見つかりません');\n  const values = sh.getRange(cell.getRow(), 1, 1, DONET_HEADERS.length).getValues()[0];\n  const rawMail = String(values[8] || '');\n  if (!rawMail || String(values[9] || '') === '除外' || isDoNetStatusChangeNotification_('', rawMail)) throw new Error('このデータはテスト対象にできません');\n  return {success:true,item:{queueId:String(values[0]),receivedAt:values[1],messageId:String(values[2]||''),source:String(values[3]||''),customerId:String(values[4]||''),customerName:String(values[5]||''),phone:String(values[6]||''),assignee:String(values[7]||''),rawMail,testOnly:true}};\n}\n\nfunction claimById_(queueId, device) {\n  if (!queueId) throw new Error('queueIdがありません');\n  const lock = LockService.getScriptLock();\n  if (!lock.tryLock(10000)) throw new Error('別の端末が処理中です');\n  try {\n    const sh = sheet_();\n    const cell = sh.getRange('A:A').createTextFinder(String(queueId)).matchEntireCell(true).findNext();\n    if (!cell || cell.getRow() === 1) throw new Error('対象キューが見つかりません');\n    const row = cell.getRow();\n    const values = sh.getRange(row, 1, 1, DONET_HEADERS.length).getValues()[0];\n    const status = String(values[9] || '');\n    const lockedAt = values[10] instanceof Date ? values[10] : null;\n    const stale = status === '登録中' && lockedAt && new Date() - lockedAt \u003e 10 * 60 * 1000;\n    if (status !== '登録待ち' && !stale) throw new Error('この案件は現在「' + status + '」です。対象一覧を読み直してください');\n    if (isDoNetStatusChangeNotification_('', values[8])) {\n      sh.getRange(row,10).setValue('除外');\n      sh.getRange(row,11).clearContent();\n      sh.getRange(row,12).clearContent();\n      sh.getRange(row,18).setValue(new Date());\n      sh.getRange(row,20).setValue('媒体のステータス変更・コメント通知');\n      throw new Error('媒体の通知メールだったため除外しました');\n    }\n    const now = new Date();\n    sh.getRange(row,10,1,9).setValues([['登録中',now,device||'',Number(values[12]||0)+1,values[13]||'',values[14]||'',values[15]||'',values[16]||'',now]]);\n    return {success:true,item:{queueId:String(values[0]),receivedAt:values[1],messageId:String(values[2]||''),source:String(values[3]||''),customerId:String(values[4]||''),customerName:String(values[5]||''),phone:String(values[6]||''),assignee:String(values[7]||''),rawMail:String(values[8]||'')}};\n  } finally { lock.releaseLock(); }\n}\n\nfunction finish_(queueId, status, device, error, result) {\n  if (!queueId) throw new Error('queueIdがありません');\n  const sh=sheet_(), cell=sh.getRange('A:A').createTextFinder(String(queueId)).matchEntireCell(true).findNext();\n  if (!cell) throw new Error('対象キューが見つかりません');\n  const row=cell.getRow(), now=new Date();\n  sh.getRange(row,10).setValue(status); sh.getRange(row,12).setValue(device||'');\n  sh.getRange(row,17).setValue(error||''); sh.getRange(row,18).setValue(now);\n  if (status === '登録完了') sh.getRange(row,15).setValue(now);\n  if (result) sh.getRange(row,16).setValue(JSON.stringify(result));\n  return {success:true,queueId:queueId,status:status};\n}\n\nfunction verifyToken_(token) {\n  const expected=PropertiesService.getScriptProperties().getProperty('QUEUE_TOKEN');\n  if (!expected) throw new Error('スクリプトプロパティ QUEUE_TOKEN が未設定です');\n  if (!token || token !== expected) throw new Error('認証に失敗しました');\n}\nfunction sheet_() {\n  const id=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');\n  if (!id) throw new Error('setupDoNetQueue を先に実行してください');\n  const sh=SpreadsheetApp.openById(id).getSheetByName(DONET_QUEUE_SHEET);\n  if (!sh) throw new Error(DONET_QUEUE_SHEET+' がありません'); return sh;\n}\nfunction json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }\n",
+      "lastModifyUser": {
+        "domain": "gmail.com",
+        "email": "housedo.toujinishi@gmail.com",
+        "name": "HOUSE DO東寺西",
+        "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIao5dh3S2QltLOkFm1VQaWAXqoUC9pMV4Yez8nc4-o9ytNiw=h128"
+      },
+      "createTime": "2026-08-19T18:54:24.668Z",
+      "updateTime": "2026-08-20T07:58:10.559Z",
+      "functionSet": {
+        "values": [
+          {
+            "name": "doPost",
+            "parameters": [
+              "e"
+            ]
+          },
+          {
+            "name": "setupDoNetQueue"
+          },
+          {
+            "name": "enqueueDoNetMail",
+            "parameters": [
+              "rawMail",
+              "meta"
+            ]
+          },
+          {
+            "name": "installDoNetGmailQueue"
+          },
+          {
+            "name": "pollDoNetGmailQueue"
+          },
+          {
+            "name": "enqueueLatestSupportedMailForTest"
+          },
+          {
+            "name": "enqueueLatestOuchiKuraberuMailForTest"
+          },
+          {
+            "name": "enqueueLatestSumaiStepMailForTest"
+          },
+          {
+            "name": "enqueueLatestSuumoBuyerMailForTest"
+          },
+          {
+            "name": "enqueueLatestHomesBuyerMailForTest"
+          },
+          {
+            "name": "retryLatestFailedQueueForTest"
+          },
+          {
+            "name": "retryLatestSumaiStepQueueForTest"
+          },
+          {
+            "name": "retryLatestHomesQueueForTest"
+          },
+          {
+            "name": "retryCurrentTestQueueItem"
+          },
+          {
+            "name": "markCurrentTestQueueConfirmed"
+          },
+          {
+            "name": "excludeQueuedStatusChangeNotifications"
+          },
+          {
+            "name": "classifyDoNetMail_",
+            "parameters": [
+              "text",
+              "subject"
+            ]
+          },
+          {
+            "name": "isDoNetStatusChangeNotification_",
+            "parameters": [
+              "subject",
+              "text"
+            ]
+          },
+          {
+            "name": "firstMailField_",
+            "parameters": [
+              "text",
+              "labels"
+            ]
+          },
+          {
+            "name": "stripHtmlForQueue_",
+            "parameters": [
+              "html"
+            ]
+          },
+          {
+            "name": "claimNext_",
+            "parameters": [
+              "device"
+            ]
+          },
+          {
+            "name": "listPending_"
+          },
+          {
+            "name": "listTestCandidates_"
+          },
+          {
+            "name": "getTestItem_",
+            "parameters": [
+              "queueId"
+            ]
+          },
+          {
+            "name": "claimById_",
+            "parameters": [
+              "queueId",
+              "device"
+            ]
+          },
+          {
+            "name": "finish_",
+            "parameters": [
+              "queueId",
+              "status",
+              "device",
+              "error",
+              "result"
+            ]
+          },
+          {
+            "name": "verifyToken_",
+            "parameters": [
+              "token"
+            ]
+          },
+          {
+            "name": "sheet_"
+          },
+          {
+            "name": "json_",
+            "parameters": [
+              "obj"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
