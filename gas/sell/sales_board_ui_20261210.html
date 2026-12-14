@@ -136,6 +136,32 @@
 #sbDrawer .dw-rec h3{margin:0 0 8px;font-size:16px;color:#225d9c}
 #sbDrawer .dw-na{border:2px solid #b7791f;border-radius:8px;padding:10px 12px;margin:4px 0 10px;background:#fffbeb}
 #sbDrawer .dw-na h3{margin:0 0 6px;font-size:16px;color:#92400e}
+#sbDrawer .dw-hx{border:1.5px solid #c7d2e0;border-radius:8px;margin:4px 0 10px;background:#f6f9fc}
+#sbDrawer .dw-hx>summary{cursor:pointer;list-style:none;padding:9px 12px;font-size:16px;font-weight:bold;color:#334155;display:flex;justify-content:space-between;align-items:center}
+#sbDrawer .dw-hx>summary::-webkit-details-marker{display:none}
+#sbDrawer .dw-hx>summary::after{content:'▼ 開く';font-size:12px;font-weight:normal;color:#64748b}
+#sbDrawer .dw-hx[open]>summary::after{content:'▲ 閉じる'}
+#sbDrawer .dw-hx .lst{max-height:380px;overflow:auto;padding:0 10px 10px;border-top:1px solid #dbe3ed}
+#sbDrawer .hx-it{background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 9px;margin-top:8px;font-size:14px;line-height:1.6}
+#sbDrawer .hx-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:#64748b;font-size:13px}
+#sbDrawer .hx-h .t{color:#334155;font-weight:600}
+#sbDrawer .hx-a{display:inline-block;padding:0 8px;border-radius:10px;background:#e0e7ff;color:#3730a3;font-size:12px;line-height:20px;font-weight:600}
+#sbDrawer .hx-a.ok{background:#dcfce7;color:#166534}#sbDrawer .hx-a.ng{background:#fee2e2;color:#991b1b}#sbDrawer .hx-a.dn{background:#f1f5f9;color:#475569}
+#sbDrawer .hx-h .fix{margin-left:auto;font:inherit;font-size:12px;padding:1px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#225d9c;cursor:pointer}
+#sbDrawer .hx-m{white-space:pre-wrap;overflow-wrap:anywhere;color:#1e293b;margin-top:3px;max-height:7.2em;overflow:hidden;position:relative;cursor:pointer}
+#sbDrawer .hx-m.full{max-height:none;cursor:default}
+#sbDrawer .hx-m.long:not(.full)::after{content:'…続きを表示';position:absolute;right:0;bottom:0;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 30%);padding-left:24px;color:#225d9c;font-size:12px}
+#sbDrawer .hx-n{margin-top:3px;font-size:12px;color:#92400e}
+#sbDrawer .hx-ed{margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:8px;display:grid;gap:6px}
+#sbDrawer .hx-ed label{font-size:12px;color:#61728a;margin:0}
+#sbDrawer .hx-ed input,#sbDrawer .hx-ed select,#sbDrawer .hx-ed textarea{width:100%;font:inherit;font-size:14px;padding:5px 7px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
+#sbDrawer .hx-ed textarea{min-height:70px;resize:vertical}
+#sbDrawer .hx-ed .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#sbDrawer .hx-ed .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#sbDrawer .hx-ed .btns button{font:inherit;font-size:14px;padding:5px 14px;border-radius:6px;border:1px solid #c5d0dc;background:#fff;cursor:pointer}
+#sbDrawer .hx-ed .btns .go{background:#225d9c;border-color:#225d9c;color:#fff;font-weight:bold}
+#sbDrawer .hx-ed .aud{font-size:12px;color:#64748b;white-space:pre-wrap}
+#sbDrawer .dw-rec textarea#sbRecMemo{height:auto;min-height:38px;max-height:240px;resize:vertical;overflow:auto}
 .sb-na-click{cursor:text;border-radius:4px}.sb-na-click:hover{background:#fef3c7;outline:1px dashed #d97706}
 .sb-na-edit{margin-top:4px;display:flex;flex-direction:column;gap:5px;cursor:default}
 .sb-na-edit .r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
@@ -544,11 +570,9 @@ function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[
   g('sbDrawerTitle').replaceChildren(...[el('span',{text:c.name}),el('span',{className:'sb-pr sb-pr-'+p,title:'対応優先度（スコア'+x.total+'）',text:p}),showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...tagSpans(x.tags)].filter(Boolean));
   const f=[['ステージ',x.stage+(x.manual?'（手動）':'')],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':'')],['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:'')],['現在ステータス',c.status||'—'],['担当者',c.staff||'未割当'],['電話番号',c.phone||'—'],['メール',c.email||'—'],['物件住所',c.address||'—'],['売却理由',c.reason||'—'],['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:'')]];
   const dl=el('dl',{className:'dw-f'});f.forEach(r=>{const dd=el('dd',{text:r[1]});if(r[0]==='電話番号'&&c.phone)dd.replaceChildren(el('a',{href:'tel:'+String(c.phone).replace(/[^\d+]/g,''),text:c.phone}));dl.append(el('dt',{text:r[0]}),dd);});
-  const hs=(data.history&&data.history[c.key]||[]).slice(0,5);
-  const hist=el('div',{className:'dw-hist'},[el('b',{text:'最近の対応'}),...(hs.length?hs.map(h=>el('div',{text:[h.time,h.action,h.memo||h.note||''].filter(Boolean).join(' ｜ ')})):[el('div',{text:'記録なし'})])]);
   const sales=g('sbDrawerBody');
   if(!(sales.dataset.key===c.key&&sales.dataset.dirty==='1'))buildSales(sales,c,()=>renderDrawer());
-  g('sbDrawerInfo').replaceChildren(dl);g('sbDrawerHist').replaceChildren(hist);
+  g('sbDrawerInfo').replaceChildren(dl);renderHist(c);
 }
 /* ---------- NA（次回対応日・次回対応内容）だけをボード上で変更（対応ログには書かない・営業ボード_ログに変更前後を残す） ---------- */
 function naIso(v){const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
@@ -599,18 +623,84 @@ function naLine(c,cardEl,content,cls){
 }
 function buildNaBox(c){const box=g('sbDrawerNa');if(!box)return;
   box.replaceChildren(el('h3',{text:'NA（次回対応日・内容）を変更'}),naEditor(c,null));}
+/* ---------- 最近の対応（折りたたみ・スクロール・その場で訂正） ---------- */
+function hxCls(a){a=String(a||'');return /不通|番号誤り/.test(a)?'ng':/通電|面談|内覧実施|折返し|返信あり|案内/.test(a)?'ok':/^DONET:|手動テキスト登録|メモ追加/.test(a)?'dn':'';}
+function renderHist(c){const box=g('sbDrawerHist');if(!box)return;
+  if(box.dataset.key===c.key&&box.dataset.editing==='1')return; /* 訂正入力中は作り直さない */
+  const all=(data.history&&data.history[c.key]||[]);
+  const det=el('details',{className:'dw-hx'});det.open=!!SB.histOpen;det.addEventListener('toggle',()=>{SB.histOpen=det.open;});
+  const lst=el('div',{className:'lst'});
+  if(!all.length)lst.append(el('div',{className:'hx-it',text:'記録はまだありません'}));
+  all.forEach(h=>lst.append(histItem(c,h)));
+  det.append(el('summary',null,[el('span',{text:'最近の対応（'+all.length+'件）'})]),lst);
+  box.dataset.key=c.key;box.dataset.editing='';box.replaceChildren(det);
+  requestAnimationFrame(()=>lst.querySelectorAll('.hx-m').forEach(m=>{if(m.scrollHeight>m.clientHeight+2)m.classList.add('long');}));
+}
+function histItem(c,h){
+  const memo=String(h.memo||h.note||'');
+  const m=memo?el('div',{className:'hx-m',text:memo,onclick:()=>m.classList.add('full')}):null;
+  const it=el('div',{className:'hx-it'});
+  const fix=h.row?el('button',{type:'button',className:'fix',text:'訂正',onclick:()=>histEdit(c,h,it)}):null;
+  it.append(el('div',{className:'hx-h'},[el('span',{className:'t',text:h.time||''}),h.action?el('span',{className:'hx-a '+hxCls(h.action),text:h.action}):null,h.staff?el('span',{text:h.staff}):null,fix].filter(Boolean)));
+  if(m)it.append(m);
+  if(h.next||h.nextContent)it.append(el('div',{className:'hx-n',text:'→ NA：'+[h.next,h.nextContent].filter(Boolean).join(' ')}));
+  return it;
+}
+function histEdit(c,h,it){const box=g('sbDrawerHist');if(it.querySelector('.hx-ed'))return;
+  const ed=el('div',{className:'hx-ed',text:'読み込み中…'});it.append(ed);box.dataset.editing='1';
+  const close=()=>{box.dataset.editing='';renderHist(c);};
+  google.script.run.withSuccessHandler(x=>{
+    const r=x.record||{};
+    const staffOpts=v=>{const s=el('select');s.add(new Option('未割当',''));(data.staff||[]).forEach(n=>s.add(new Option(n,n)));s.value=v||'';return s;};
+    const staff=staffOpts(r.staff),by=staffOpts((g('staff')&&g('staff').value)||'');
+    const act=el('select');[...new Set([r.action,...(data.actions||[])].filter(Boolean))].forEach(v=>act.add(new Option(v,v)));act.value=r.action||'';
+    const memo=el('textarea');memo.value=r.memo||'';
+    const nd=el('input',{type:'date'});nd.value=((String(r.next||'').match(/\d{4}[\/-]\d{2}[\/-]\d{2}/)||[''])[0]).replace(/\//g,'-');
+    const nc=el('input',{type:'text'});nc.value=r.nextContent||'';
+    const reason=el('input',{type:'text',placeholder:'例：通電と不通を取り違えたため',maxLength:2000});
+    const msg=el('span',{className:'sb-msg'});
+    const req={key:c.key,row:h.row,hash:x.hash,requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2))};
+    const save=el('button',{type:'button',className:'go',text:'訂正を保存',onclick:()=>{
+      if(!by.value||!reason.value.trim()){msg.className='sb-msg err';msg.textContent='訂正者と訂正理由を入れてください';return;}
+      save.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
+      google.script.run.withSuccessHandler(y=>{
+        const list=data.history[y.key]||[];const i=list.findIndex(v=>v.row===y.log.row);
+        const delta=i>=0?Number(Boolean(y.log.yoshimuraContact))-Number(Boolean(list[i].yoshimuraContact)):0;
+        if(i>=0)list[i]=Object.assign({},list[i],y.log);
+        toast(c.name+'：履歴を訂正しました（元の記録は訂正履歴に保存）');
+        try{if(typeof updateCustomerPageAfterLog==='function')updateCustomerPageAfterLog(y.key,delta);if(typeof selected!=='undefined'&&selected&&selected.key===y.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();}catch(e){console.error(e);}
+        close();refresh();
+      }).withFailureHandler(e=>{save.disabled=false;msg.className='sb-msg err';msg.textContent=(e.message||e)+'（入力は残しています）';})
+        .crmFastLogCorrect20261021(Object.assign({},req,{staff:staff.value,action:act.value,memo:memo.value,next:nd.value,nextContent:nc.value,corrector:by.value,reason:reason.value}));
+    }});
+    const aud=(x.audit||[]).length?'これまでの訂正：'+x.audit.map(a=>a.time+' '+a.by+'（'+a.reason+'）').join(' ／ '):'';
+    ed.replaceChildren(
+      el('div',{className:'row2'},[el('div',null,[el('label',{text:'担当者'}),staff]),el('div',null,[el('label',{text:'対応結果'}),act])]),
+      el('div',null,[el('label',{text:'メモ'}),memo]),
+      el('div',{className:'row2'},[el('div',null,[el('label',{text:'次回対応日'}),nd]),el('div',null,[el('label',{text:'次回対応内容'}),nc])]),
+      el('div',{className:'row2'},[el('div',null,[el('label',{text:'訂正者'}),by]),el('div',null,[el('label',{text:'訂正理由（必須）'}),reason])]),
+      el('div',{className:'btns'},[save,el('button',{type:'button',text:'やめる',onclick:close}),msg]),
+      ...(aud?[el('div',{className:'aud',text:aud})]:[]));
+    memo.focus();
+  }).withFailureHandler(e=>{ed.textContent='読み込めませんでした：'+(e.message||e);ed.append(el('button',{type:'button',text:'閉じる',onclick:close}));}).crmFastLogEditRead20261021({key:c.key,row:h.row});
+}
+/* 対応結果の並び：2回目以降の架電（通電／不通）を先頭に */
+function actionOptions(sel){const acts=(data.actions||[]).slice();const top=['架電・通電','架電・不通'].filter(v=>acts.includes(v));
+  const first=acts.some(v=>/^初回架電/.test(v));
+  top.forEach(v=>sel.add(new Option(v+(first?'（2回目以降）':''),v)));acts.filter(v=>!top.includes(v)).forEach(v=>sel.add(new Option(v,v)));}
+function autoGrow(t){const f=()=>{t.style.height='auto';t.style.height=Math.min(240,t.scrollHeight+2)+'px';};t.addEventListener('input',f);requestAnimationFrame(f);}
 /* ---------- 詳細パネルから対応を記録（顧客対応画面と同じ保存処理。画面は切り替えない） ---------- */
 function buildRecord(c){
   buildNaBox(c);
   const box=g('sbDrawerRec');if(!box)return;
   const staff=el('select',{id:'sbRecStaff'});staff.add(new Option('担当者を選択',''));(data.staff||[]).forEach(v=>staff.add(new Option(v,v)));
   staff.value=(data.staff||[]).includes(c.staff)?c.staff:((g('staff')&&g('staff').value)||'');
-  const act=el('select',{id:'sbRecAct'});act.add(new Option('対応結果を選択',''));(data.actions||[]).forEach(v=>act.add(new Option(v,v)));
+  const act=el('select',{id:'sbRecAct'});act.add(new Option('対応結果を選択',''));actionOptions(act);
   const hint=el('div',{className:'hint'});
   const chks=['電話','SMS','メール','留守電','査定書送付'].map(v=>el('label',null,[el('input',{type:'checkbox',value:v}),v]));
   const nextD=el('input',{type:'date',id:'sbRecNext'});
   const nextC=el('input',{type:'text',id:'sbRecNextC',maxLength:200,placeholder:'空欄なら対応結果に応じて自動'});
-  const memo=el('textarea',{id:'sbRecMemo',placeholder:'今回の対応内容（つながった／不通、話した内容など）'});
+  const memo=el('textarea',{id:'sbRecMemo',rows:1,placeholder:'今回の対応内容（つながった／不通、話した内容など）'});autoGrow(memo);
   act.addEventListener('change',()=>{const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nextC.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄なら対応結果に応じて自動';});
   const msg=el('span',{className:'sb-msg'});
   const btn=el('button',{type:'button',className:'go',text:'対応を記録',onclick:()=>{
@@ -650,7 +740,7 @@ function init(){
   const save=g('save'),sec=save&&save.closest('section');
   document.body.append(el('div',{id:'sbDrawerBg',onclick:()=>closeDrawer()}),el('aside',{id:'sbDrawer','aria-label':'顧客の詳細','aria-hidden':'true'},[
     el('div',{className:'dw-h'},[el('h2',{id:'sbDrawerTitle'}),el('button',{type:'button',id:'sbDrawerClose',className:'dw-x','aria-label':'閉じる',text:'×',onclick:()=>closeDrawer()})]),
-    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerNa',className:'dw-na'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerHist'}),
+    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerHist'}),el('div',{id:'sbDrawerNa',className:'dw-na'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),
       el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（履歴の訂正など）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SB.drawerKey)closeDrawer();});
   if(sec){sec.after(el('section',{className:'card',id:'sbPanel',style:'display:none'},[el('h3',{text:'営業情報（営業ボード）'}),el('div',{id:'sbPanelBody'})]));}
