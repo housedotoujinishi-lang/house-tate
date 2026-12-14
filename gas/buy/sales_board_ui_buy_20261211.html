@@ -31,7 +31,7 @@
 .sb-rk-A{background:#c62828}.sb-rk-B{background:#61728a}.sb-rk-C{background:#94a3b8}
 .sb-card .mt{color:#61728a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-card .mt .pz{color:#203047;font-weight:600}
-.sb-card .od{color:#b5534d;font-weight:600}.sb-card .td{background:#fde68a;color:#7c4a00;font-weight:bold;padding:0 3px;border-radius:3px}
+.sb-card .sb-na1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb-card .od{color:#b5534d;font-weight:600}.sb-card .td{background:#fde68a;color:#7c4a00;font-weight:bold;padding:0 3px;border-radius:3px}
 .sb-card select{display:none;width:100%;margin-top:6px;font:inherit;font-size:12px;padding:4px}
 .sb-tags{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
 .sb-tag{display:inline-block;color:#fff;border-radius:10px;padding:0 8px;font-size:11px;line-height:18px;background:var(--t)}
@@ -309,13 +309,13 @@ function renderBoard(){
 }
 function moveStage(x,to){if(!confirm(x.c.name+' を「'+to+'」へ移動しますか？'))return renderBoard();saveSb(x.c,{stage:to});}
 function card(x,s){
-  const c=x.c;const next=x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+') '+(x.diff<0?(-x.diff)+'日経過':x.diff===0?'今日':'')});
+  const c=x.c;const naJob=naShort(c.nextContent);const next=x.nextDay==null?el('span',{text:'NA：—'+(naJob?'・'+naJob:'')}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',title:c.nextContent||'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(naJob?'・'+naJob:'')});
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const d=el('div',{className:'sb-card',style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
     el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
-    el('div',null,[next]),
+    el('div',{className:'sb-na1'},[next]),
     (showMedia(c)||x.tags.length)?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
     sel]);
   d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';});
@@ -323,8 +323,8 @@ function card(x,s){
 }
 
 /* ---------- カレンダー ---------- */
-const NA_SHORT=[[/再架電.*(SMS|メール)/,'再架電・メール'],[/追客メール/,'メール'],[/フォロー架電/,'フォロー架電'],[/内覧.*(日程|調整)|日程.*内覧/,'内覧調整'],[/内覧/,'内覧'],[/物件(提案|資料)|資料送付/,'物件提案'],[/ローン|事前審査/,'ローン審査'],[/申込|買付/,'申込'],[/ヒアリング/,'ヒアリング'],[/SMS/,'SMS確認'],[/メール内容|メール.*確認/,'メール確認'],[/連絡先/,'連絡先確認'],[/^再架電/,'再架電']];
-function naShort(t){t=String(t||'').replace(/\s+/g,'');for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
+const NA_SHORT=[[/^初回架電/,'初回架電'],[/内覧結果/,'内覧結果確認'],[/ヒアリング完了/,'ヒアリング・内覧打診'],[/^反応確認/,'反応確認・内覧打診'],[/新着物件/,'新着物件案内'],[/内覧日時/,'内覧日時確定'],[/^内覧実施/,'内覧実施'],[/再架電.*(SMS|メール)/,'再架電・メール'],[/追客メール/,'メール'],[/フォロー架電/,'フォロー架電'],[/内覧.*(日程|調整)|日程.*内覧/,'内覧調整'],[/内覧/,'内覧'],[/物件(提案|資料)|資料送付/,'物件提案'],[/ローン|事前審査/,'ローン審査'],[/申込|買付/,'申込'],[/ヒアリング/,'ヒアリング'],[/SMS/,'SMS確認'],[/メール内容|メール.*確認/,'メール確認'],[/連絡先/,'連絡先確認'],[/^再架電/,'再架電']];
+function naShort(t){t=String(t||'').replace(/\s+/g,'');const hd=t.split(/[／｜]/)[0];if(hd&&hd!==t&&hd.length<=10)return hd;for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
 function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-chip',style:'--c:'+stageObj(x.stage).color,title:x.c.name+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+(x.c.nextContent||''),onclick:e=>{e.stopPropagation();openDrawer(x.c.key);}},[el('span',{className:na?'nm':'',text:label||x.c.name,style:'overflow:hidden;text-overflow:ellipsis'}),na&&x.c.nextContent?el('span',{className:'na',text:'NA：'+naShort(x.c.nextContent)}):null,el('span',{className:'sb-pr sb-pr-'+p,text:p})]);}
 function renderCal(){
   const rows=all(),td=todayDay();
