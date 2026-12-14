@@ -182,7 +182,7 @@ function salesBoardLoad20261210(force) {
   Logger.log(JSON.stringify({ salesBoardLoadMs: Date.now() - started, cached: cached }));
   var docs = [];
   try { docs = salesBoardDocsRead20261214_(ss); } catch (e) { Logger.log('docs ' + e); }
-  return { settings: settings, records: records, events: heavy.events, dict: heavy.dict, docs: docs, now: Date.now(), ms: Date.now() - started, cached: cached };
+  return { settings: settings, records: records, events: heavy.events, dict: heavy.dict, docs: docs, hide: salesGoalHideCached20261214_(), now: Date.now(), ms: Date.now() - started, cached: cached };
 }
 
 /** 01（N/O/AE/AF）と 06（A〜G/O）を一括で読み、顧客ごとのステータス履歴を作る（読むだけ） */
@@ -834,6 +834,15 @@ function salesGoalHide20261214_(gb) {
   var v = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().filter(function (r) { return String(r[0]).trim() === SB1214_HIDE_LABEL; })[0];
   return v ? salesGoalSplit20261214_(v[1]) : [];
 }
+/** 表示しない担当者（退職者など）。営業ボードの担当者絞り込み用に10分キャッシュ */
+function salesGoalHideCached20261214_() {
+  var c = CacheService.getScriptCache(), k = 'sb1214_hide_v1', v = c.get(k);
+  if (v != null) { try { return JSON.parse(v); } catch (e) {} }
+  var h = [];
+  try { h = salesGoalHide20261214_(salesGoalBook20261214_()); } catch (e) { Logger.log('hide ' + e); }
+  try { c.put(k, JSON.stringify(h), 600); } catch (e) {}
+  return h;
+}
 /** 売上目標タブ用（目標・実績の手入力、売り/買いの見込み・取込、表示しない担当者） */
 function salesGoalLoad20261214() {
   var own = salesBoardBook20261210_(), cfg = salesGoalReadCfg20261214_(own), imp;
@@ -912,6 +921,7 @@ function salesGoalHideSave20261214(req) {
   var last = sh.getLastRow(), labels = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
   var i = labels.indexOf(SB1214_HIDE_LABEL), row = i >= 0 ? i + 2 : Math.max(1, last) + 1;
   var before = i >= 0 ? String(sh.getRange(row, 2).getValue() || '') : '';
+  try { CacheService.getScriptCache().remove('sb1214_hide_v1'); } catch (e) {}
   if (before !== text) {
     sh.getRange(row, 1, 1, 3).setValues([[SB1214_HIDE_LABEL, text, 'ここに入れた担当者は売上目標タブに出しません（、区切り）。売り・買い共通']]);
     var logSh = salesBoardEnsureSheet20261210_(salesBoardBook20261210_(), SB1210_SHEET_LOG, SB1210_LOG_HEADERS);

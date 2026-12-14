@@ -355,7 +355,7 @@ function all(){return (data&&data.customers||[]).map(calc);}
 function loadBoard(force){
   if(SB.loading)return;SB.loading=true;const t0=performance.now();
   g('sbBoardMsg').textContent='営業ボードを読み込み中…';
-  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
+  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
   .withFailureHandler(e=>{SB.loading=false;g('sbBoardMsg').textContent='営業ボードを読み込めませんでした：'+(e.message||e)+'（顧客対応はそのまま使えます）';}).salesBoardLoad20261210(!!force);
 }
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
@@ -438,17 +438,19 @@ function calHits(rows){const box=g('sbCalHits'),msg=g('sbCalQMsg');if(!box)retur
 function fillFilters(){
   const fs=g('sbFStaff'),ft=g('sbFTag'),cs=fs.value,ct=ft.value;
   fs.replaceChildren(new Option('担当者：すべて',''),new Option('未割当','__none'));
-  const staff=[...new Set((data.customers||[]).map(c=>c.staff).filter(Boolean))].sort();staff.forEach(s=>fs.add(new Option(s,s)));
+  const hide=new Set(SB.hide||[]),cs0=(data.customers||[]).map(c=>c.staff).filter(Boolean);
+  const staff=[...new Set(cs0.filter(s=>!hide.has(s)))].sort();staff.forEach(s=>fs.add(new Option(s,s)));
+  const hidN=cs0.filter(s=>hide.has(s)).length;if(hidN)fs.add(new Option('退職者など（'+[...hide].join('・')+'）'+hidN+'件','__hidden'));
   ft.replaceChildren(new Option('タグ：すべて',''));SB.settings.tags.forEach(t=>ft.add(new Option(t.name,t.name)));
   fs.value=cs;ft.value=ct;
   urlApplyFilters();copyCalStaff();
   g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])));
 }
 function copyCalStaff(){const fs=g('sbFStaff'),cs=g('sbCalStaff');if(!fs||!cs)return;cs.replaceChildren(...[...fs.options].map(o=>new Option(o.text,o.value)));cs.value=fs.value;cs.classList.toggle('on',!!fs.value);}
-function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:x.c.staff===fs);}
+function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:fs==='__hidden'?(SB.hide||[]).includes(x.c.staff):x.c.staff===fs);}
 function filtered(rows){
   const fs=g('sbFStaff').value,ft=g('sbFTag').value,fo=g('sbFOver').checked;
-  return rows.filter(x=>matchQ(x.c)&&(!fs||(fs==='__none'?!x.c.staff:x.c.staff===fs))&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0&&x.stage!=='見送り')));
+  return rows.filter(x=>matchQ(x.c)&&staffOk(x)&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0&&x.stage!=='見送り')));
 }
 function kpi(label,value,cls){return el('div',{className:'sb-kpi'+(cls?' '+cls:'')},[el('small',{text:label}),el('b',{text:value})]);}
 function renderBoard(){
@@ -511,7 +513,7 @@ function renderCal(){
   const dated=rows.filter(x=>x.nextDay!=null&&!(x.stage==='見送り'&&x.diff<0));
   const over=dated.filter(x=>x.diff<0&&x.stage!=='見送り').sort((a,b)=>a.nextDay-b.nextDay);
   g('sbOverdue').replaceChildren(el('h3',{text:'期限切れ '+over.length+'件'}),...(over.length?over.map(x=>chip(x,x.c.name+' '+dayStr(x.nextDay).slice(5))):[el('span',{className:'sb-sub',text:'期限切れはありません'})]));
-  g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'未割当':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
+  g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'未割当':fsv==='__hidden'?'退職者など':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
   const byDay={};dated.forEach(x=>(byDay[x.nextDay]||(byDay[x.nextDay]=[])).push(x));
   Object.values(byDay).forEach(l=>l.sort((a,b)=>b.total-a.total));
   const cal=g('sbCal');cal.replaceChildren();cal.classList.toggle('sb-week',SB.cal.mode==='week');
@@ -758,7 +760,7 @@ function renderGoal(){
   const busy=(b,t)=>{b.disabled=true;b.textContent=t;};
   const setBox=el('details',{className:'cfg'},[el('summary',{text:'設定（表示しない担当者・別シートからの取込）'}),
     el('div',{className:'g2'},[el('div',null,[el('label',{text:'表示しない担当者（退職者など・、区切り）※売り・買い共通'}),hideIn])]),
-    el('button',{type:'button',className:'go',text:'表示しない担当者を保存',onclick:e=>{busy(e.target,'保存中…');google.script.run.withSuccessHandler(r=>{GO.data=r;renderGoal();toast('表示しない担当者を保存しました');}).withFailureHandler(er=>{toast('保存できませんでした：'+(er.message||er),true);renderGoal();}).salesGoalHideSave20261214({hide:hideIn.value,by:goBy()});}}),
+    el('button',{type:'button',className:'go',text:'表示しない担当者を保存',onclick:e=>{busy(e.target,'保存中…');google.script.run.withSuccessHandler(r=>{GO.data=r;SB.hide=r.hide||[];try{fillFilters();}catch(e){}renderGoal();toast('表示しない担当者を保存しました');}).withFailureHandler(er=>{toast('保存できませんでした：'+(er.message||er),true);renderGoal();}).salesGoalHideSave20261214({hide:hideIn.value,by:goBy()});}}),
     el('p',{className:'note',style:'margin-top:14px',text:'【'+GO_SIDE+'の実績を別シートから取り込む】売上台帳などから年月×担当者で金額を合計して取り込みます（取込元は読むだけ）。手入力した値があればそちらが優先です。'}),
     el('div',{className:'g2'},GO_CFG.map(c=>{const i=el('input',{type:'text',placeholder:c[2]});i.value=cfg[c[0]]||'';ins[c[0]]=i;return el('div',null,[el('label',{text:c[1]}),i]);})),
     el('button',{type:'button',className:'go',text:'保存して取り込む',onclick:e=>{busy(e.target,'取り込み中…');const req={by:goBy()};GO_CFG.forEach(c=>{req[c[0]]=ins[c[0]].value.trim();});
