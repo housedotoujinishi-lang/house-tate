@@ -147,8 +147,9 @@ function salesBoardReadRecords20261210_(ss) {
   var sh = ss.getSheetByName(SB1210_SHEET_DATA);
   var out = { byId: {}, byKey: {} };
   if (!sh || sh.getLastRow() < 2) return out;
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, SB1210_DATA_HEADERS.length).getValues();
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(12, sh.getMaxColumns())).getValues();
   rows.forEach(function (r, i) {
+    while (r.length < 12) r.push('');
     var rec = salesBoardRecordFromRow20261210_(r, i + 2);
     if (rec.id && salesBoardCleanId20261210_(rec.id)) out.byId[rec.id] = rec;
     if (rec.key) out.byKey[rec.key] = rec;
@@ -167,7 +168,9 @@ function salesBoardRecordFromRow20261210_(r, row) {
     tags: salesBoardSplit20261210_(r[5]),
     stageAt: salesBoardMs20261210_(r[6]),
     by: String(r[7] || ''),
-    key: String(r[8] || '').trim()
+    key: String(r[8] || '').trim(),
+    fm: salesBoardYm20261214_(r[10]),
+    fa: r[11] === '' || r[11] == null || !isFinite(Number(r[11])) ? null : Number(r[11])
   };
 }
 
@@ -318,7 +321,25 @@ function salesBoardSave20261210(req) {
       var tagText = tags.join(',');
       if (tagText !== salesBoardSplit20261210_(before[5]).join(',')) { after[5] = tagText; changes.push(['タグ', before[5], tagText]); }
     }
-    if (!changes.length) return { record: idx >= 0 ? salesBoardRecordFromRow20261210_(before, idx + 2) : null, changed: 0 };
+    var fcBefore = ['', ''], fcAfter = null;
+    if ('forecastMonth' in req || 'forecastAmount' in req) {
+      salesBoardEnsureForecastCols20261214_(sh);
+      if (idx >= 0) fcBefore = sh.getRange(idx + 2, 11, 1, 2).getValues()[0];
+      fcAfter = fcBefore.slice();
+      if ('forecastMonth' in req) {
+        var fm = String(req.forecastMonth || '').trim();
+        if (fm && !/^\d{4}-(0[1-9]|1[0-2])$/.test(fm)) throw new Error('見込み月が不正です（例：2027-01）');
+        var fmB = salesBoardYm20261214_(fcBefore[0]);
+        if (fm !== fmB) { fcAfter[0] = fm; changes.push(['見込み月', fmB, fm || '（なし）']); }
+      }
+      if ('forecastAmount' in req) {
+        var fa = req.forecastAmount === '' || req.forecastAmount == null ? '' : Math.round(Number(req.forecastAmount) * 10) / 10;
+        if (fa !== '' && (!isFinite(fa) || fa < 0 || fa > 100000)) throw new Error('見込み額は0以上の数字（万円）で入力してください');
+        var faB = fcBefore[1] === '' || fcBefore[1] == null ? '' : Number(fcBefore[1]);
+        if (String(fa) !== String(faB)) { fcAfter[1] = fa; changes.push(['見込み額（万円）', faB, fa === '' ? '（自動）' : fa]); }
+      }
+    }
+    if (!changes.length) return { record: idx >= 0 ? salesBoardRecordFromRow20261210_(before.slice(0, 10).concat(fcBefore), idx + 2) : null, changed: 0 };
     after[0] = id || before[0];
     after[7] = by;
     after[8] = key || before[8];
@@ -326,10 +347,11 @@ function salesBoardSave20261210(req) {
     var rowNo;
     if (idx >= 0) { rowNo = idx + 2; sh.getRange(rowNo, 1, 1, after.length).setValues([after]); }
     else { rowNo = Math.max(1, last) + 1; sh.getRange(rowNo, 1, 1, after.length).setValues([after]); }
+    if (fcAfter) sh.getRange(rowNo, 11, 1, 2).setValues([fcAfter]);
     var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
     var logRows = changes.map(function (c) { return [now, by, after[0], after[8], String(req.name || ''), c[0], c[1] instanceof Date ? c[1] : String(c[1] == null ? '' : c[1]), String(c[2] == null ? '' : c[2]), '画面'] ; });
     logSh.getRange(logSh.getLastRow() + 1, 1, logRows.length, SB1210_LOG_HEADERS.length).setValues(logRows);
-    return { record: salesBoardRecordFromRow20261210_(after, rowNo), changed: changes.length };
+    return { record: salesBoardRecordFromRow20261210_(after.slice(0, 10).concat(fcAfter || (idx >= 0 ? sh.getRange(rowNo, 11, 1, 2).getValues()[0] : ['', ''])), rowNo), changed: changes.length };
   } finally {
     lock.releaseLock();
   }
@@ -676,4 +698,163 @@ function salesBoardNaSave20261214(req) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/* ---------------- 見込み（月・金額）と 売上目標 ---------------- */
+function salesBoardYm20261214_(v) {
+  if (v instanceof Date || Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, SB1210_TZ, 'yyyy-MM');
+  var m = String(v == null ? '' : v).match(/(\d{4})\s*[-\/年.]\s*(\d{1,2})/);
+  return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? m[1] + '-' + ('0' + Number(m[2])).slice(-2) : '';
+}
+/** 営業ボード_データ に K 見込み月 / L 見込み額（万円）の見出しを用意（既存の値には触らない） */
+function salesBoardEnsureForecastCols20261214_(sh) {
+  if (sh.getMaxColumns() < 12) sh.insertColumnsAfter(sh.getMaxColumns(), 12 - sh.getMaxColumns());
+  var h = sh.getRange(1, 11, 1, 2).getValues()[0];
+  if (!String(h[0] || '') && !String(h[1] || '')) {
+    sh.getRange(1, 11, 1, 2).setValues([['見込み月', '見込み額（万円）']]).setFontWeight('bold').setBackground('#e8eef7');
+  }
+  sh.getRange(2, 11, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');   // 2027-01 が日付に化けないよう文字列で保存
+}
+
+var SB1214_GOAL_SHEET = '売上目標';
+var SB1214_GOAL_HEADERS = ['年月', '担当者', '売上目標（万円）', '実績売上（万円）', 'メモ', '更新者', '更新日時'];
+var SB1214_IMP_SHEET = '売上目標_取込設定';
+var SB1214_IMP_HEADERS = ['項目', '値', '説明'];
+var SB1214_IMP_ITEMS = [
+  ['src', '取込元スプレッドシート（URLかID）', '空欄なら取り込まない（手入力だけ）'],
+  ['sheet', 'シート名', '例：売上台帳'],
+  ['header', '見出しの行', '見出しが何行目か（数字）。例：1'],
+  ['ym', '日付（年月）の列', '列の記号（例：A）か見出しの文字（例：契約日）。日付でも「2027/01」でも可'],
+  ['staff', '担当者の列', '列の記号か見出しの文字'],
+  ['actual', '実績金額の列', '列の記号か見出しの文字（空欄なら取り込まない）'],
+  ['target', '目標金額の列', '列の記号か見出しの文字（空欄なら取り込まない）'],
+  ['unit', '金額の単位', '「円」か「万円」']
+];
+function salesGoalSheet20261214_(ss) {
+  var sh = salesBoardEnsureSheet20261210_(ss, SB1214_GOAL_SHEET, SB1214_GOAL_HEADERS);
+  sh.getRange('A:A').setNumberFormat('@');
+  return sh;
+}
+function salesGoalReadCfg20261214_(ss) {
+  var sh = ss.getSheetByName(SB1214_IMP_SHEET), cfg = {};
+  SB1214_IMP_ITEMS.forEach(function (it) { cfg[it[0]] = ''; });
+  if (!sh || sh.getLastRow() < 2) return cfg;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    SB1214_IMP_ITEMS.forEach(function (it) { if (String(r[0]).trim() === it[1]) cfg[it[0]] = String(r[1] == null ? '' : r[1]).trim(); });
+  });
+  return cfg;
+}
+function salesGoalNum20261214_(v) {
+  if (typeof v === 'number') return v;
+  var t = String(v == null ? '' : v).replace(/[,，円\s]/g, '');
+  var man = /万$/.test(t); t = t.replace(/万$/, '');
+  if (t === '' || !isFinite(Number(t))) return null;
+  return man ? Number(t) * 10000 : Number(t);
+}
+function salesGoalCol20261214_(spec, head) {
+  spec = String(spec || '').trim(); if (!spec) return -1;
+  if (/^[A-Za-z]{1,2}$/.test(spec)) { var u = spec.toUpperCase(), n = 0; for (var i = 0; i < u.length; i++) n = n * 26 + (u.charCodeAt(i) - 64); return n - 1; }
+  for (var j = 0; j < head.length; j++) if (String(head[j]).trim() === spec) return j;
+  throw new Error('列「' + spec + '」が見つかりません（列の記号か、見出しの文字をそのまま入れてください）');
+}
+/** 別シートから 年月×担当者 の実績・目標を集計（読むだけ） */
+function salesGoalImport20261214_(cfg) {
+  if (!cfg.src) return { on: false };
+  var m = String(cfg.src).match(/\/d\/([-\w]{20,})/), id = m ? m[1] : String(cfg.src).trim();
+  var book = SpreadsheetApp.openById(id);
+  var sh = cfg.sheet ? book.getSheetByName(cfg.sheet) : book.getSheets()[0];
+  if (!sh) throw new Error('シート「' + cfg.sheet + '」が見つかりません');
+  var hr = Math.max(1, Number(cfg.header) || 1), last = sh.getLastRow();
+  var vals = last >= hr ? sh.getRange(hr, 1, last - hr + 1, sh.getLastColumn()).getValues() : [[]];
+  var head = vals[0] || [];
+  var cy = salesGoalCol20261214_(cfg.ym, head), cs = salesGoalCol20261214_(cfg.staff, head);
+  var ca = salesGoalCol20261214_(cfg.actual, head), ct = salesGoalCol20261214_(cfg.target, head);
+  if (cy < 0) throw new Error('日付（年月）の列を指定してください');
+  if (ca < 0 && ct < 0) throw new Error('実績金額か目標金額の列を指定してください');
+  var div = /^円$/.test(String(cfg.unit || '').trim()) ? 10000 : 1, agg = {}, used = 0, skipped = 0;
+  for (var i = 1; i < vals.length; i++) {
+    var r = vals[i], ym = salesBoardYm20261214_(r[cy]);
+    if (!ym) { if (r.join('') !== '') skipped++; continue; }
+    var st = cs >= 0 ? String(r[cs] == null ? '' : r[cs]).trim() : '';
+    st = st || '（担当者なし）';
+    var k = ym + '|' + st, o = agg[k] || (agg[k] = { ym: ym, staff: st, actual: null, target: null });
+    if (ca >= 0) { var a = salesGoalNum20261214_(r[ca]); if (a != null) o.actual = Math.round(((o.actual || 0) + a / div) * 10) / 10; }
+    if (ct >= 0) { var t = salesGoalNum20261214_(r[ct]); if (t != null) o.target = Math.round(((o.target || 0) + t / div) * 10) / 10; }
+    used++;
+  }
+  return { on: true, src: book.getName() + ' ／ ' + sh.getName(), rows: Object.keys(agg).map(function (k) { return agg[k]; }), used: used, skipped: skipped };
+}
+/** 売上目標タブ用：手入力の目標・実績と、取込結果（読むだけ） */
+function salesGoalLoad20261214() {
+  var ss = salesBoardBook20261210_();
+  var sh = ss.getSheetByName(SB1214_GOAL_SHEET), rows = [];
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r, i) {
+      var ym = salesBoardYm20261214_(r[0]); if (!ym) return;
+      var num = function (v) { return v === '' || v == null || !isFinite(Number(v)) ? null : Number(v); };
+      rows.push({ row: i + 2, ym: ym, staff: String(r[1] || '').trim(), target: num(r[2]), actual: num(r[3]), memo: String(r[4] || '') });
+    });
+  }
+  var cfg = salesGoalReadCfg20261214_(ss), imp;
+  try { imp = salesGoalImport20261214_(cfg); } catch (e) { imp = { on: true, err: e.message || String(e) }; }
+  return { rows: rows, cfg: cfg, imp: imp };
+}
+/** 目標・実績・メモを1か所だけ保存（年月×担当者の行が無ければ追加）。変更前後は 営業ボード_ログ へ */
+function salesGoalSave20261214(req) {
+  var ym = salesBoardYm20261214_(req && req.ym), staff = String(req && req.staff || '').trim(), field = String(req && req.field || '');
+  if (!ym || !staff) throw new Error('年月と担当者が必要です');
+  var col = { target: 3, actual: 4, memo: 5 }[field];
+  if (!col) throw new Error('保存する項目が不正です');
+  var v;
+  if (field === 'memo') v = String(req.value == null ? '' : req.value).slice(0, 200);
+  else {
+    v = req.value === '' || req.value == null ? '' : Math.round(Number(req.value) * 10) / 10;
+    if (v !== '' && (!isFinite(v) || v < 0 || v > 1000000)) throw new Error('金額は0以上の数字（万円）で入力してください');
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('他の保存が実行中です。少し待って再試行してください');
+  try {
+    var ss = salesBoardBook20261210_(), sh = salesGoalSheet20261214_(ss), last = sh.getLastRow(), row = 0;
+    var keys = last >= 2 ? sh.getRange(2, 1, last - 1, 2).getValues() : [];
+    for (var i = 0; i < keys.length; i++) if (salesBoardYm20261214_(keys[i][0]) === ym && String(keys[i][1]).trim() === staff) { row = i + 2; break; }
+    var before = row ? sh.getRange(row, col).getValue() : '';
+    if (String(before) === String(v)) return { ym: ym, staff: staff, field: field, value: v, changed: 0 };
+    var by = salesBoardWho20261210_(req.by), now = new Date();
+    if (!row) { row = Math.max(1, last) + 1; sh.getRange(row, 1, 1, 2).setValues([[ym, staff]]); }
+    sh.getRange(row, col).setValue(v);
+    sh.getRange(row, 6, 1, 2).setValues([[by, now]]);
+    var label = { target: '売上目標', actual: '実績売上', memo: '売上メモ' }[field];
+    var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+    logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[now, by, '', '', staff, label + '（' + ym + '）', String(before), String(v), '売上目標タブ']]);
+    return { ym: ym, staff: staff, field: field, value: v, changed: 1 };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/** 取込設定を保存して、すぐ読み直す（取込元へは読むだけ） */
+function salesGoalCfgSave20261214(req) {
+  var ss = salesBoardBook20261210_();
+  var sh = ss.getSheetByName(SB1214_IMP_SHEET);
+  if (!sh) {
+    sh = salesBoardEnsureSheet20261210_(ss, SB1214_IMP_SHEET, SB1214_IMP_HEADERS);
+    sh.getRange(2, 1, SB1214_IMP_ITEMS.length, 3).setValues(SB1214_IMP_ITEMS.map(function (it) { return [it[1], '', it[2]]; }));
+    sh.setColumnWidth(1, 220); sh.setColumnWidth(2, 360); sh.setColumnWidth(3, 460);
+  }
+  var cur = salesGoalReadCfg20261214_(ss), labels = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues().map(function (r) { return String(r[0]).trim(); });
+  var by = salesBoardWho20261210_(req && req.by), now = new Date(), logs = [];
+  SB1214_IMP_ITEMS.forEach(function (it) {
+    if (!req || !(it[0] in req)) return;
+    var v = String(req[it[0]] == null ? '' : req[it[0]]).trim().slice(0, 300);
+    if (v === cur[it[0]]) return;
+    var i = labels.indexOf(it[1]), row;
+    if (i < 0) { row = sh.getLastRow() + 1; sh.getRange(row, 1, 1, 3).setValues([[it[1], '', it[2]]]); labels.push(it[1]); } else row = i + 2;
+    sh.getRange(row, 2).setNumberFormat('@').setValue(v);
+    logs.push([now, by, '', '', '', '売上取込設定：' + it[1], cur[it[0]], v, '売上目標タブ']);
+  });
+  if (logs.length) {
+    var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+    logSh.getRange(logSh.getLastRow() + 1, 1, logs.length, SB1210_LOG_HEADERS.length).setValues(logs);
+  }
+  return salesGoalLoad20261214();
 }

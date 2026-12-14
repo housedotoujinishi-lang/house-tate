@@ -193,6 +193,42 @@
 .sb-qr .ft .go{background:#225d9c;color:#fff;font:inherit;font-weight:bold;border:none;border-radius:6px;padding:8px 18px;cursor:pointer}
 .sb-qr .ft .sub{font:inherit;font-size:13px;border:1px solid #c5d0dc;background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer}
 .sb-qr .sb-msg{font-size:12px}.sb-qr .sb-msg.err{color:#c62828}
+#sbCalStaff{font:inherit;padding:6px 8px;border:1px solid #c5d0dc;border-radius:6px;background:#fff;margin-left:6px}#sbCalStaff.on{border-color:#225d9c;background:#eef4fb;color:#225d9c;font-weight:bold}
+/* 見込み・売上目標 */
+.sb-fc{display:inline-block;font-size:11px;line-height:16px;border:1px solid #16a34a;color:#15803d;border-radius:8px;padding:0 6px;background:#f0fdf4;white-space:nowrap}
+.sb-fc.late{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
+#sbPanel input[type=month],#sbDrawer input[type=month]{width:100%;font:inherit;padding:6px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
+#sbGoalView .sb-filters b{font-size:18px;min-width:70px;text-align:center}
+.sb-goal h3{font-size:16px;margin:18px 0 6px;color:#203047}
+.sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.sb-goal table{border-collapse:collapse;background:#fff;font-size:14px;min-width:100%}
+.sb-goal th,.sb-goal td{border:1px solid #e3e9f0;padding:5px 8px;text-align:right;white-space:nowrap}
+.sb-goal th{background:#f5f7fa;font-weight:600;color:#203047}
+.sb-goal .l{text-align:left}.sb-goal .st{font-weight:bold;text-align:left;background:#fff;position:sticky;left:0;z-index:1}
+.sb-goal table.sum{min-width:0;width:auto}.sb-goal table.sum td,.sb-goal table.sum th{padding:6px 14px}
+.sb-goal tr.tot td{background:#f8fafc;font-weight:bold}
+.sb-goal th.mh{cursor:pointer}.sb-goal th.mh:hover{color:#225d9c}
+.sb-goal .selm{background:#eef4fb!important}
+.sb-goal td.ed{cursor:pointer;background:#fffdf3}.sb-goal td.ed:hover{outline:2px solid #93b4d8;outline-offset:-2px}
+.sb-goal td.ed input{width:76px;font:inherit;text-align:right;padding:2px 4px;border:1px solid #225d9c;border-radius:4px}
+.sb-goal td.fc{color:#15803d;cursor:pointer}.sb-goal td.mt{color:#9aa7b6}
+.sb-goal .k{font-size:12px;color:#61728a;font-weight:normal}
+.sb-goal .imp{font-size:10px;color:#0e7490;border:1px solid #67c3d4;border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}
+.sb-goal .rate{font-weight:bold}.sb-goal .rate.ok{color:#15803d}.sb-goal .rate.mid{color:#b7791f}.sb-goal .rate.ng{color:#c62828}
+.sb-goal .bar{position:relative;height:8px;background:#eef1f5;border-radius:4px;width:110px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+.sb-goal .bar i{position:absolute;top:0;bottom:0;left:0;background:#16a34a}.sb-goal .bar u{position:absolute;top:0;bottom:0;background:#86efac}
+.sb-goal .fcl{background:#fff;border:1px solid #d9e1ea;border-radius:8px}
+.sb-goal .fcl .it{display:grid;grid-template-columns:minmax(90px,1.3fr) 80px minmax(90px,1fr) 80px 140px;gap:8px;padding:7px 10px;border-bottom:1px solid #eef1f5;cursor:pointer;font-size:14px;align-items:center}
+.sb-goal .fcl .it:hover{background:#f5f9ff}.sb-goal .fcl .it:last-child{border-bottom:none}
+.sb-goal .fcl .it .a{text-align:right;font-weight:bold;color:#15803d}
+.sb-goal details.cfg{background:#fff;border:1px solid #d9e1ea;border-radius:8px;padding:8px 12px;margin-top:18px}
+.sb-goal details.cfg summary{cursor:pointer;color:#225d9c;font-weight:bold}
+.sb-goal .cfg .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 14px;margin-top:8px}
+.sb-goal .cfg label{display:block;font-size:13px;color:#61728a;margin-bottom:2px}
+.sb-goal .cfg input{width:100%;font:inherit;padding:6px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
+.sb-goal .cfg .go{margin-top:10px;background:#225d9c;color:#fff;font:inherit;font-weight:bold;border:none;border-radius:6px;padding:8px 16px;cursor:pointer}
+.sb-goal .note{font-size:13px;color:#61728a;margin:4px 0}
+@media (max-width:760px){.sb-goal .fcl .it{grid-template-columns:1fr 1fr;}}
 .sb-na-edit{margin-top:4px;display:flex;flex-direction:column;gap:5px;cursor:default}
 .sb-na-edit .r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sb-na-edit input{font:inherit;font-size:13px;padding:5px 6px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box;max-width:100%}
@@ -221,10 +257,11 @@
 @media (min-width:761px){.sb-day .cnt{display:none}}
 </style>
 <div id="sbRoot" hidden>
-<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button></nav>
+<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button><button type="button" data-tab="goal">売上目標</button></nav>
 <section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><input type="search" id="sbQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="顧客検索" autocomplete="off"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
-<section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
+<section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><select id="sbCalStaff" aria-label="カレンダーを担当者で絞り込み"></select><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
 <section id="sbMoView" class="sb-view" aria-label="月別進捗"><div id="sbMoMsg" class="sb-sub">月別進捗を読み込み中…</div><div class="sb-filters"><select id="sbMoStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbMoReload">再読込</button><span class="sb-sub" style="margin:0">担当者を選ぶと「全体のうち何件か」が出ます</span></div><nav id="sbMoTabs" class="sb-mo-tabs" aria-label="月の切り替え"></nav><div id="sbMoBody"></div></section>
+<section id="sbGoalView" class="sb-view sb-goal" aria-label="売上目標"><div class="sb-filters"><button type="button" id="sbGoalPrev" aria-label="前の年">‹</button><b id="sbGoalYear"></b><button type="button" id="sbGoalNext" aria-label="次の年">›</button><select id="sbGoalStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbGoalReload">再読込</button></div><div id="sbGoalMsg" class="sb-sub">売上目標を読み込み中…</div><div id="sbGoalBody"></div></section>
 </div>
 <script>
 'use strict';
@@ -307,7 +344,8 @@ function calc(c){
   score+=(w['放置日数']||0)*Math.min(1,idle/idleCap);
   score=Math.round(Math.max(0,Math.min(100,score)));
   const rank=rec&&rec.rank||'',bonus=rank?(SB.settings.ranks[rank]||0):0;
-  return {c,rec,stage:s.stage,stageAt:s.at,manual:s.manual,auto:s.auto,miss:s.miss,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
+  const fm=rec&&rec.fm||'',fa=rec&&rec.fa!=null?rec.fa:null,fcAmt=fa!=null?fa:(fee!=null?Math.round(fee/1000)/10:null);
+  return {c,rec,fm,fa,fcAmt,stage:s.stage,stageAt:s.at,manual:s.manual,auto:s.auto,miss:s.miss,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
 }
 function all(){return (data&&data.customers||[]).map(calc);}
 
@@ -321,7 +359,7 @@ function loadBoard(force){
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
 function whenData(fn){if(hasData())fn();else setTimeout(()=>whenData(fn),200);}
 
-function refresh(){if(!SB.ready)return;try{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
+function refresh(){if(!SB.ready)return;try{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();if(SB.tab==='goal')renderGoal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
 /* 顧客対応画面（既存の一覧・顧客名）にタグを小さく添える。既存の描画が終わった後に足すだけ */
 function tagsOf(c){if(!SB.ready||!c)return [];const r=recOf(c);return r&&r.tags||[];}
 function tagSpans(tags){return tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}));}
@@ -340,7 +378,7 @@ function setTab(t){
   if(t!=='crm'&&!SB.ready&&!SB.loading)loadBoard();
   SB.tab=t;document.querySelectorAll('#sbTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const main=document.querySelector('main');if(main)main.style.display=t==='crm'?'':'none';
-  g('sbBoardView').classList.toggle('on',t==='board');g('sbCalView').classList.toggle('on',t==='cal');if(t==='cal')requestAnimationFrame(alignNa);g('sbMoView').classList.toggle('on',t==='mo');if(t==='mo')loadMonthly(false);
+  g('sbBoardView').classList.toggle('on',t==='board');g('sbCalView').classList.toggle('on',t==='cal');if(t==='cal')requestAnimationFrame(alignNa);g('sbMoView').classList.toggle('on',t==='mo');if(t==='mo')loadMonthly(false);g('sbGoalView').classList.toggle('on',t==='goal');if(t==='goal')loadGoal(false);
   try{localStorage.setItem('sbTab',t);}catch(e){}
   refresh();window.scrollTo(0,0);syncUrl();
 }
@@ -372,7 +410,7 @@ function syncUrl(){if(SB.urlPending)return;try{const s=urlState(),k=JSON.stringi
 function urlApplyFilters(){const p=SB.urlPending;if(!p)return;
   const fs=g('sbFStaff'),ft=g('sbFTag');
   if(p.staff){if(![...fs.options].some(o=>o.value===p.staff))fs.add(new Option(p.staff,p.staff));fs.value=p.staff;}
-  if(p.tag){if(![...ft.options].some(o=>o.value===p.tag))ft.add(new Option(p.tag,p.tag));ft.value=p.tag;}}
+  if(p.tag){if(![...ft.options].some(o=>o.value===p.tag))ft.add(new Option(p.tag,p.tag));ft.value=p.tag;}copyCalStaff();}
 function urlApplyCustomer(){const p=SB.urlPending;if(!p)return;SB.urlPending=null;
   const c=urlFind(p.c);
   if(c){if(SB.tab==='board'||SB.tab==='cal')openDrawer(c.key);else {try{choose(c.key);}catch(e){console.error(e);}}}
@@ -401,9 +439,11 @@ function fillFilters(){
   const staff=[...new Set((data.customers||[]).map(c=>c.staff).filter(Boolean))].sort();staff.forEach(s=>fs.add(new Option(s,s)));
   ft.replaceChildren(new Option('タグ：すべて',''));SB.settings.tags.forEach(t=>ft.add(new Option(t.name,t.name)));
   fs.value=cs;ft.value=ct;
-  urlApplyFilters();
+  urlApplyFilters();copyCalStaff();
   g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])));
 }
+function copyCalStaff(){const fs=g('sbFStaff'),cs=g('sbCalStaff');if(!fs||!cs)return;cs.replaceChildren(...[...fs.options].map(o=>new Option(o.text,o.value)));cs.value=fs.value;cs.classList.toggle('on',!!fs.value);}
+function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:x.c.staff===fs);}
 function filtered(rows){
   const fs=g('sbFStaff').value,ft=g('sbFTag').value,fo=g('sbFOver').checked;
   return rows.filter(x=>matchQ(x.c)&&(!fs||(fs==='__none'?!x.c.staff:x.c.staff===fs))&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0&&x.stage!=='見送り')));
@@ -452,7 +492,7 @@ function card(x,s){
     el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋記録'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     naSlot,
-    (showMedia(c)||x.tags.length)?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
+    (showMedia(c)||x.tags.length||x.fm)?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcBadge(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
     sel]);
   naSlot.replaceWith(naLine(c,d,next,'sb-na1'));
   d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';});
@@ -464,12 +504,12 @@ const NA_SHORT=[[/^初回架電/,'初回架電'],[/内覧結果/,'内覧結果�
 function naShort(t){t=String(t||'').replace(/\s+/g,'');const hd=t.split(/[／｜]/)[0];if(hd&&hd!==t&&hd.length<=10)return hd;for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
 function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-chip',style:'--c:'+stageObj(x.stage).color,title:x.c.name+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+(x.c.nextContent||''),onclick:e=>{e.stopPropagation();openDrawer(x.c.key);}},[el('span',{className:na?'nm':'',text:label||x.c.name,style:'overflow:hidden;text-overflow:ellipsis'}),na&&x.c.nextContent?el('span',{className:'na',text:'NA：'+naShort(x.c.nextContent)}):null,el('span',{className:'sb-pr sb-pr-'+p,text:p}),qrBtn(x.c,'＋')]);}
 function renderCal(){
-  const allR=all(),rows=SB.q?allR.filter(x=>matchQ(x.c)):allR,td=todayDay();calHits(allR);
+  const allR=all(),rows=allR.filter(x=>staffOk(x)&&(!SB.q||matchQ(x.c))),td=todayDay();calHits(allR);const fsv=g('sbFStaff').value;
   if(SB.cal.anchor==null)SB.cal.anchor=td;
   const dated=rows.filter(x=>x.nextDay!=null&&!(x.stage==='見送り'&&x.diff<0));
   const over=dated.filter(x=>x.diff<0&&x.stage!=='見送り').sort((a,b)=>a.nextDay-b.nextDay);
   g('sbOverdue').replaceChildren(el('h3',{text:'期限切れ '+over.length+'件'}),...(over.length?over.map(x=>chip(x,x.c.name+' '+dayStr(x.nextDay).slice(5))):[el('span',{className:'sb-sub',text:'期限切れはありません'})]));
-  g('sbCalCount').textContent='次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
+  g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'未割当':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
   const byDay={};dated.forEach(x=>(byDay[x.nextDay]||(byDay[x.nextDay]=[])).push(x));
   Object.values(byDay).forEach(l=>l.sort((a,b)=>b.total-a.total));
   const cal=g('sbCal');cal.replaceChildren();cal.classList.toggle('sb-week',SB.cal.mode==='week');
@@ -517,6 +557,8 @@ function buildSales(body,c,after){
   const price=el('input',{type:'number',id:pre+'Price',min:'0',step:'10',placeholder:'例：2980',oninput:mark});
   price.value=x.price!=null?String(Math.round(x.price/10000*10)/10):'';
   const rankSel=el('select',{id:pre+'Rank',onchange:mark});[['','なし'],['A','A（+'+(SB.settings.ranks.A||0)+'）'],['B','B（'+(SB.settings.ranks.B||0)+'）'],['C','C（'+(SB.settings.ranks.C||0)+'）']].forEach(o=>rankSel.add(new Option(o[1],o[0])));rankSel.value=x.rank;
+  const fcM=el('input',{type:'month',id:pre+'FcM',oninput:mark,'aria-label':'見込み月'});fcM.value=x.fm||'';
+  const fcA=el('input',{type:'number',id:pre+'FcA',min:'0',step:'0.1',placeholder:x.fee!=null?'空欄＝自動（'+(Math.round(x.fee/1000)/10)+'）':'例：120',oninput:mark});fcA.value=x.fa!=null?String(x.fa):'';
   const names=[...new Set(SB.settings.tags.map(t=>t.name).concat(x.tags))];
   const chips=el('div',{className:'sb-tags'});
   const showChips=()=>{const on=[...body.querySelectorAll('.sbTagCb:checked')].map(e=>e.value);chips.replaceChildren(...(on.length?on.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t})):[el('span',{className:'sb-sub',text:'タグなし'})]));};
@@ -530,6 +572,9 @@ function buildSales(body,c,after){
     if(String(yenV)!==String(x.price==null?'':x.price))ch.price=yenV;
     if(rankSel.value!==x.rank)ch.rank=rankSel.value;
     if(tags.join(',')!==x.tags.join(','))ch.tags=tags;
+    const fav=fcA.value.trim();if(fav!==''&&!(Number(fav)>=0)){msg.className='sb-msg err';msg.textContent='見込み額は数字（万円）で入力してください';return;}
+    if(fcM.value!==(x.fm||''))ch.forecastMonth=fcM.value;
+    if(fav!==(x.fa!=null?String(x.fa):''))ch.forecastAmount=fav;
     if(!Object.keys(ch).length){msg.className='sb-msg';msg.textContent='変更はありません';return;}
     btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
     saveSb(c,ch,err=>{btn.disabled=false;if(err){msg.className='sb-msg err';msg.textContent='保存できませんでした。入力は残しています';return;}body.dataset.dirty='';after();});
@@ -537,10 +582,12 @@ function buildSales(body,c,after){
   const lc=SB.settings.lowCost;
   body.replaceChildren(
     el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'Stage',text:'ステージ'}),stageSel]),el('div',null,[el('label',{htmlFor:pre+'Price',text:'想定価格（万円）'}),price]),el('div',null,[el('label',{htmlFor:pre+'Rank',text:'手動ランク'}),rankSel])]),
+    el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'FcM',text:'見込み月（売上が立つ月）'}),fcM]),el('div',null,[el('label',{htmlFor:pre+'FcA',text:'見込み額（万円）'}),fcA])]),
     el('label',{text:'タグ'}),chips,pick,
     el('div',{className:'sb-calc'},[
       el('div',{text:'ステージ：'+x.stage+(x.manual?'（手動）':'（自動'+(x.auto?'：'+x.auto:'')+'）')+' ｜ 確度 '+Math.round(x.prob*100)+'%'}),
       el('div',{text:'想定価格：'+man(x.price)+'（根拠：'+x.priceBasis+'）'}),
+      el('div',{text:'見込み：'+(x.fm?x.fm.replace('-','年')+'月 ／ '+manV(x.fcAmt)+(x.fa==null?'（自動＝見込み手数料）':'（手入力）'):'未設定（見込み月を入れると「売上目標」タブに反映）')}),
       el('div',{text:'見込み手数料（税別・片手）：'+yen(x.fee)+(lc.on?' ｜ 低廉特例ON':'')+' ｜ 加重見込み：'+yen(x.weighted)}),
       el('div',{text:'対応優先度：'+prio(x.total)+'（スコア'+x.total+'）｜ 内訳 '+x.score+(x.rank?' ＋ ランク'+x.rank+'（'+(SB.settings.ranks[x.rank]||0)+'）＝ '+x.total:'')+' ｜ 最終接触から '+x.idle+'日'})]),
     el('div',null,[btn,msg]));
@@ -607,6 +654,100 @@ function moMonth(body,{r,A,S,sIdx,keys},m){const V=S||A;const o=V[m]||moBlank(),
   body.append(el('div',{className:'sb-mo-card'},[el('b',{text:'申込・内覧のお客様'}),wins.length?el('div',{className:'sb-wins'},wins.map(w=>el('div',null,[el('span',{text:dayStr(w[0]).slice(5)}),el('span',{text:w[2]===6?'申込・審査':'内覧実施',style:'min-width:64px;color:'+(w[2]===6?'#16a34a':'#2563eb')}),el('span',{text:r.staff[w[1]]}),r.names[w[3]]]))):el('div',{className:'sb-sub',text:'この月はありません'})]));
   const md=Object.entries((A[m]||moBlank()).media).sort((x,z)=>z[1]-x[1]).map(e=>e[0]+' '+e[1]+'件').join(' ／ ');
   body.append(el('div',{className:'sb-mo-card'},[el('b',{text:'反響の内訳（'+a.inq+'件）'}),el('div',{className:'sb-sub',style:'margin:0',text:md||'なし'})]));}
+/* ---------- 見込み（月・金額） ---------- */
+function manV(v){return v==null?'—':(Math.round(v*10)/10).toLocaleString('ja-JP')+'万円';}
+function curYm(){const d=new Date(Date.now()+JST);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');}
+function fcBadge(x){if(!x.fm)return null;const late=x.fm<curYm()&&!LOST_STAGES.has(x.stage);const m=x.fm.split('-');
+  return el('span',{className:'sb-fc'+(late?' late':''),title:'見込み：'+m[0]+'年'+Number(m[1])+'月 ／ '+manV(x.fcAmt)+(x.fa==null?'（自動）':'')+(late?' ｜ 見込み月を過ぎています':''),text:'見込 '+Number(m[1])+'月'+(x.fcAmt!=null?'/'+(Math.round(x.fcAmt*10)/10)+'万':'')});}
+const LOST_STAGES=new Set(['失注','見送り']);
+/* ---------- 売上目標（担当者×月：目標・実績・見込み） ---------- */
+const GO={data:null,loading:false,year:null,month:null,staff:'',editing:false};
+const GO_CFG=[['src','取込元スプレッドシート（URLかID）','空欄なら取り込まない（手入力だけ）'],['sheet','シート名','例：売上台帳（空欄なら一番左のシート）'],['header','見出しの行','例：1'],['ym','日付（年月）の列','列の記号（例：A）か見出しの文字（例：契約日）'],['staff','担当者の列','列の記号か見出しの文字'],['actual','実績金額の列','空欄なら実績は取り込まない'],['target','目標金額の列','空欄なら目標は取り込まない'],['unit','金額の単位','「円」か「万円」']];
+function loadGoal(force){
+  if(GO.loading)return;if(GO.data&&!force)return renderGoal();
+  GO.loading=true;g('sbGoalMsg').textContent='売上目標を読み込み中…';
+  google.script.run.withSuccessHandler(r=>{GO.loading=false;GO.data=r;renderGoal();})
+    .withFailureHandler(e=>{GO.loading=false;g('sbGoalMsg').textContent='売上目標を読み込めませんでした：'+(e.message||e);}).salesGoalLoad20261214();
+}
+function goalModel(){
+  const r=GO.data,man={},imp={},fc={},late=[],cur=curYm();
+  r.rows.forEach(v=>{man[v.ym+'|'+v.staff]=v;});
+  ((r.imp&&r.imp.rows)||[]).forEach(v=>{imp[v.ym+'|'+v.staff]=v;});
+  if(SB.ready&&hasData())all().forEach(x=>{if(!x.fm||LOST_STAGES.has(x.stage))return;const st=x.c.staff||'未割当',k=x.fm+'|'+st;
+    const o=fc[k]||(fc[k]={sum:0,n:0,list:[]});o.n++;o.sum+=x.fcAmt||0;o.list.push(x);if(x.fm<cur)late.push(x);});
+  const set=new Set();[...((typeof data!=='undefined'&&data&&data.staff)||[]),...[man,imp,fc].flatMap(o=>Object.keys(o).map(k=>k.split('|')[1]))].forEach(v=>{if(v)set.add(v);});
+  return {man,imp,fc,late,staff:[...set]};
+}
+function goalVal(M,ym,st,f){const m=M.man[ym+'|'+st],i=M.imp[ym+'|'+st];
+  if(m&&m[f]!=null)return {v:m[f],src:'man'};if(i&&i[f]!=null)return {v:i[f],src:'imp'};return {v:null,src:''};}
+function goalSum(M,yms,sts,f){let v=null;yms.forEach(ym=>sts.forEach(st=>{const x=f==='fc'?(M.fc[ym+'|'+st]?{v:M.fc[ym+'|'+st].sum}:{v:null}):goalVal(M,ym,st,f);if(x.v!=null)v=(v||0)+x.v;}));return v;}
+function goalRate(a,t){if(!t)return null;return a==null?0:a/t;}
+function rateEl(r){if(r==null)return el('span',{className:'mt',text:'—'});const p=Math.round(r*100);return el('span',{className:'rate '+(p>=100?'ok':p>=70?'mid':'ng'),text:p+'%'});}
+function mv(v){return v==null?'—':(Math.round(v*10)/10).toLocaleString('ja-JP');}
+function renderGoal(){
+  const box=g('sbGoalBody');if(!box)return;
+  if(!GO.data){loadGoal(false);return;}
+  if(GO.editing)return;
+  const now=curYm().split('-').map(Number);if(GO.year==null){GO.year=now[0];GO.month=now[1];}
+  const M=goalModel(),Y=GO.year,yms=[...Array(12)].map((_,i)=>Y+'-'+String(i+1).padStart(2,'0'));
+  const ss=g('sbGoalStaff');ss.replaceChildren(new Option('担当者：全員',''),...M.staff.map(v=>new Option(v,v)));ss.value=M.staff.includes(GO.staff)?GO.staff:'';GO.staff=ss.value;
+  const sts=GO.staff?[GO.staff]:M.staff,selYm=yms[GO.month-1];
+  g('sbGoalYear').textContent=Y+'年';
+  const imp=GO.data.imp||{};
+  g('sbGoalMsg').textContent=(imp.on?(imp.err?'⚠ 取込できませんでした：'+imp.err:'取込元：'+imp.src+'（'+imp.used+'行）'):'取込なし（手入力のみ）')+' ｜ 金額はすべて万円。手入力した値が優先（取込の値には「取」）'+(SB.ready?'':' ｜ 見込みは営業ボードの読込後に表示します');
+  const by=()=>(g('staff')&&g('staff').value)||'';
+  /* --- 選んだ月のまとめ --- */
+  const sumRow=(label,list,cls)=>{const t=goalSum(M,[selYm],list,'target'),a=goalSum(M,[selYm],list,'actual'),f=goalSum(M,[selYm],list,'fc');
+    const n=list.reduce((k,st)=>k+((M.fc[selYm+'|'+st]||{}).n||0),0),land=(a||0)+(f||0);
+    const bar=t?el('span',{className:'bar'},[el('i',{style:'width:'+Math.min(100,(a||0)/t*100)+'%'}),el('u',{style:'left:'+Math.min(100,(a||0)/t*100)+'%;width:'+Math.max(0,Math.min(100,land/t*100)-Math.min(100,(a||0)/t*100))+'%'})]):null;
+    return el('tr',{className:cls||''},[el('td',{className:'st',text:label}),el('td',{text:mv(t)}),el('td',{text:mv(a)}),el('td',null,[rateEl(goalRate(a,t)),bar]),el('td',{text:n?mv(f)+'（'+n+'件）':'—'}),el('td',{text:t||a||f?mv(land):'—'}),el('td',null,[rateEl(t?land/t:null)])]);};
+  const sumT=el('table',{className:'sum'},[el('thead',null,[el('tr',null,['担当者','目標','実績','達成率','見込み','実績＋見込み','着地見込み'].map((h,i)=>el('th',{className:i?'':'l',text:h})))]),
+    el('tbody',null,[...sts.map(st=>sumRow(st,[st])),...(sts.length>1?[sumRow('合計',sts,'tot')]:[])])]);
+  /* --- 年間（担当者×月） --- */
+  const head=el('tr',null,[el('th',{className:'l',text:'担当者'}),el('th',{className:'l',text:''}),...yms.map((ym,i)=>el('th',{className:'mh'+(ym===selYm?' selm':''),text:(i+1)+'月',title:'この月のまとめと見込み客を表示',onclick:()=>{GO.month=i+1;renderGoal();}})),el('th',{text:'年計'})]);
+  const body=[];
+  const editCell=(td,ym,st,f,cur)=>{if(td.querySelector('input'))return;GO.editing=true;
+    const inp=el('input',{type:'number',min:'0',step:'0.1','aria-label':st+' '+ym+' '+(f==='target'?'目標':'実績')+'（万円）'});inp.value=cur==null?'':String(cur);
+    td.replaceChildren(inp);inp.focus();inp.select();let done=false;
+    const fin=save=>{if(done)return;done=true;GO.editing=false;const v=inp.value.trim();
+      if(!save||v===(cur==null?'':String(cur)))return renderGoal();
+      if(v!==''&&!(Number(v)>=0)){toast('0以上の数字（万円）で入力してください',true);return renderGoal();}
+      let r=GO.data.rows.find(o=>o.ym===ym&&o.staff===st);if(!r){r={ym,staff:st,target:null,actual:null,memo:''};GO.data.rows.push(r);}
+      const prev=r[f];r[f]=v===''?null:Number(v);renderGoal();
+      google.script.run.withSuccessHandler(()=>toast(st+' '+Number(ym.slice(5))+'月：'+(f==='target'?'目標':'実績')+'を保存しました'))
+        .withFailureHandler(e=>{r[f]=prev;renderGoal();toast('保存できませんでした：'+(e.message||e),true);})
+        .salesGoalSave20261214({ym,staff:st,field:f,value:v,by:by()});};
+    inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true);}else if(e.key==='Escape')fin(false);});
+    inp.addEventListener('blur',()=>fin(true));};
+  const rowOf=(st,f,label,editable)=>{const tds=yms.map(ym=>{
+      if(f==='fc'){const o=M.fc[ym+'|'+st];return el('td',{className:'fc'+(ym===selYm?' selm':''),title:o?o.list.map(x=>x.c.name).join('、'):'',text:o?mv(o.sum)+'（'+o.n+'）':'',onclick:()=>{GO.month=Number(ym.slice(5));renderGoal();}});}
+      const x=goalVal(M,ym,st,f);const td=el('td',{className:(editable?'ed':'')+(ym===selYm?' selm':''),title:editable?'押すと入力（Enterで保存・空欄で消す）':''},[mv(x.v)==='—'?'':mv(x.v),...(x.src==='imp'?[el('span',{className:'imp',text:'取'})]:[])]);
+      if(editable)td.addEventListener('click',()=>editCell(td,ym,st,f,x.v));return td;});
+    return el('tr',null,[el('td',{className:'st',text:label?st:''}),el('td',{className:'l k',text:{target:'目標',actual:'実績',fc:'見込み'}[f]}),...tds,el('td',{text:mv(goalSum(M,yms,[st],f))})]);};
+  sts.forEach(st=>{body.push(rowOf(st,'target',true,true),rowOf(st,'actual',false,true),rowOf(st,'fc',false,false));});
+  if(sts.length>1)['target','actual','fc'].forEach((f,i)=>body.push(el('tr',{className:'tot'},[el('td',{className:'st',text:i?'':'合計'}),el('td',{className:'l k',text:{target:'目標',actual:'実績',fc:'見込み'}[f]}),...yms.map(ym=>el('td',{className:ym===selYm?'selm':'',text:mv(goalSum(M,[ym],sts,f))==='—'?'':mv(goalSum(M,[ym],sts,f))})),el('td',{text:mv(goalSum(M,yms,sts,f))})])));
+  const yearT=el('table',null,[el('thead',null,[head]),el('tbody',null,body)]);
+  /* --- 見込み客 --- */
+  const fcItems=list=>list.length?el('div',{className:'fcl'},list.map(x=>el('div',{className:'it',title:'押すと詳細を表示',onclick:()=>openDrawer(x.c.key)},[el('b',{text:x.c.name}),el('span',{text:x.c.staff||'未割当'}),el('span',{text:x.stage}),el('span',{text:x.fm.replace('-','/')}),el('span',{className:'a',text:manV(x.fcAmt)+(x.fa==null?'（自動）':'')})]))):el('p',{className:'note',text:'なし'});
+  const selList=sts.flatMap(st=>(M.fc[selYm+'|'+st]||{list:[]}).list).sort((a,b)=>(b.fcAmt||0)-(a.fcAmt||0));
+  const lateList=M.late.filter(x=>sts.includes(x.c.staff||'未割当')).sort((a,b)=>a.fm<b.fm?-1:1);
+  /* --- 取込設定 --- */
+  const cfg=GO.data.cfg||{},ins={};
+  const cfgBox=el('details',{className:'cfg'},[el('summary',{text:'別シートから取り込む設定（任意）'}),
+    el('p',{className:'note',text:'売上台帳などのスプレッドシートから、年月×担当者で金額を合計して取り込みます（取込元は読むだけ）。手入力した値があればそちらが優先です。'}),
+    el('div',{className:'g2'},GO_CFG.map(c=>{const i=el('input',{type:'text',placeholder:c[2]});i.value=cfg[c[0]]||'';ins[c[0]]=i;return el('div',null,[el('label',{text:c[1]}),i]);})),
+    el('button',{type:'button',className:'go',text:'保存して取り込む',onclick:e=>{const b=e.target;b.disabled=true;b.textContent='取り込み中…';const req={by:by()};GO_CFG.forEach(c=>{req[c[0]]=ins[c[0]].value.trim();});
+      google.script.run.withSuccessHandler(r=>{GO.data=r;renderGoal();const im=r.imp||{};toast(im.err?'取込できませんでした：'+im.err:im.on?'取り込みました（'+im.used+'行）':'取込設定を保存しました（取込なし）',!!im.err);})
+        .withFailureHandler(er=>{b.disabled=false;b.textContent='保存して取り込む';toast('保存できませんでした：'+(er.message||er),true);}).salesGoalCfgSave20261214(req);}})]);
+  if(imp.err)cfgBox.open=true;
+  box.replaceChildren(
+    el('h3',{text:Y+'年'+GO.month+'月のまとめ'+(GO.staff?'（'+GO.staff+'）':'')}),el('div',{className:'wrap'},[sumT]),
+    el('p',{className:'note',text:'見込み＝営業ボードで「見込み月」を入れた顧客の合計（'+[...LOST_STAGES].join('・')+'は除く）。見込み額が空欄の顧客は、想定価格から計算した見込み手数料を使います。'}),
+    el('h3',{text:Y+'年 担当者別（目標・実績は押すと入力／月の見出しを押すとその月を表示）'}),el('div',{className:'wrap'},[yearT]),
+    el('h3',{text:Y+'年'+GO.month+'月の見込み客（'+selList.length+'件）'}),fcItems(selList),
+    ...(lateList.length?[el('h3',{text:'見込み月を過ぎている見込み客（'+lateList.length+'件）：月の見直しか、ステージの更新を'}),fcItems(lateList)]:[]),
+    cfgBox);
+}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
@@ -836,10 +977,11 @@ function autoOnly(c){const rec=recOf(c);if(!rec)return calc(c).stage;const keep=
 function init(){
   const root=g('sbRoot'),header=document.querySelector('header'),main=document.querySelector('main');
   if(!header||!main)return;
-  header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));
-  g('sbMoReload').addEventListener('click',()=>loadMonthly(true));g('sbMoStaff').addEventListener('change',()=>renderMonthly());root.remove();
+  header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));g('sbMoView').after(g('sbGoalView'));
+  g('sbMoReload').addEventListener('click',()=>loadMonthly(true));g('sbGoalReload').addEventListener('click',()=>loadGoal(true));g('sbGoalPrev').addEventListener('click',()=>{GO.year--;renderGoal();});g('sbGoalNext').addEventListener('click',()=>{GO.year++;renderGoal();});g('sbGoalStaff').addEventListener('change',()=>{GO.staff=g('sbGoalStaff').value;renderGoal();});g('sbMoStaff').addEventListener('change',()=>renderMonthly());root.remove();
   document.querySelectorAll('#sbTabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
-  ['sbFStaff','sbFTag','sbFOver'].forEach(id=>g(id).addEventListener('change',()=>{renderBoard();syncUrl();}));
+  ['sbFStaff','sbFTag','sbFOver'].forEach(id=>g(id).addEventListener('change',()=>{copyCalStaff();renderBoard();syncUrl();}));
+  g('sbCalStaff').addEventListener('change',()=>{g('sbFStaff').value=g('sbCalStaff').value;copyCalStaff();renderCal();renderBoard();syncUrl();});
   bindQ('sbQ',()=>{const r=filtered(all());if(r.length===1)openDrawer(r[0].c.key);});bindQ('sbCalQ',()=>{const h=g('sbCalHits').querySelector('.sb-chip');if(h&&g('sbCalHits').querySelectorAll('.sb-chip').length===1)h.click();});
   g('sbReload').addEventListener('click',()=>{SB.ready=false;loadBoard(true);});
   document.querySelectorAll('[data-cal]').forEach(b=>b.addEventListener('click',()=>{SB.cal.mode=b.dataset.cal;renderCal();}));
