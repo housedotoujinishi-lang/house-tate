@@ -69,6 +69,7 @@ function salesBoardDefaultSettingRows20261210_() {
   auto.forEach(function (a) { rows.push(['自動ステージ', a[0], '', '', a[1], '対応結果・現在ステータス', '前進のみ自動。長期追客・見送りへは自動で移る（契約は除く）']); });
   rows.push(['自動見送り', '不通回数', 4, '', '', '', '未接触のまま、つながらなかった架電がこの回数以上…（0で無効）']);
   rows.push(['自動見送り', '受付からの日数', 90, '', '', '', '…かつ受付からこの日数以上たった顧客は、ボード上で自動的に見送りへ']);
+  rows.push(['自動見送り', 'NAなし・未更新の日数', 60, '', '', '', '次回対応日・次回対応内容が両方空欄で、最終更新からこの日数以上たった顧客は見送りへ（契約は除く・0で無効）']);
   return rows;
 }
 
@@ -91,7 +92,7 @@ function salesBoardReadSettings20261210_(ss) {
     tags: [], tagRules: [], weights: {}, ranks: { A: 30, B: 0, C: -30 },
     lowCost: { on: false, maxPrice: 8000000, fee: 300000, tag: '' },
     autoMap: {},
-    autoDrop: { miss: 4, days: 90 }
+    autoDrop: { miss: 4, days: 90, idle: 60 }
   };
   var tagIndex = {};
   rows.forEach(function (r) {
@@ -121,6 +122,7 @@ function salesBoardReadSettings20261210_(ss) {
     } else if (kind === '自動見送り') {
       if (key.indexOf('不通') === 0) s.autoDrop.miss = Number(val) || 0;
       else if (key.indexOf('受付') === 0) s.autoDrop.days = Number(val) || 0;
+      else if (key.indexOf('NAなし') === 0) s.autoDrop.idle = Number(val) || 0;
     }
   });
   return s;

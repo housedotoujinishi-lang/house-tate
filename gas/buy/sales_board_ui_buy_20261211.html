@@ -204,7 +204,11 @@ function stageOf(c){
     else if(ci>=2&&ci<=3&&!talked&&contact){st=MAIN[1];auto='電話でつながった記録なし（返信のみ）';}
     /* 未接触のまま 不通N回以上 かつ 受付からD日以上 → 自動で見送り（設定タブで変更可） */
     const ad=SB.settings.autoDrop,rd=parseMs(c.received);
-    if(st===MAIN[0]&&ad&&ad.miss>0&&miss>=ad.miss&&rd&&Date.now()-rd>=(ad.days||0)*DAY){st='見送り';auto='自動見送り（不通'+miss+'回・受付から'+Math.floor((Date.now()-rd)/DAY)+'日）';}}
+    if(st===MAIN[0]&&ad&&ad.miss>0&&miss>=ad.miss&&rd&&Date.now()-rd>=(ad.days||0)*DAY){st='見送り';auto='自動見送り（不通'+miss+'回・受付から'+Math.floor((Date.now()-rd)/DAY)+'日）';}
+    /* NA（次回対応日・内容）が空欄のまま、最終更新からN日以上 → 見送り（契約は除く） */
+    if(ad&&ad.idle>0&&st!=='契約'&&st!=='見送り'&&!String(c.next||'').trim()&&!String(c.nextContent||'').trim()){
+      let lastAll=rd||0;evs.forEach(e=>{if(e[0]>lastAll)lastAll=e[0];});
+      if(lastAll&&Date.now()-lastAll>=ad.idle*DAY){st='見送り';auto='自動見送り（NAなし・最終更新から'+Math.floor((Date.now()-lastAll)/DAY)+'日）';}}}
   return {stage:st,at,manual,last,miss,contact,auto};
 }
 function showMedia(c){return !!c&&!!String(c.media||'').trim();}
