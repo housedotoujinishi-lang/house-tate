@@ -9575,6 +9575,8 @@ function crmFastSave20261020(req){
  const performed=(Array.isArray(req.performed)?req.performed:[]).filter(x=>['電話','SMS','メール','留守電','査定書送付'].indexOf(x)>=0);if(req.hangup)performed.push(HANGUP_STATUS_VALUE);
  const memo=performed.length?buildPerformedMemo_(performed,String(req.memo||'')):String(req.memo||'');
  const payload=buildActionPayload_(ss,{actionName:req.action,customerKey:String(req.key),staff:req.staff,memo: memo,nextOverride:req.next||'',callStatusOverride:req.hangup?HANGUP_STATUS_VALUE:'',source:'高速顧客対応',performedList:performed});
+ // 営業ボードの詳細パネルから次回対応内容（NA）を指定した時だけ置き換える（空欄なら従来どおりルールの内容）
+ const customNext=String(req.nextContent||'').replace(/\s+/g,' ').trim().slice(0,200);if(customNext&&!payload.isMemoOnly)payload.nextActionContent=customNext;
  const valid=validateNextActionRequired_(payload);if(!valid.ok)throw new Error('入力を確認してください：'+valid.missing.join(' / '));
  const close=typeof validateCloseReasonRequired_==='function'?validateCloseReasonRequired_(payload,(typeof FPDF_REQUIRE_CLOSE_REASON!=='undefined')&&FPDF_REQUIRE_CLOSE_REASON):{ok:true};if(!close.ok)throw new Error('終了理由を入力してください');
  payload.fastHeldLock=lock;payload.fastRowHint=Number(req.row)||0;payload.fastRevision=String(req.revision||'');if(!payload.fastRevision)throw new Error('顧客情報を再読込してください');

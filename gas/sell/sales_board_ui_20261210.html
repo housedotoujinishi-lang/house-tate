@@ -127,6 +127,15 @@
 #sbPanel .sb-msg.err{color:#c62828}#sbPanel .sb-msg.ok{color:#15803d}
 .sb-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#203047;color:#fff;padding:9px 16px;border-radius:8px;z-index:50;font-size:16px;max-width:90vw}
 .sb-toast.err{background:#c62828}
+.sb-toast.undo{display:flex;align-items:center;gap:14px}.sb-toast.undo button{font:inherit;font-weight:bold;color:#fff;background:#3b82f6;border:none;border-radius:6px;padding:5px 12px;cursor:pointer}
+#sbDrawer .dw-rec{border:2px solid #225d9c;border-radius:8px;padding:10px 12px;margin:4px 0 14px;background:#f8fbff}
+#sbDrawer .dw-rec h3{margin:0 0 8px;font-size:16px;color:#225d9c}
+#sbDrawer .dw-rec input[type=date],#sbDrawer .dw-rec input[type=text],#sbDrawer .dw-rec textarea{width:100%;font:inherit;padding:7px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
+#sbDrawer .dw-rec textarea{height:80px;resize:vertical}
+#sbDrawer .dw-rec .hint{font-size:13px;color:#61728a;margin:2px 0 8px}
+#sbDrawer .dw-rec .chk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0}#sbDrawer .dw-rec .chk label{display:inline-flex;align-items:center;gap:4px;font-size:15px;color:#203047;margin:0}
+#sbDrawer .dw-rec .go{background:#225d9c;color:#fff;font:inherit;font-weight:bold;border:none;border-radius:6px;padding:9px 20px;cursor:pointer;margin-top:8px}
+#sbDrawer .dw-rec .go:disabled{opacity:.5;cursor:wait}
 @media (max-width:760px){
   #sbTabs{padding:6px 10px 0}.sb-view{padding:10px 10px 40px}
   .sb-col{flex-basis:78vw}
@@ -158,6 +167,7 @@ function el(tag,props,kids){const e=document.createElement(tag);if(props)Object.
 function yen(n){return n==null?'—':Math.round(n).toLocaleString('ja-JP')+'円';}
 function man(n){return n==null?'価格未入力':(Math.round(n/1000)/10).toLocaleString('ja-JP')+'万円';}
 function toast(msg,err){const t=el('div',{className:'sb-toast'+(err?' err':''),text:msg});document.body.append(t);setTimeout(()=>t.remove(),err?6000:2500);}
+function undoToast(msg,undo){document.querySelectorAll('.sb-toast.undo').forEach(e=>e.remove());const t=el('div',{className:'sb-toast undo'},[el('span',{text:msg}),el('button',{type:'button',text:'元に戻す',onclick:()=>{t.remove();undo();}})]);document.body.append(t);setTimeout(()=>t.remove(),8000);}
 function dayOf(ms){return Math.floor((ms+JST)/DAY);}
 function todayDay(){return dayOf(Date.now());}
 function parseDay(s){const m=String(s||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/DAY):null;}
@@ -253,7 +263,7 @@ function setTab(t,key){
 function openCustomer(key){const c=data&&data.customers.find(item=>item.key===key);if(c)setTab(c.yoshimuraContacts?'yoshimura':'crm',key);}
 
 /* ---------- 保存 ---------- */
-function saveSb(c,changes,done){
+function saveSb(c,changes,done,quiet){
   const by=(g('staff')&&g('staff').value)||'';
   const req=Object.assign({id:cid(c),key:c.key,name:c.name,by},changes);
   google.script.run.withSuccessHandler(r=>{
@@ -261,7 +271,7 @@ function saveSb(c,changes,done){
       const old=recOf(c);if(old){if(old.id)delete SB.records.byId[old.id];if(old.key)delete SB.records.byKey[old.key];}
       if(rec.id)SB.records.byId[rec.id]=rec;if(rec.key)SB.records.byKey[rec.key]=rec;}
     if('stage' in changes&&r&&r.record){const rec=r.record;rec.stageAt=Date.now();}
-    refresh();if(done)done(null,r);toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
+    refresh();if(done)done(null,r);if(!quiet)toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
   }).withFailureHandler(e=>{if(done)done(e);toast('保存できませんでした：'+(e.message||e),true);}).salesBoardSave20261210(req);
 }
 
@@ -309,7 +319,8 @@ function renderBoard(){
     board.append(col);
   });
 }
-function moveStage(x,to){if(!confirm(x.c.name+' を「'+to+'」へ移動しますか？'))return renderBoard();saveSb(x.c,{stage:to});}
+function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
+  saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
 function card(x,s){
   const c=x.c;const next=x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+') '+(x.diff<0?(-x.diff)+'日経過':x.diff===0?'今日':'')});
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
@@ -473,18 +484,51 @@ function moMonth(body,{r,A,S,sIdx,keys},m){const V=S||A;const o=V[m]||moBlank(),
   const md=Object.entries((A[m]||moBlank()).media).sort((x,z)=>z[1]-x[1]).map(e=>e[0]+' '+e[1]+'件').join(' ／ ');
   body.append(el('div',{className:'sb-mo-card'},[el('b',{text:'反響の内訳（'+a.inq+'件）'}),el('div',{className:'sb-sub',style:'margin:0',text:md||'なし'})]));}
 /* ---------- 右からの詳細パネル ---------- */
-function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
+function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){SB.drawerKey=null;const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
 function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[]).find(v=>v.key===SB.drawerKey);if(!c)return closeDrawer();
   const x=calc(c),p=prio(x.total);
   g('sbDrawerTitle').replaceChildren(...[el('span',{text:c.name}),el('span',{className:'sb-pr sb-pr-'+p,title:'対応優先度（スコア'+x.total+'）',text:p}),showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...tagSpans(x.tags)].filter(Boolean));
   const f=[['ステージ',x.stage+(x.manual?'（手動）':'')],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':'')],['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:'')],['現在ステータス',c.status||'—'],['担当者',c.staff||'未割当'],['電話番号',c.phone||'—'],['メール',c.email||'—'],['物件住所',c.address||'—'],['売却理由',c.reason||'—'],['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:'')]];
   const dl=el('dl',{className:'dw-f'});f.forEach(r=>{const dd=el('dd',{text:r[1]});if(r[0]==='電話番号'&&c.phone)dd.replaceChildren(el('a',{href:'tel:'+String(c.phone).replace(/[^\d+]/g,''),text:c.phone}));dl.append(el('dt',{text:r[0]}),dd);});
-  const hs=(data.history&&data.history[c.key]||[]).slice(-5).reverse();
+  const hs=(data.history&&data.history[c.key]||[]).slice(0,5);
   const hist=el('div',{className:'dw-hist'},[el('b',{text:'最近の対応'}),...(hs.length?hs.map(h=>el('div',{text:[h.time,h.action,h.memo||h.note||''].filter(Boolean).join(' ｜ ')})):[el('div',{text:'記録なし'})])]);
   const sales=g('sbDrawerBody');
   if(!(sales.dataset.key===c.key&&sales.dataset.dirty==='1'))buildSales(sales,c,()=>renderDrawer());
   g('sbDrawerInfo').replaceChildren(dl);g('sbDrawerHist').replaceChildren(hist);
+}
+/* ---------- 詳細パネルから対応を記録（顧客対応画面と同じ保存処理。画面は切り替えない） ---------- */
+function buildRecord(c){
+  const box=g('sbDrawerRec');if(!box)return;
+  const staff=el('select',{id:'sbRecStaff'});staff.add(new Option('担当者を選択',''));(data.staff||[]).forEach(v=>staff.add(new Option(v,v)));
+  staff.value=(data.staff||[]).includes(c.staff)?c.staff:((g('staff')&&g('staff').value)||'');
+  const act=el('select',{id:'sbRecAct'});act.add(new Option('対応結果を選択',''));(data.actions||[]).forEach(v=>act.add(new Option(v,v)));
+  const hint=el('div',{className:'hint'});
+  const chks=['電話','SMS','メール','留守電','査定書送付'].map(v=>el('label',null,[el('input',{type:'checkbox',value:v}),v]));
+  const nextD=el('input',{type:'date',id:'sbRecNext'});
+  const nextC=el('input',{type:'text',id:'sbRecNextC',maxLength:200,placeholder:'空欄なら対応結果に応じて自動'});
+  const memo=el('textarea',{id:'sbRecMemo',placeholder:'今回の対応内容（つながった／不通、話した内容など）'});
+  act.addEventListener('change',()=>{const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nextC.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄なら対応結果に応じて自動';});
+  const msg=el('span',{className:'sb-msg'});
+  const btn=el('button',{type:'button',className:'go',text:'対応を記録',onclick:()=>{
+    if(!staff.value||!act.value){msg.className='sb-msg err';msg.textContent='担当者と対応結果を選んでください';return;}
+    const req={key:c.key,row:c.row,revision:c.revision,requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)),staff:staff.value,action:act.value,memo:memo.value,next:nextD.value,nextContent:nextC.value.trim(),hangup:false,performed:chks.map(l=>l.firstChild).filter(i=>i.checked).map(i=>i.value)};
+    btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
+    google.script.run.withSuccessHandler(r=>{
+      if(!r||!r.customer||r.customer.key!==c.key){btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存結果を確認できません。履歴を確認してください';return;}
+      Object.assign(c,r.customer);const h=data.history[c.key]||(data.history[c.key]=[]);const dup=r.log.row&&h.some(i=>i.row===r.log.row);if(!dup)h.unshift(r.log);
+      SB.serverNow=Math.min(SB.serverNow,parseMs(r.log.time)-1);
+      toast(c.name+'：対応を記録しました（'+req.action+'）');
+      try{if(typeof updateCustomerPageAfterLog==='function')updateCustomerPageAfterLog(c.key,!dup&&r.log.yoshimuraContact?1:0);if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();}catch(e){console.error(e);}
+      if(SB.drawerKey===c.key)buildRecord(c);refresh();
+    }).withFailureHandler(e=>{btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+(e.message||e)+'（入力は残しています）';}).crmFastSave20261020(req);
+  }});
+  box.replaceChildren(el('h3',{text:'対応を記録'}),
+    el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:'sbRecStaff',text:'担当者'}),staff]),el('div',null,[el('label',{htmlFor:'sbRecAct',text:'対応結果'}),act])]),hint,
+    el('div',{className:'chk'},chks),
+    el('label',{htmlFor:'sbRecMemo',text:'対応メモ'}),memo,
+    el('div',{className:'sb-row',style:'margin-top:8px'},[el('div',null,[el('label',{htmlFor:'sbRecNext',text:'次回対応日（空欄＝自動）'}),nextD]),el('div',null,[el('label',{htmlFor:'sbRecNextC',text:'次回対応内容（NA）'}),nextC])]),
+    el('div',null,[btn,msg]));
 }
 function autoOnly(c){const rec=recOf(c);if(!rec)return calc(c).stage;const keep=rec.stage;rec.stage='';try{return stageOf(c).stage;}finally{rec.stage=keep;}}
 
@@ -502,8 +546,8 @@ function init(){
   const save=g('save'),sec=save&&save.closest('section');
   document.body.append(el('div',{id:'sbDrawerBg',onclick:()=>closeDrawer()}),el('aside',{id:'sbDrawer','aria-label':'顧客の詳細','aria-hidden':'true'},[
     el('div',{className:'dw-h'},[el('h2',{id:'sbDrawerTitle'}),el('button',{type:'button',id:'sbDrawerClose',className:'dw-x','aria-label':'閉じる',text:'×',onclick:()=>closeDrawer()})]),
-    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerHist'}),
-      el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（対応を記録する）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
+    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerHist'}),
+      el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（履歴の訂正など）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SB.drawerKey)closeDrawer();});
   if(sec){sec.after(el('section',{className:'card',id:'sbPanel',style:'display:none'},[el('h3',{text:'営業情報（営業ボード）'}),el('div',{id:'sbPanelBody'})]));}
   if(typeof render==='function'){const orig=render;window.render=function(){const r=orig.apply(this,arguments);try{const b=g('sbPanelBody');if(b&&selected&&b.dataset.key!==selected.key)b.dataset.dirty='';renderPanel();decorateHeader();}catch(e){console.error(e);}return r;};}
