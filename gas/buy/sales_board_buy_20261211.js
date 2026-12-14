@@ -631,3 +631,49 @@ function salesBoardMonthly20261210() {
   }
   return { rows: rows, staff: staff, inq: inq, media: media, wins: wins, names: names, ms: Date.now() - t0 };
 }
+
+/* ---------------- NA（次回対応日・次回対応内容）だけの変更 ---------------- */
+/**
+ * 営業ボードから NA だけを書き換える（01 の X:次回対応日・Y:次回対応内容、AJ:更新日時）。
+ * 対応ログ（05）には書かない（対応した記録ではないため。放置日数・ステージ判定にも影響しない）。
+ * 変更前後は 営業ボード_ログ に残す。他で更新されていたら（revision 不一致）保存しない。
+ */
+function salesBoardNaSave20261214(req) {
+  if (!req || !req.key) throw new Error('顧客が特定できません');
+  var next = String(req.next || '').trim();
+  if (next && !/^\d{4}-\d{2}-\d{2}$/.test(next)) throw new Error('次回対応日が不正です');
+  var content = String(req.nextContent || '').replace(/\s+/g, ' ').trim();
+  if (content.length > 200) throw new Error('次回対応内容は200文字までです');
+  if (!next) throw new Error('次回対応日を入れてください（追客をやめる時はステージを見送りへ）');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('他の保存が実行中です。少し待って再試行してください');
+  try {
+    var ss = crmFastBook20261020_(), sh = ss.getSheetByName(BF_SHEET_CUST);
+    var row = Number(req.row) || 0;
+    var r = (row > BF_HEADER_ROW_CUST && row <= sh.getLastRow()) ? sh.getRange(row, 1, 1, BF_COLS).getValues()[0] : null;
+    if (!r || String(r[0]) !== String(req.key)) {
+      row = bfFindRow_(sh, String(req.key));
+      r = row ? sh.getRange(row, 1, 1, BF_COLS).getValues()[0] : null;
+    }
+    if (!r) throw new Error('顧客が見つかりません。再読込してください');
+    if (crmFastRevision20261020_(r) !== String(req.revision || '')) throw new Error('この顧客は他で更新されています。ボードを再読込してください');
+    var nextStr = next ? next.replace(/-/g, '/') : '';
+    var beforeD = bfDateOnly_(r[23]), beforeC = String(r[24] == null ? '' : r[24]);
+    if (nextStr === beforeD && content === beforeC.replace(/\s+/g, ' ').trim()) {
+      return { customer: Object.assign(crmFastCustomer20261020_(r), { row: row }), changed: 0 };
+    }
+    var now = new Date();
+    sh.getRange(row, 24, 1, 2).setValues([[nextStr, content]]);
+    sh.getRange(row, 36).setValue(Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss'));
+    var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+    logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[
+      now, salesBoardWho20261210_(req.by), String(r[3] || ''), String(r[0] || ''), String(r[4] || ''), 'NA',
+      (beforeD || '（日付なし）') + ' ／ ' + (beforeC || '（内容なし）'), (nextStr || '（日付なし）') + ' ／ ' + (content || '（内容なし）'), '営業ボード'
+    ]]);
+    SpreadsheetApp.flush();
+    var updated = sh.getRange(row, 1, 1, BF_COLS).getValues()[0];
+    return { customer: Object.assign(crmFastCustomer20261020_(updated), { row: row }), changed: 1 };
+  } finally {
+    lock.releaseLock();
+  }
+}
