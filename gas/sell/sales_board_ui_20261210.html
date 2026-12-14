@@ -199,6 +199,8 @@
 .sb-goal th{background:#f5f7fa;font-weight:600;color:#203047}
 .sb-goal .l{text-align:left}.sb-goal .st{font-weight:bold;text-align:left;background:#fff;position:sticky;left:0;z-index:1}
 .sb-goal table.sum{min-width:0;width:auto}.sb-goal table.sum td,.sb-goal table.sum th{padding:6px 14px}
+.sb-goal table.sum td.k{font-size:14px;color:#4b5b70}
+.sb-goal tr.tg td{border-top:2px solid #cfd8e3}
 .sb-goal tr.tot td{background:#f8fafc;font-weight:bold}
 .sb-goal th.mh{cursor:pointer}.sb-goal th.mh:hover{color:#225d9c}
 .sb-goal .selm{background:#eef4fb!important}
@@ -345,7 +347,7 @@ function all(){return (data&&data.customers||[]).map(calc);}
 function loadBoard(force){
   if(SB.loading)return;SB.loading=true;const t0=performance.now();
   g('sbBoardMsg').textContent='営業ボードを読み込み中…';
-  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.docs=r.docs||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
+  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.docs=r.docs||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
   .withFailureHandler(e=>{SB.loading=false;g('sbBoardMsg').textContent='営業ボードを読み込めませんでした：'+(e.message||e)+'（顧客対応はそのまま使えます）';}).salesBoardLoad20261210(!!force);
 }
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
@@ -387,7 +389,7 @@ function saveSb(c,changes,done,quiet){
       const old=recOf(c);if(old){if(old.id)delete SB.records.byId[old.id];if(old.key)delete SB.records.byKey[old.key];}
       if(rec.id)SB.records.byId[rec.id]=rec;if(rec.key)SB.records.byKey[rec.key]=rec;}
     if('stage' in changes&&r&&r.record){const rec=r.record;rec.stageAt=Date.now();}
-    refresh();if(done)done(null,r);if(!quiet)toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
+    refresh();goSyncSoon();if(done)done(null,r);if(!quiet)toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
   }).withFailureHandler(e=>{if(done)done(e);toast('保存できませんでした：'+(e.message||e),true);}).salesBoardSave20261210(req);
 }
 
@@ -652,28 +654,46 @@ function curYm(){const d=new Date(Date.now()+JST);return d.getUTCFullYear()+'-'+
 function fcBadge(x){if(!x.fm)return null;const late=x.fm<curYm()&&!LOST_STAGES.has(x.stage);const m=x.fm.split('-');
   return el('span',{className:'sb-fc'+(late?' late':''),title:'見込み：'+m[0]+'年'+Number(m[1])+'月 ／ '+manV(x.fcAmt)+(x.fa==null?'（自動）':'')+(late?' ｜ 見込み月を過ぎています':''),text:'見込 '+Number(m[1])+'月'+(x.fcAmt!=null?'/'+(Math.round(x.fcAmt*10)/10)+'万':'')});}
 const LOST_STAGES=new Set(['失注','見送り']);
-/* ---------- 売上目標（担当者×月：目標・実績・見込み） ---------- */
-const GO={data:null,loading:false,year:null,month:null,staff:'',editing:false};
+/* ---------- 売上目標（売り・買い共通：担当者×月の 目標・実績・見込み） ---------- */
+const GO_SIDE='売り',GO_OTHER=GO_SIDE==='売り'?'買い':'売り';
+const GO={data:null,loading:false,year:null,month:null,staff:'',editing:false,fcSent:'',t:null};
 const GO_CFG=[['src','取込元スプレッドシート（URLかID）','空欄なら取り込まない（手入力だけ）'],['sheet','シート名','例：売上台帳（空欄なら一番左のシート）'],['header','見出しの行','例：1'],['ym','日付（年月）の列','列の記号（例：A）か見出しの文字（例：契約日）'],['staff','担当者の列','列の記号か見出しの文字'],['actual','実績金額の列','空欄なら実績は取り込まない'],['target','目標金額の列','空欄なら目標は取り込まない'],['unit','金額の単位','「円」か「万円」']];
+function goBy(){return (g('staff')&&g('staff').value)||'';}
 function loadGoal(force){
   if(GO.loading)return;if(GO.data&&!force)return renderGoal();
   GO.loading=true;g('sbGoalMsg').textContent='売上目標を読み込み中…';
-  google.script.run.withSuccessHandler(r=>{GO.loading=false;GO.data=r;renderGoal();})
+  google.script.run.withSuccessHandler(r=>{GO.loading=false;GO.data=r;goSyncFc();renderGoal();})
     .withFailureHandler(e=>{GO.loading=false;g('sbGoalMsg').textContent='売上目標を読み込めませんでした：'+(e.message||e);}).salesGoalLoad20261214();
 }
+/* この側の見込み（年月×担当者）を共通シートへ（同じなら書かない）。もう片方のアプリの売上目標タブに出すため */
+function goOwnFc(){if(!(SB.ready&&hasData()))return null;const m={};
+  all().forEach(x=>{if(!x.fm||LOST_STAGES.has(x.stage))return;const st=x.c.staff||'未割当',k=x.fm+'|'+st,o=m[k]||(m[k]={ym:x.fm,staff:st,amt:0,n:0});o.n++;o.amt+=x.fcAmt||0;});
+  return Object.values(m).map(o=>({ym:o.ym,staff:o.staff,amt:Math.round(o.amt*10)/10,n:o.n})).sort((p,q)=>(p.ym+p.staff)<(q.ym+q.staff)?-1:1);}
+function goSyncFc(){const items=goOwnFc();if(!items)return;const k=JSON.stringify(items);if(k===GO.fcSent)return;
+  if(GO.data&&!GO.data.err){const cur=(GO.data.snap||[]).filter(v=>v.side===GO_SIDE&&v.kind==='見込み').map(v=>({ym:v.ym,staff:v.staff,amt:v.amt,n:v.n})).sort((p,q)=>(p.ym+p.staff)<(q.ym+q.staff)?-1:1);if(JSON.stringify(cur)===k){GO.fcSent=k;return;}}
+  GO.fcSent=k;google.script.run.withSuccessHandler(r=>{if(GO.data&&r&&r.snap){GO.data.snap=r.snap;if(SB.tab==='goal')renderGoal();}}).withFailureHandler(()=>{GO.fcSent='';}).salesGoalFcSync20261214({items});}
+function goSyncSoon(){clearTimeout(GO.t);GO.t=setTimeout(goSyncFc,2500);}
 function goalModel(){
-  const r=GO.data,man={},imp={},fc={},late=[],cur=curYm();
-  r.rows.forEach(v=>{man[v.ym+'|'+v.staff]=v;});
-  ((r.imp&&r.imp.rows)||[]).forEach(v=>{imp[v.ym+'|'+v.staff]=v;});
-  if(SB.ready&&hasData())all().forEach(x=>{if(!x.fm||LOST_STAGES.has(x.stage))return;const st=x.c.staff||'未割当',k=x.fm+'|'+st;
-    const o=fc[k]||(fc[k]={sum:0,n:0,list:[]});o.n++;o.sum+=x.fcAmt||0;o.list.push(x);if(x.fm<cur)late.push(x);});
-  const set=new Set();[...((typeof data!=='undefined'&&data&&data.staff)||[]),...[man,imp,fc].flatMap(o=>Object.keys(o).map(k=>k.split('|')[1]))].forEach(v=>{if(v)set.add(v);});
-  return {man,imp,fc,late,staff:[...set]};
+  const r=GO.data,man={},snap={},hide=new Set(r.hide||[]),own={},late=[],hidden=[],cur=curYm();
+  (r.rows||[]).forEach(v=>{man[v.ym+'|'+v.staff]=v;});
+  (r.snap||[]).forEach(v=>{snap[v.side+'|'+v.kind+'|'+v.ym+'|'+v.staff]=v;});
+  if(SB.ready&&hasData())all().forEach(x=>{if(!x.fm||LOST_STAGES.has(x.stage))return;const st=x.c.staff||'未割当';if(hide.has(st)){hidden.push(x);return;}
+    const o=own[x.fm+'|'+st]||(own[x.fm+'|'+st]={sum:0,n:0,list:[]});o.n++;o.sum+=x.fcAmt||0;o.list.push(x);if(x.fm<cur)late.push(x);});
+  const set=new Set();[...((typeof data!=='undefined'&&data&&data.staff)||[]),...(r.rows||[]).map(v=>v.staff),...(r.snap||[]).map(v=>v.staff),...Object.keys(own).map(k=>k.split('|')[1])].forEach(v=>{if(v&&!hide.has(v))set.add(v);});
+  return {man,snap,own,late,hidden,hide:[...hide],staff:[...set]};
 }
-function goalVal(M,ym,st,f){const m=M.man[ym+'|'+st],i=M.imp[ym+'|'+st];
-  if(m&&m[f]!=null)return {v:m[f],src:'man'};if(i&&i[f]!=null)return {v:i[f],src:'imp'};return {v:null,src:''};}
-function goalSum(M,yms,sts,f){let v=null;yms.forEach(ym=>sts.forEach(st=>{const x=f==='fc'?(M.fc[ym+'|'+st]?{v:M.fc[ym+'|'+st].sum}:{v:null}):goalVal(M,ym,st,f);if(x.v!=null)v=(v||0)+x.v;}));return v;}
-function goalRate(a,t){if(!t)return null;return a==null?0:a/t;}
+/* f: target / act売り / act買い / act / fc売り / fc買い / fc */
+function gv(M,ym,st,f){
+  if(f==='act')return add(gv(M,ym,st,'act売り'),gv(M,ym,st,'act買い'));
+  if(f==='fc')return add(gv(M,ym,st,'fc売り'),gv(M,ym,st,'fc買い'));
+  const m=M.man[ym+'|'+st];
+  if(f==='target'){if(m&&m.target!=null)return {v:m.target,src:'man'};for(const sd of [GO_SIDE,GO_OTHER]){const s=M.snap[sd+'|取込目標|'+ym+'|'+st];if(s&&s.amt!=null)return {v:s.amt,src:'imp'};}return {v:null};}
+  if(f==='act売り'||f==='act買い'){const sd=f.slice(3),mv=m&&m[sd==='売り'?'actSell':'actBuy'];if(mv!=null)return {v:mv,src:'man'};const s=M.snap[sd+'|取込実績|'+ym+'|'+st];return s&&s.amt!=null?{v:s.amt,src:'imp'}:{v:null};}
+  if(f==='fc'+GO_SIDE){const o=M.own[ym+'|'+st];return o?{v:Math.round(o.sum*10)/10,n:o.n}:{v:null,n:0};}
+  const s=M.snap[GO_OTHER+'|見込み|'+ym+'|'+st];return s?{v:s.amt,n:s.n,at:s.at}:{v:null,n:0};
+  function add(p,q){return {v:p.v==null&&q.v==null?null:(p.v||0)+(q.v||0),n:(p.n||0)+(q.n||0)};}
+}
+function gsum(M,yms,sts,f){let v=null,n=0;yms.forEach(ym=>sts.forEach(st=>{const x=gv(M,ym,st,f);if(x.v!=null)v=(v||0)+x.v;n+=x.n||0;}));return {v,n};}
 function rateEl(r){if(r==null)return el('span',{className:'mt',text:'—'});const p=Math.round(r*100);return el('span',{className:'rate '+(p>=100?'ok':p>=70?'mid':'ng'),text:p+'%'});}
 function mv(v){return v==null?'—':(Math.round(v*10)/10).toLocaleString('ja-JP');}
 function renderGoal(){
@@ -681,64 +701,71 @@ function renderGoal(){
   if(!GO.data){loadGoal(false);return;}
   if(GO.editing)return;
   const now=curYm().split('-').map(Number);if(GO.year==null){GO.year=now[0];GO.month=now[1];}
-  const M=goalModel(),Y=GO.year,yms=[...Array(12)].map((_,i)=>Y+'-'+String(i+1).padStart(2,'0'));
+  const R=GO.data,M=goalModel(),Y=GO.year,yms=[...Array(12)].map((_,i)=>Y+'-'+String(i+1).padStart(2,'0'));
   const ss=g('sbGoalStaff');ss.replaceChildren(new Option('担当者：全員',''),...M.staff.map(v=>new Option(v,v)));ss.value=M.staff.includes(GO.staff)?GO.staff:'';GO.staff=ss.value;
   const sts=GO.staff?[GO.staff]:M.staff,selYm=yms[GO.month-1];
   g('sbGoalYear').textContent=Y+'年';
-  const imp=GO.data.imp||{};
-  g('sbGoalMsg').textContent=(imp.on?(imp.err?'⚠ 取込できませんでした：'+imp.err:'取込元：'+imp.src+'（'+imp.used+'行）'):'取込なし（手入力のみ）')+' ｜ 金額はすべて万円。手入力した値が優先（取込の値には「取」）'+(SB.ready?'':' ｜ 見込みは営業ボードの読込後に表示します');
-  const by=()=>(g('staff')&&g('staff').value)||'';
+  const imp=R.imp||{},oth=(R.snap||[]).filter(v=>v.side===GO_OTHER&&v.kind==='見込み').map(v=>v.at).sort().pop();
+  g('sbGoalMsg').textContent=(R.err?'⚠ '+R.err+' ｜ ':'')+'目標は売り・買い共通（どちらのアプリで入れても同じ）｜ 金額は万円 ｜ '+GO_OTHER+'の見込み：'+(oth?oth+' 時点':'まだありません（'+GO_OTHER+'の営業ボードを開くと反映）')+' ｜ '+(imp.on?(imp.err?'⚠ 取込できませんでした：'+imp.err:'取込元（'+GO_SIDE+'）：'+imp.src):'取込なし');
+  const bar=(t,a,f)=>{if(!t)return null;const pa=Math.min(100,(a||0)/t*100),pl=Math.min(100,((a||0)+(f||0))/t*100);return el('span',{className:'bar'},[el('i',{style:'width:'+pa+'%'}),el('u',{style:'left:'+pa+'%;width:'+Math.max(0,pl-pa)+'%'})]);};
   /* --- 選んだ月のまとめ --- */
-  const sumRow=(label,list,cls)=>{const t=goalSum(M,[selYm],list,'target'),a=goalSum(M,[selYm],list,'actual'),f=goalSum(M,[selYm],list,'fc');
-    const n=list.reduce((k,st)=>k+((M.fc[selYm+'|'+st]||{}).n||0),0),land=(a||0)+(f||0);
-    const bar=t?el('span',{className:'bar'},[el('i',{style:'width:'+Math.min(100,(a||0)/t*100)+'%'}),el('u',{style:'left:'+Math.min(100,(a||0)/t*100)+'%;width:'+Math.max(0,Math.min(100,land/t*100)-Math.min(100,(a||0)/t*100))+'%'})]):null;
-    return el('tr',{className:cls||''},[el('td',{className:'st',text:label}),el('td',{text:mv(t)}),el('td',{text:mv(a)}),el('td',null,[rateEl(goalRate(a,t)),bar]),el('td',{text:n?mv(f)+'（'+n+'件）':'—'}),el('td',{text:t||a||f?mv(land):'—'}),el('td',null,[rateEl(t?land/t:null)])]);};
-  const sumT=el('table',{className:'sum'},[el('thead',null,[el('tr',null,['担当者','目標','実績','達成率','見込み','実績＋見込み','着地見込み'].map((h,i)=>el('th',{className:i?'':'l',text:h})))]),
+  const sumRow=(label,list,cls)=>{const S=f=>gsum(M,[selYm],list,f);const t=S('target').v,as=S('act売り').v,ab=S('act買い').v,a=S('act').v,fs=S('fc売り'),fb=S('fc買い'),f=S('fc').v,land=(a||0)+(f||0);
+    return el('tr',{className:cls||''},[el('td',{className:'st',text:label}),el('td',{text:mv(t)}),el('td',{className:'k',text:mv(as)}),el('td',{className:'k',text:mv(ab)}),el('td',{text:mv(a)}),el('td',null,[rateEl(t?(a||0)/t:null),bar(t,a,f)]),
+      el('td',{className:'k',text:fs.n?mv(fs.v)+'（'+fs.n+'）':'—'}),el('td',{className:'k',text:fb.n?mv(fb.v)+'（'+fb.n+'）':'—'}),el('td',{text:t||a||f?mv(land):'—'}),el('td',null,[rateEl(t?land/t:null)])]);};
+  const sumT=el('table',{className:'sum'},[el('thead',null,[el('tr',null,['担当者','目標','実績（売り）','実績（買い）','実績 計','達成率','見込み（売り）','見込み（買い）','実績＋見込み','着地見込み'].map((h,i)=>el('th',{className:i?'':'l',text:h})))]),
     el('tbody',null,[...sts.map(st=>sumRow(st,[st])),...(sts.length>1?[sumRow('合計',sts,'tot')]:[])])]);
   /* --- 年間（担当者×月） --- */
   const head=el('tr',null,[el('th',{className:'l',text:'担当者'}),el('th',{className:'l',text:''}),...yms.map((ym,i)=>el('th',{className:'mh'+(ym===selYm?' selm':''),text:(i+1)+'月',title:'この月のまとめと見込み客を表示',onclick:()=>{GO.month=i+1;renderGoal();}})),el('th',{text:'年計'})]);
-  const body=[];
+  const FIELD={target:'target','act売り':'actSell','act買い':'actBuy'},LABEL={target:'目標','act売り':'実績・売り','act買い':'実績・買い',fc:'見込み（売＋買）'};
   const editCell=(td,ym,st,f,cur)=>{if(td.querySelector('input'))return;GO.editing=true;
-    const inp=el('input',{type:'number',min:'0',step:'0.1','aria-label':st+' '+ym+' '+(f==='target'?'目標':'実績')+'（万円）'});inp.value=cur==null?'':String(cur);
+    const inp=el('input',{type:'number',min:'0',step:'0.1','aria-label':st+' '+ym+' '+LABEL[f]+'（万円）'});inp.value=cur==null?'':String(cur);
     td.replaceChildren(inp);inp.focus();inp.select();let done=false;
     const fin=save=>{if(done)return;done=true;GO.editing=false;const v=inp.value.trim();
       if(!save||v===(cur==null?'':String(cur)))return renderGoal();
       if(v!==''&&!(Number(v)>=0)){toast('0以上の数字（万円）で入力してください',true);return renderGoal();}
-      let r=GO.data.rows.find(o=>o.ym===ym&&o.staff===st);if(!r){r={ym,staff:st,target:null,actual:null,memo:''};GO.data.rows.push(r);}
-      const prev=r[f];r[f]=v===''?null:Number(v);renderGoal();
-      google.script.run.withSuccessHandler(()=>toast(st+' '+Number(ym.slice(5))+'月：'+(f==='target'?'目標':'実績')+'を保存しました'))
-        .withFailureHandler(e=>{r[f]=prev;renderGoal();toast('保存できませんでした：'+(e.message||e),true);})
-        .salesGoalSave20261214({ym,staff:st,field:f,value:v,by:by()});};
+      const key=FIELD[f];let r=GO.data.rows.find(o=>o.ym===ym&&o.staff===st);if(!r){r={ym,staff:st,target:null,actSell:null,actBuy:null,memo:''};GO.data.rows.push(r);}
+      const prev=r[key];r[key]=v===''?null:Number(v);renderGoal();
+      google.script.run.withSuccessHandler(()=>toast(st+' '+Number(ym.slice(5))+'月：'+LABEL[f]+'を保存しました'+(f==='target'?'（売り・買い共通）':'')))
+        .withFailureHandler(e=>{r[key]=prev;renderGoal();toast('保存できませんでした：'+(e.message||e),true);})
+        .salesGoalSave20261214({ym,staff:st,field:key,value:v,by:goBy()});};
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true);}else if(e.key==='Escape')fin(false);});
     inp.addEventListener('blur',()=>fin(true));};
-  const rowOf=(st,f,label,editable)=>{const tds=yms.map(ym=>{
-      if(f==='fc'){const o=M.fc[ym+'|'+st];return el('td',{className:'fc'+(ym===selYm?' selm':''),title:o?o.list.map(x=>x.c.name).join('、'):'',text:o?mv(o.sum)+'（'+o.n+'）':'',onclick:()=>{GO.month=Number(ym.slice(5));renderGoal();}});}
-      const x=goalVal(M,ym,st,f);const td=el('td',{className:(editable?'ed':'')+(ym===selYm?' selm':''),title:editable?'押すと入力（Enterで保存・空欄で消す）':''},[mv(x.v)==='—'?'':mv(x.v),...(x.src==='imp'?[el('span',{className:'imp',text:'取'})]:[])]);
-      if(editable)td.addEventListener('click',()=>editCell(td,ym,st,f,x.v));return td;});
-    return el('tr',null,[el('td',{className:'st',text:label?st:''}),el('td',{className:'l k',text:{target:'目標',actual:'実績',fc:'見込み'}[f]}),...tds,el('td',{text:mv(goalSum(M,yms,[st],f))})]);};
-  sts.forEach(st=>{body.push(rowOf(st,'target',true,true),rowOf(st,'actual',false,true),rowOf(st,'fc',false,false));});
-  if(sts.length>1)['target','actual','fc'].forEach((f,i)=>body.push(el('tr',{className:'tot'},[el('td',{className:'st',text:i?'':'合計'}),el('td',{className:'l k',text:{target:'目標',actual:'実績',fc:'見込み'}[f]}),...yms.map(ym=>el('td',{className:ym===selYm?'selm':'',text:mv(goalSum(M,[ym],sts,f))==='—'?'':mv(goalSum(M,[ym],sts,f))})),el('td',{text:mv(goalSum(M,yms,sts,f))})])));
+  const rowOf=(st,f,first)=>{const tds=yms.map(ym=>{const x=gv(M,ym,st,f);
+      if(f==='fc'){const s=gv(M,ym,st,'fc売り'),b=gv(M,ym,st,'fc買い');return el('td',{className:'fc'+(ym===selYm?' selm':''),title:x.v==null?'':'売り '+mv(s.v)+'（'+s.n+'件）／買い '+mv(b.v)+'（'+b.n+'件）',text:x.v==null?'':mv(x.v)+'（'+x.n+'）',onclick:()=>{GO.month=Number(ym.slice(5));renderGoal();}});}
+      const td=el('td',{className:'ed'+(ym===selYm?' selm':''),title:'押すと入力（Enterで保存・空欄で消す）'+(f==='target'?'。目標は売り・買い共通':'')},[x.v==null?'':mv(x.v),...(x.src==='imp'?[el('span',{className:'imp',text:'取'})]:[])]);
+      td.addEventListener('click',()=>editCell(td,ym,st,f,x.v));return td;});
+    return el('tr',{className:f==='target'?'tg':''},[el('td',{className:'st',text:first?st:''}),el('td',{className:'l k',text:LABEL[f]}),...tds,el('td',{text:mv(gsum(M,yms,[st],f).v)})]);};
+  const body=[];
+  sts.forEach(st=>{body.push(rowOf(st,'target',true),rowOf(st,'act売り'),rowOf(st,'act買い'),rowOf(st,'fc'));});
+  if(sts.length>1)['target','act','fc'].forEach((f,i)=>body.push(el('tr',{className:'tot'},[el('td',{className:'st',text:i?'':'合計'}),el('td',{className:'l k',text:{target:'目標',act:'実績 計',fc:'見込み'}[f]}),...yms.map(ym=>{const v=gsum(M,[ym],sts,f).v;return el('td',{className:ym===selYm?'selm':'',text:v==null?'':mv(v)});}),el('td',{text:mv(gsum(M,yms,sts,f).v)})])));
   const yearT=el('table',null,[el('thead',null,[head]),el('tbody',null,body)]);
-  /* --- 見込み客 --- */
+  /* --- 見込み客（この側）・もう片方は件数だけ --- */
   const fcItems=list=>list.length?el('div',{className:'fcl'},list.map(x=>el('div',{className:'it',title:'押すと詳細を表示',onclick:()=>openDrawer(x.c.key)},[el('b',{text:x.c.name}),el('span',{text:x.c.staff||'未割当'}),el('span',{text:x.stage}),el('span',{text:x.fm.replace('-','/')}),el('span',{className:'a',text:manV(x.fcAmt)+(x.fa==null?'（自動）':'')})]))):el('p',{className:'note',text:'なし'});
-  const selList=sts.flatMap(st=>(M.fc[selYm+'|'+st]||{list:[]}).list).sort((a,b)=>(b.fcAmt||0)-(a.fcAmt||0));
-  const lateList=M.late.filter(x=>sts.includes(x.c.staff||'未割当')).sort((a,b)=>a.fm<b.fm?-1:1);
-  /* --- 取込設定 --- */
-  const cfg=GO.data.cfg||{},ins={};
-  const cfgBox=el('details',{className:'cfg'},[el('summary',{text:'別シートから取り込む設定（任意）'}),
-    el('p',{className:'note',text:'売上台帳などのスプレッドシートから、年月×担当者で金額を合計して取り込みます（取込元は読むだけ）。手入力した値があればそちらが優先です。'}),
+  const selList=sts.flatMap(st=>(M.own[selYm+'|'+st]||{list:[]}).list).sort((p,q)=>(q.fcAmt||0)-(p.fcAmt||0));
+  const lateList=M.late.filter(x=>sts.includes(x.c.staff||'未割当')).sort((p,q)=>p.fm<q.fm?-1:1);
+  const ob=gsum(M,[selYm],sts,'fc'+GO_OTHER);
+  /* --- 設定 --- */
+  const hideIn=el('input',{type:'text',placeholder:'例：安見、佐野'});hideIn.value=M.hide.join('、');
+  const cfg=R.cfg||{},ins={};
+  const busy=(b,t)=>{b.disabled=true;b.textContent=t;};
+  const setBox=el('details',{className:'cfg'},[el('summary',{text:'設定（表示しない担当者・別シートからの取込）'}),
+    el('div',{className:'g2'},[el('div',null,[el('label',{text:'表示しない担当者（退職者など・、区切り）※売り・買い共通'}),hideIn])]),
+    el('button',{type:'button',className:'go',text:'表示しない担当者を保存',onclick:e=>{busy(e.target,'保存中…');google.script.run.withSuccessHandler(r=>{GO.data=r;renderGoal();toast('表示しない担当者を保存しました');}).withFailureHandler(er=>{toast('保存できませんでした：'+(er.message||er),true);renderGoal();}).salesGoalHideSave20261214({hide:hideIn.value,by:goBy()});}}),
+    el('p',{className:'note',style:'margin-top:14px',text:'【'+GO_SIDE+'の実績を別シートから取り込む】売上台帳などから年月×担当者で金額を合計して取り込みます（取込元は読むだけ）。手入力した値があればそちらが優先です。'}),
     el('div',{className:'g2'},GO_CFG.map(c=>{const i=el('input',{type:'text',placeholder:c[2]});i.value=cfg[c[0]]||'';ins[c[0]]=i;return el('div',null,[el('label',{text:c[1]}),i]);})),
-    el('button',{type:'button',className:'go',text:'保存して取り込む',onclick:e=>{const b=e.target;b.disabled=true;b.textContent='取り込み中…';const req={by:by()};GO_CFG.forEach(c=>{req[c[0]]=ins[c[0]].value.trim();});
+    el('button',{type:'button',className:'go',text:'保存して取り込む',onclick:e=>{busy(e.target,'取り込み中…');const req={by:goBy()};GO_CFG.forEach(c=>{req[c[0]]=ins[c[0]].value.trim();});
       google.script.run.withSuccessHandler(r=>{GO.data=r;renderGoal();const im=r.imp||{};toast(im.err?'取込できませんでした：'+im.err:im.on?'取り込みました（'+im.used+'行）':'取込設定を保存しました（取込なし）',!!im.err);})
-        .withFailureHandler(er=>{b.disabled=false;b.textContent='保存して取り込む';toast('保存できませんでした：'+(er.message||er),true);}).salesGoalCfgSave20261214(req);}})]);
-  if(imp.err)cfgBox.open=true;
+        .withFailureHandler(er=>{toast('保存できませんでした：'+(er.message||er),true);renderGoal();}).salesGoalCfgSave20261214(req);}})]);
+  if(imp.err)setBox.open=true;
   box.replaceChildren(
     el('h3',{text:Y+'年'+GO.month+'月のまとめ'+(GO.staff?'（'+GO.staff+'）':'')}),el('div',{className:'wrap'},[sumT]),
-    el('p',{className:'note',text:'見込み＝営業ボードで「見込み月」を入れた顧客の合計（'+[...LOST_STAGES].join('・')+'は除く）。見込み額が空欄の顧客は、想定価格から計算した見込み手数料を使います。'}),
+    el('p',{className:'note',text:'見込み＝営業ボードで「見込み月」を入れた顧客の合計（'+[...LOST_STAGES].join('・')+'は除く。見込み額が空欄なら想定価格からの見込み手数料）。'+GO_OTHER+'の見込みは'+GO_OTHER+'の営業ボードを開いた時点の数字です。'}),
     el('h3',{text:Y+'年 担当者別（目標・実績は押すと入力／月の見出しを押すとその月を表示）'}),el('div',{className:'wrap'},[yearT]),
-    el('h3',{text:Y+'年'+GO.month+'月の見込み客（'+selList.length+'件）'}),fcItems(selList),
+    el('h3',{text:Y+'年'+GO.month+'月の見込み客（'+GO_SIDE+' '+selList.length+'件'+(ob.n?' ／ '+GO_OTHER+' '+ob.n+'件・'+mv(ob.v)+'万は'+GO_OTHER+'の営業ボードで確認':'')+'）'}),fcItems(selList),
     ...(lateList.length?[el('h3',{text:'見込み月を過ぎている見込み客（'+lateList.length+'件）：月の見直しか、ステージの更新を'}),fcItems(lateList)]:[]),
-    cfgBox);
+    ...(M.hidden.length?[el('h3',{text:'表示しない担当者（'+M.hide.join('・')+'）に見込み客が残っています（'+M.hidden.length+'件）：担当の付け替えを'}),fcItems(M.hidden)]:[]),
+    el('p',{className:'note',text:M.hide.length?'表示しない担当者：'+M.hide.join('、')+'（下の設定で変更できます）':''}),
+    setBox);
 }
 /* ---------- 査定書・資料（ドロップで保存／電話しながら見る）：Drive「営業ボード_査定書（自動保存）」へ ---------- */
 const DOC_MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',heic:'image/heic',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword'};
