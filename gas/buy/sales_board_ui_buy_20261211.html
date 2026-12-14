@@ -16,13 +16,20 @@
 .sb-filters select,.sb-filters button{font:inherit;padding:6px 8px;border:1px solid #c5d0dc;border-radius:6px;background:#fff;width:auto;max-width:100%}
 .sb-filters label{display:inline-flex;align-items:center;gap:4px;margin:0}
 .sb-board{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
-.sb-col{flex:0 0 250px;background:#eef2f6;border-radius:10px;padding:8px;min-height:120px;border-top:5px solid var(--c)}
+.sb-col{flex:0 0 250px;background:#eef2f6;background:color-mix(in srgb,var(--c) 10%,#f1f4f8);border-radius:10px;padding:8px;min-height:120px;border-top:5px solid var(--c)}
+.sb-col h3>span:first-child::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:0}
 .sb-col.over{outline:2px dashed #3b82f6}
 .sb-col h3{margin:2px 4px 8px;font-size:16px;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
 .sb-col h3 small{font-weight:normal;color:#61728a;font-size:11px;text-align:right;white-space:pre}
 #sbBoardView .sb-kpi b{font-size:18px}#sbBoardView .sb-kpi small{font-size:12px}#sbBoardView .sb-sub{font-size:12px}#sbBoardView .sb-legend{font-size:11px}
 .sb-card{background:#fff;border:1px solid #d9e1ea;border-left:4px solid var(--c);border-radius:8px;padding:8px 9px;margin-bottom:8px;cursor:pointer;font-size:12.5px;line-height:1.5}
 .sb-card:hover{box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.sb-card.p-A{background:#fff1f1;border-color:#f3b2b2;box-shadow:0 0 0 1px #f3b2b2}.sb-card.p-A .nm>span:first-child{color:#9f1d1d}
+.sb-card.p-B{background:#fff7ec;border-color:#f6cf9c}
+.sb-card.p-D{background:#f7f9fb}.sb-card.p-D .nm>span:first-child{color:#475569;font-weight:600}
+.sb-card.p-A .sb-pr-A{background:#dc2626;color:#fff}.sb-card.p-B .sb-pr-B{background:#f59e0b;color:#fff}
+.sb-prio-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:#475569;margin:0 0 8px}
+.sb-prio-legend i{display:inline-block;width:14px;height:12px;border-radius:3px;border:1px solid;vertical-align:-2px;margin-right:4px}
 .sb-card .nm{font-weight:bold;font-size:14px;display:flex;justify-content:space-between;gap:6px}
 .sb-card .sc{font-weight:normal;color:#61728a;font-size:11px;white-space:nowrap}
 .sb-pr{display:inline-block;white-space:nowrap;font-size:10px;line-height:16px;padding:0 7px;border-radius:8px;font-weight:600;flex:none}
@@ -312,12 +319,14 @@ function renderBoard(){
   const noPrice=live.filter(x=>x.price==null).length;
   if(SB.firstShown==null)SB.firstShown=performance.now()/1000;
   g('sbBoardMsg').textContent='画面を開いてから表示まで '+SB.firstShown.toFixed(2)+'秒（ボードの読込 '+(SB.loadSec!=null?SB.loadSec.toFixed(2):'—')+'秒）｜ 価格未入力 '+noPrice+'件（加重見込みは想定価格が入った顧客だけで計算）';
-  g('sbKpis').replaceChildren(kpi('加重見込み売上（見送り除く）',yen(sum)),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('今月の契約',medN+'件'));
+  g('sbKpis').replaceChildren(kpi('加重見込み売上（見送り除く）',yen(sum)),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('注力（優先度A）',live.filter(x=>prio(x.total)==='A').length+'件','warn'),kpi('優先度B',live.filter(x=>prio(x.total)==='B').length+'件','today'),kpi('今月の契約',medN+'件'));
   const byStage=stages().filter(s=>s.name!=='見送り').map(s=>{const v=rows.filter(x=>x.stage===s.name).reduce((a,x)=>a+x.weighted,0);return el('span',{text:s.name+' '+yen(v)});});
   const staffMap={};live.forEach(x=>{const k=x.c.staff||'未割当';staffMap[k]=(staffMap[k]||0)+x.weighted;});
   g('sbSub').replaceChildren(el('div',null,[el('b',{text:'ステージ別 '}),...byStage]),el('div',null,[el('b',{text:'担当者別 '}),...Object.keys(staffMap).sort((a,b)=>staffMap[b]-staffMap[a]).map(k=>el('span',{text:k+' '+yen(staffMap[k])}))]));
   g('sbCount').textContent='表示 '+rows.length+'件 ／ 顧客一覧 '+allRows.length+'件';
   const board=g('sbBoard');board.replaceChildren();
+  let lg=g('sbPrioLegend');if(!lg){lg=el('div',{id:'sbPrioLegend',className:'sb-prio-legend'});board.before(lg);}
+  lg.replaceChildren(el('b',{text:'カードの色＝対応優先度'}),el('span',null,[el('i',{style:'background:#fff1f1;border-color:#f3b2b2'}),'A 今すぐ注力']),el('span',null,[el('i',{style:'background:#fff7ec;border-color:#f6cf9c'}),'B 今週中に']),el('span',null,[el('i',{style:'background:#fff;border-color:#d9e1ea'}),'C 通常']),el('span',null,[el('i',{style:'background:#f7f9fb;border-color:#d9e1ea'}),'D 後回し可']),el('span',{text:'（期限切れ・見込み額・放置日数から自動計算。手動ランクAで加点）'}));
   stages().forEach(s=>{
     const list=rows.filter(x=>x.stage===s.name).sort((a,b)=>b.total-a.total||(a.nextDay??1e9)-(b.nextDay??1e9));
     const amt=list.reduce((a,x)=>a+x.weighted,0);
@@ -338,7 +347,7 @@ function card(x,s){
   const c=x.c;const naJob=naShort(c.nextContent);const next=x.nextDay==null?el('span',{text:'NA：—'+(naJob?'・'+naJob:'')}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',title:c.nextContent||'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(naJob?'・'+naJob:'')});
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
-  const d=el('div',{className:'sb-card',style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
+  const d=el('div',{className:'sb-card p-'+prio(x.total),style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
     el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     el('div',{className:'sb-na1'},[next]),
