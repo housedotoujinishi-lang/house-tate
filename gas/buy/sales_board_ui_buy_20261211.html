@@ -127,6 +127,14 @@
 #sbPanel .sb-msg.err{color:#c62828}#sbPanel .sb-msg.ok{color:#15803d}
 .sb-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#203047;color:#fff;padding:9px 16px;border-radius:8px;z-index:50;font-size:16px;max-width:90vw}
 .sb-toast.err{background:#c62828}
+.sb-toast.undo{display:flex;align-items:center;gap:14px}.sb-toast.undo button{font:inherit;font-weight:bold;color:#fff;background:#3b82f6;border:none;border-radius:6px;padding:5px 12px;cursor:pointer}
+#sbDrawer .dw-rec{border:2px solid #225d9c;border-radius:8px;padding:10px 12px;margin:4px 0 14px;background:#f8fbff}
+#sbDrawer .dw-rec h3{margin:0 0 8px;font-size:16px;color:#225d9c}
+#sbDrawer .dw-rec input[type=date],#sbDrawer .dw-rec input[type=text],#sbDrawer .dw-rec textarea{width:100%;font:inherit;padding:7px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
+#sbDrawer .dw-rec textarea{height:80px;resize:vertical}
+#sbDrawer .dw-rec .hint{font-size:13px;color:#61728a;margin:2px 0 8px}
+#sbDrawer .dw-rec .go{background:#225d9c;color:#fff;font:inherit;font-weight:bold;border:none;border-radius:6px;padding:9px 20px;cursor:pointer;margin-top:8px}
+#sbDrawer .dw-rec .go:disabled{opacity:.5;cursor:wait}
 @media (max-width:760px){
   #sbTabs{padding:6px 10px 0}.sb-view{padding:10px 10px 40px}
   .sb-col{flex-basis:78vw}
@@ -158,6 +166,7 @@ function el(tag,props,kids){const e=document.createElement(tag);if(props)Object.
 function yen(n){return n==null?'—':Math.round(n).toLocaleString('ja-JP')+'円';}
 function man(n){return n==null?'価格未入力':(Math.round(n/1000)/10).toLocaleString('ja-JP')+'万円';}
 function toast(msg,err){const t=el('div',{className:'sb-toast'+(err?' err':''),text:msg});document.body.append(t);setTimeout(()=>t.remove(),err?6000:2500);}
+function undoToast(msg,undo){document.querySelectorAll('.sb-toast.undo').forEach(e=>e.remove());const t=el('div',{className:'sb-toast undo'},[el('span',{text:msg}),el('button',{type:'button',text:'元に戻す',onclick:()=>{t.remove();undo();}})]);document.body.append(t);setTimeout(()=>t.remove(),8000);}
 function dayOf(ms){return Math.floor((ms+JST)/DAY);}
 function todayDay(){return dayOf(Date.now());}
 function parseDay(s){const m=String(s||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/DAY):null;}
@@ -165,7 +174,8 @@ function parseMs(s){const m=String(s||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1
 function dayStr(d){const x=new Date(d*DAY);return x.getUTCFullYear()+'/'+String(x.getUTCMonth()+1).padStart(2,'0')+'/'+String(x.getUTCDate()).padStart(2,'0');}
 function stages(){return SB.settings.stages;}
 function stageObj(name){return stages().find(s=>s.name===name)||stages()[0];}
-const MAIN=['新規・未接触','接触済（ヒアリング）','物件提案中','内覧','申込・ローン','契約'];
+const MAIN=['未接触','接触済（返信のみ）','ヒアリング中','ヒアリング完了','物件提案中','内覧','申込・ローン','契約'];
+const MISS=new Set(['不通','初回架電・不通']);
 function cid(c){const v=String(c.id==null?'':c.id).trim();return /\d/.test(v)?v:'';}
 function recOf(c){const id=cid(c);return (id&&SB.records.byId[id])||SB.records.byKey[c.key]||null;}
 function tagColor(t){const x=SB.settings.tags.find(s=>s.name===t);return x?x.color:'#6b7280';}
@@ -178,15 +188,24 @@ function stageOf(c){
   (data&&data.history&&data.history[c.key]||[]).forEach(h=>{const t=parseMs(h.time);if(t>SB.serverNow)evs.push([t,h.action,0]);});
   if(c.__sbStatus===undefined)c.__sbStatus=c.status;else if(c.status!==c.__sbStatus)evs.push([Date.now(),c.status,1]);
   evs.sort((a,b)=>a[0]-b[0]);
-  let st='新規・未接触',maxMain=0,at=0,manual=false,last=0;
+  let st=MAIN[0],maxMain=0,at=0,manual=false,last=0,miss=0,contact=false,talked=false,auto='';
   const base=rec&&rec.stage&&stages().some(s=>s.name===rec.stage)?rec:null;
-  evs.forEach(e=>{if(!e[2]&&e[0]>last)last=e[0];});
-  const apply=(name,t)=>{let s=map[name];if(!s){const ps=String(name).split('・');for(let i=0;i<ps.length;i++){if(map[ps[i]]){s=map[ps[i]];break;}}}if(!s)return;const i=MAIN.indexOf(s);
+  const mapOf=name=>{let s=map[name];if(!s){const ps=String(name).split('・');for(let i=0;i<ps.length;i++){if(map[ps[i]]){s=map[ps[i]];break;}}}return s;};
+  evs.forEach(e=>{if(e[2])return;if(e[0]>last)last=e[0];if(MISS.has(e[1]))miss++;const mi=MAIN.indexOf(mapOf(e[1]));if(mi>=1)contact=true;if(mi>=2)talked=true;});
+  const apply=(name,t)=>{const s=mapOf(name);if(!s)return;const i=MAIN.indexOf(s);
     if(i>=0){const cur=MAIN.indexOf(st);if((cur>=0&&i>cur)||(cur<0&&i>maxMain)){st=s;at=t;}if(i>maxMain)maxMain=i;}
     else if(st!=='契約'&&st!==s){st=s;at=t;}};
   if(base){evs.forEach(e=>{if(e[0]<=base.stageAt){const i=MAIN.indexOf(map[e[1]]);if(i>maxMain)maxMain=i;}});st=base.stage;at=base.stageAt;manual=true;const bi=MAIN.indexOf(st);if(bi>=0)maxMain=bi;evs.forEach(e=>{if(e[0]>base.stageAt)apply(e[1],e[0]);});if(at!==base.stageAt)manual=false;}
-  else evs.forEach(e=>apply(e[1],e[0]));
-  return {stage:st,at,manual,last};
+  else{evs.forEach(e=>apply(e[1],e[0]));
+    /* 一覧のステータスが「ヒアリング中」等でも、対応記録で裏付けがなければ下げる：
+       通電・面談の記録なし＋返信あり → 接触済（返信のみ）／返信も通電もなく不通あり → 未接触 */
+    const ci=MAIN.indexOf(st);
+    if(ci>=1&&ci<=3&&!contact&&miss>0){st=MAIN[0];auto='つながった記録なし（不通'+miss+'回）';}
+    else if(ci>=2&&ci<=3&&!talked&&contact){st=MAIN[1];auto='電話でつながった記録なし（返信のみ）';}
+    /* 未接触のまま 不通N回以上 かつ 受付からD日以上 → 自動で見送り（設定タブで変更可） */
+    const ad=SB.settings.autoDrop,rd=parseMs(c.received);
+    if(st===MAIN[0]&&ad&&ad.miss>0&&miss>=ad.miss&&rd&&Date.now()-rd>=(ad.days||0)*DAY){st='見送り';auto='自動見送り（不通'+miss+'回・受付から'+Math.floor((Date.now()-rd)/DAY)+'日）';}}
+  return {stage:st,at,manual,last,miss,contact,auto};
 }
 function showMedia(c){return !!c&&!!String(c.media||'').trim();}
 function prio(t){return t>=80?'A':t>=60?'B':t>=40?'C':'D';}
@@ -211,7 +230,7 @@ function calc(c){
   score+=(w['放置日数']||0)*Math.min(1,idle/idleCap);
   score=Math.round(Math.max(0,Math.min(100,score)));
   const rank=rec&&rec.rank||'',bonus=rank?(SB.settings.ranks[rank]||0):0;
-  return {c,rec,stage:s.stage,stageAt:s.at,manual:s.manual,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
+  return {c,rec,stage:s.stage,stageAt:s.at,manual:s.manual,auto:s.auto,miss:s.miss,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
 }
 function all(){return (data&&data.customers||[]).map(calc);}
 
@@ -251,7 +270,7 @@ function setTab(t){
 function openCustomer(key){setTab('crm');try{choose(key);}catch(e){console.error(e);}}
 
 /* ---------- 保存 ---------- */
-function saveSb(c,changes,done){
+function saveSb(c,changes,done,quiet){
   const by=(g('staff')&&g('staff').value)||'';
   const req=Object.assign({id:cid(c),key:c.key,name:c.name,by},changes);
   google.script.run.withSuccessHandler(r=>{
@@ -259,7 +278,7 @@ function saveSb(c,changes,done){
       const old=recOf(c);if(old){if(old.id)delete SB.records.byId[old.id];if(old.key)delete SB.records.byKey[old.key];}
       if(rec.id)SB.records.byId[rec.id]=rec;if(rec.key)SB.records.byKey[rec.key]=rec;}
     if('stage' in changes&&r&&r.record){const rec=r.record;rec.stageAt=Date.now();}
-    refresh();if(done)done(null,r);toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
+    refresh();if(done)done(null,r);if(!quiet)toast(r&&r.changed?c.name+'：営業情報を保存しました':'変更はありません');
   }).withFailureHandler(e=>{if(done)done(e);toast('保存できませんでした：'+(e.message||e),true);}).salesBoardSave20261210(req);
 }
 
@@ -274,14 +293,14 @@ function fillFilters(){
 }
 function filtered(rows){
   const fs=g('sbFStaff').value,ft=g('sbFTag').value,fo=g('sbFOver').checked;
-  return rows.filter(x=>(!fs||(fs==='__none'?!x.c.staff:x.c.staff===fs))&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0)));
+  return rows.filter(x=>(!fs||(fs==='__none'?!x.c.staff:x.c.staff===fs))&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0&&x.stage!=='見送り')));
 }
 function kpi(label,value,cls){return el('div',{className:'sb-kpi'+(cls?' '+cls:'')},[el('small',{text:label}),el('b',{text:value})]);}
 function renderBoard(){
   const allRows=all(),rows=filtered(allRows);
   const live=rows.filter(x=>x.stage!=='見送り');
   const sum=live.reduce((a,x)=>a+x.weighted,0);
-  const todayN=rows.filter(x=>x.diff===0).length,overN=rows.filter(x=>x.diff!=null&&x.diff<0).length;
+  const todayN=live.filter(x=>x.diff===0).length,overN=live.filter(x=>x.diff!=null&&x.diff<0).length;
   const now=new Date(Date.now()+JST),ym=now.getUTCFullYear()*12+now.getUTCMonth();
   const medN=rows.filter(x=>x.stage==='契約'&&x.stageAt&&(()=>{const d=new Date(x.stageAt+JST);return d.getUTCFullYear()*12+d.getUTCMonth()===ym;})()).length;
   const noPrice=live.filter(x=>x.price==null).length;
@@ -307,7 +326,8 @@ function renderBoard(){
     board.append(col);
   });
 }
-function moveStage(x,to){if(!confirm(x.c.name+' を「'+to+'」へ移動しますか？'))return renderBoard();saveSb(x.c,{stage:to});}
+function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
+  saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
 function card(x,s){
   const c=x.c;const naJob=naShort(c.nextContent);const next=x.nextDay==null?el('span',{text:'NA：—'+(naJob?'・'+naJob:'')}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',title:c.nextContent||'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(naJob?'・'+naJob:'')});
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
@@ -329,10 +349,10 @@ function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-
 function renderCal(){
   const rows=all(),td=todayDay();
   if(SB.cal.anchor==null)SB.cal.anchor=td;
-  const dated=rows.filter(x=>x.nextDay!=null);
-  const over=dated.filter(x=>x.diff<0).sort((a,b)=>a.nextDay-b.nextDay);
+  const dated=rows.filter(x=>x.nextDay!=null&&!(x.stage==='見送り'&&x.diff<0));
+  const over=dated.filter(x=>x.diff<0&&x.stage!=='見送り').sort((a,b)=>a.nextDay-b.nextDay);
   g('sbOverdue').replaceChildren(el('h3',{text:'期限切れ '+over.length+'件'}),...(over.length?over.map(x=>chip(x,x.c.name+' '+dayStr(x.nextDay).slice(5))):[el('span',{className:'sb-sub',text:'期限切れはありません'})]));
-  g('sbCalCount').textContent='次回対応日あり '+dated.length+'件（うち期限切れ '+over.length+'件は表示していません）／ 顧客一覧 '+rows.length+'件';
+  g('sbCalCount').textContent='次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
   const byDay={};dated.forEach(x=>(byDay[x.nextDay]||(byDay[x.nextDay]=[])).push(x));
   Object.values(byDay).forEach(l=>l.sort((a,b)=>b.total-a.total));
   const cal=g('sbCal');cal.replaceChildren();cal.classList.toggle('sb-week',SB.cal.mode==='week');
@@ -402,7 +422,7 @@ function buildSales(body,c,after){
     el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'Stage',text:'ステージ'}),stageSel]),el('div',null,[el('label',{htmlFor:pre+'Price',text:'想定価格（万円）'}),price]),el('div',null,[el('label',{htmlFor:pre+'Rank',text:'手動ランク'}),rankSel])]),
     el('label',{text:'タグ'}),chips,pick,
     el('div',{className:'sb-calc'},[
-      el('div',{text:'ステージ：'+x.stage+(x.manual?'（手動）':'（自動）')+' ｜ 確度 '+Math.round(x.prob*100)+'%'}),
+      el('div',{text:'ステージ：'+x.stage+(x.manual?'（手動）':'（自動'+(x.auto?'：'+x.auto:'')+'）')+' ｜ 確度 '+Math.round(x.prob*100)+'%'}),
       el('div',{text:'想定価格：'+man(x.price)+'（根拠：'+x.priceBasis+'）'}),
       el('div',{text:'見込み手数料（税別・片手）：'+yen(x.fee)+(lc.on?' ｜ 低廉特例ON':'')+' ｜ 加重見込み：'+yen(x.weighted)}),
       el('div',{text:'対応優先度：'+prio(x.total)+'（スコア'+x.total+'）｜ 内訳 '+x.score+(x.rank?' ＋ ランク'+x.rank+'（'+(SB.settings.ranks[x.rank]||0)+'）＝ '+x.total:'')+' ｜ 最終接触から '+x.idle+'日'})]),
@@ -471,18 +491,50 @@ function moMonth(body,{r,A,S,sIdx,keys},m){const V=S||A;const o=V[m]||moBlank(),
   const md=Object.entries((A[m]||moBlank()).media).sort((x,z)=>z[1]-x[1]).map(e=>e[0]+' '+e[1]+'件').join(' ／ ');
   body.append(el('div',{className:'sb-mo-card'},[el('b',{text:'反響の内訳（'+a.inq+'件）'}),el('div',{className:'sb-sub',style:'margin:0',text:md||'なし'})]));}
 /* ---------- 右からの詳細パネル ---------- */
-function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
+function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){SB.drawerKey=null;const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
 function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[]).find(v=>v.key===SB.drawerKey);if(!c)return closeDrawer();
   const x=calc(c),p=prio(x.total);
   g('sbDrawerTitle').replaceChildren(...[el('span',{text:c.name}),el('span',{className:'sb-pr sb-pr-'+p,title:'対応優先度（スコア'+x.total+'）',text:p}),showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...tagSpans(x.tags)].filter(Boolean));
-  const f=[['ステージ',x.stage+(x.manual?'（手動）':'')],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':'')],['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:'')],['現在ステータス',c.status||'—'],['担当者',c.staff||'未割当'],['電話番号',c.phone||'—'],['メール',c.email||'—'],['問合せ物件',c.property||'—'],['物件所在地',c.address||'—'],['希望条件',c.wish||'—'],['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:'')]];
+  const f=[['ステージ',x.stage+(x.manual?'（手動）':x.auto?'（'+x.auto+'）':'')],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':'')],['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:'')],['現在ステータス',c.status||'—'],['担当者',c.staff||'未割当'],['電話番号',c.phone||'—'],['メール',c.email||'—'],['問合せ物件',c.property||'—'],['物件所在地',c.address||'—'],['希望条件',c.wish||'—'],['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:'')]];
   const dl=el('dl',{className:'dw-f'});f.forEach(r=>{const dd=el('dd',{text:r[1]});if(r[0]==='電話番号'&&c.phone)dd.replaceChildren(el('a',{href:'tel:'+String(c.phone).replace(/[^\d+]/g,''),text:c.phone}));dl.append(el('dt',{text:r[0]}),dd);});
-  const hs=(data.history&&data.history[c.key]||[]).slice(-5).reverse();
+  const hs=(data.history&&data.history[c.key]||[]).slice(0,5);
   const hist=el('div',{className:'dw-hist'},[el('b',{text:'最近の対応'}),...(hs.length?hs.map(h=>el('div',{text:[h.time,h.action,h.memo||h.note||''].filter(Boolean).join(' ｜ ')})):[el('div',{text:'記録なし'})])]);
   const sales=g('sbDrawerBody');
   if(!(sales.dataset.key===c.key&&sales.dataset.dirty==='1'))buildSales(sales,c,()=>renderDrawer());
   g('sbDrawerInfo').replaceChildren(dl);g('sbDrawerHist').replaceChildren(hist);
+}
+/* ---------- 詳細パネルから対応を記録（顧客対応画面と同じ保存処理。画面は切り替えない） ---------- */
+function buildRecord(c){
+  const box=g('sbDrawerRec');if(!box)return;box.dataset.dirty='';
+  const mark=()=>{box.dataset.dirty='1';};
+  const staff=el('select',{id:'sbRecStaff',onchange:mark});staff.add(new Option('担当者を選択',''));(data.staff||[]).forEach(v=>staff.add(new Option(v,v)));
+  staff.value=(data.staff||[]).includes(c.staff)?c.staff:((g('staff')&&g('staff').value)||'');
+  const act=el('select',{id:'sbRecAct'});act.add(new Option('対応結果を選択',''));(data.actions||[]).forEach(v=>act.add(new Option(v,v)));
+  const hint=el('div',{className:'hint'});
+  const nextD=el('input',{type:'date',id:'sbRecNext',oninput:mark});
+  const nextC=el('input',{type:'text',id:'sbRecNextC',maxLength:200,placeholder:'空欄なら対応結果に応じて自動',oninput:mark});
+  const memo=el('textarea',{id:'sbRecMemo',placeholder:'今回の対応内容（つながった／不通、話した内容など）',oninput:mark});
+  act.addEventListener('change',()=>{mark();const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nextC.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄なら対応結果に応じて自動';});
+  const msg=el('span',{className:'sb-msg'});
+  const btn=el('button',{type:'button',className:'go',text:'対応を記録',onclick:()=>{
+    if(!staff.value||!act.value){msg.className='sb-msg err';msg.textContent='担当者と対応結果を選んでください';return;}
+    const req={key:c.key,row:c.row,revision:c.revision,requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)),staff:staff.value,action:act.value,memo:memo.value,next:nextD.value,nextContent:nextC.value.trim(),hangup:false,performed:[]};
+    btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
+    google.script.run.withSuccessHandler(r=>{
+      if(!r||!r.customer||r.customer.key!==c.key){btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存結果を確認できません。履歴を確認してください';return;}
+      Object.assign(c,r.customer);(data.history[c.key]||(data.history[c.key]=[])).unshift(r.log);
+      SB.serverNow=Math.min(SB.serverNow,parseMs(r.log.time)-1);
+      box.dataset.dirty='';toast(c.name+'：対応を記録しました（'+req.action+'）');
+      try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();if(typeof list==='function')list();}catch(e){console.error(e);}
+      if(SB.drawerKey===c.key)buildRecord(c);refresh();
+    }).withFailureHandler(e=>{btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+(e.message||e)+'（入力は残しています）';}).crmFastSave20261020(req);
+  }});
+  box.replaceChildren(el('h3',{text:'対応を記録'}),
+    el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:'sbRecStaff',text:'担当者'}),staff]),el('div',null,[el('label',{htmlFor:'sbRecAct',text:'対応結果'}),act])]),hint,
+    el('label',{htmlFor:'sbRecMemo',text:'対応メモ'}),memo,
+    el('div',{className:'sb-row',style:'margin-top:8px'},[el('div',null,[el('label',{htmlFor:'sbRecNext',text:'次回対応日（空欄＝自動）'}),nextD]),el('div',null,[el('label',{htmlFor:'sbRecNextC',text:'次回対応内容（NA）'}),nextC])]),
+    el('div',null,[btn,msg]));
 }
 function autoOnly(c){const rec=recOf(c);if(!rec)return calc(c).stage;const keep=rec.stage;rec.stage='';try{return stageOf(c).stage;}finally{rec.stage=keep;}}
 
@@ -500,8 +552,8 @@ function init(){
   const save=g('save'),sec=save&&save.closest('section');
   document.body.append(el('div',{id:'sbDrawerBg',onclick:()=>closeDrawer()}),el('aside',{id:'sbDrawer','aria-label':'顧客の詳細','aria-hidden':'true'},[
     el('div',{className:'dw-h'},[el('h2',{id:'sbDrawerTitle'}),el('button',{type:'button',id:'sbDrawerClose',className:'dw-x','aria-label':'閉じる',text:'×',onclick:()=>closeDrawer()})]),
-    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerHist'}),
-      el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（対応を記録する）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
+    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerHist'}),
+      el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（履歴の訂正など）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SB.drawerKey)closeDrawer();});
   if(sec){sec.after(el('section',{className:'card',id:'sbPanel',style:'display:none'},[el('h3',{text:'営業情報（営業ボード）'}),el('div',{id:'sbPanelBody'})]));}
   if(typeof render==='function'){const orig=render;window.render=function(){const r=orig.apply(this,arguments);try{const b=g('sbPanelBody');if(b&&selected&&b.dataset.key!==selected.key)b.dataset.dirty='';renderPanel();decorateHeader();}catch(e){console.error(e);}return r;};}

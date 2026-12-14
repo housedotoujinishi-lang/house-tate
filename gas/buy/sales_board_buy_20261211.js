@@ -19,13 +19,14 @@ var SB1210_DATA_HEADERS = ['問合せ番号', 'ステージ', '想定価格', '�
 var SB1210_LOG_HEADERS = ['日時', '更新者', '問合せ番号', '顧客ID', '顧客名', '項目', '変更前', '変更後', '入力元'];
 var SB1210_SETTINGS_HEADERS = ['区分', '項目', '値', '色', 'キーワード（、区切り）', '判定する項目（、区切り）', '説明'];
 
-var SB1210_STAGES = ['新規・未接触', '接触済（ヒアリング）', '物件提案中', '内覧', '申込・ローン', '契約', '長期追客', '見送り'];
+var SB1210_STAGES = ['未接触', '接触済（返信のみ）', 'ヒアリング中', 'ヒアリング完了', '物件提案中', '内覧', '申込・ローン', '契約', '長期追客', '見送り'];
 
 /** 設定タブの初期値（現場はこのタブを直せば反映される） */
 function salesBoardDefaultSettingRows20261210_() {
   var rows = [];
   var stageDefaults = [
-    ['新規・未接触', 10, '#94a3b8'], ['接触済（ヒアリング）', 20, '#3b82f6'], ['物件提案中', 35, '#8b5cf6'],
+    ['未接触', 10, '#94a3b8'], ['接触済（返信のみ）', 15, '#38bdf8'], ['ヒアリング中', 20, '#3b82f6'], ['ヒアリング完了', 30, '#1d4ed8'],
+    ['物件提案中', 35, '#8b5cf6'],
     ['内覧', 55, '#f59e0b'], ['申込・ローン', 75, '#f97316'], ['契約', 100, '#16a34a'],
     ['長期追客', 5, '#64748b'], ['見送り', 0, '#cbd5e1']
   ];
@@ -54,16 +55,20 @@ function salesBoardDefaultSettingRows20261210_() {
   rows.push(['低廉特例', '手数料（円）', 300000, '', '', '', '']);
   rows.push(['低廉特例', '対象タグ', '', '', '', '', '空欄なら全件が対象']);
   var auto = [
-    ['新規・未接触', '新規反響、初回対応中、未対応、要確認、初回架電・不通、不通、SMS送信、メール送信、折返し待ち'],
-    ['接触済（ヒアリング）', 'ヒアリング中、ヒアリング済、初回架電・通電、通電、ヒアリング完了、メール返信あり、SMS返信あり、着信・折返しあり、追客中'],
+    ['未接触', '新規反響、初回対応中、未対応、要確認、初回架電・不通、不通、SMS送信、メール送信、折返し待ち'],
+    ['接触済（返信のみ）', 'メール返信あり、SMS返信あり、LINE返信あり、連絡あり'],
+    ['ヒアリング中', 'ヒアリング中、初回架電・通電、通電、着信・折返しあり、追客中'],
+    ['ヒアリング完了', 'ヒアリング完了、ヒアリング済、面談、資金計画'],
     ['物件提案中', '物件提案、物件資料送付、資料送付'],
     ['内覧', '内覧調整中、内覧予定、内覧後検討、内覧調整、内覧予定確定、内覧実施'],
     ['申込・ローン', 'ローン事前審査、申込検討、買付、契約予定'],
     ['契約', '契約済、成約'],
     ['長期追客', '長期追客、長期検討、他社進行中'],
-    ['見送り', '見送り、対応終了、終了、連絡不要、キャンセル、追客停止、購入済み']
+    ['見送り', '見送り、対応終了、終了、連絡不要、キャンセル、追客停止、購入済み、中止、他決']
   ];
   auto.forEach(function (a) { rows.push(['自動ステージ', a[0], '', '', a[1], '対応結果・現在ステータス', '前進のみ自動。長期追客・見送りへは自動で移る（契約は除く）']); });
+  rows.push(['自動見送り', '不通回数', 4, '', '', '', '未接触のまま、つながらなかった架電がこの回数以上…（0で無効）']);
+  rows.push(['自動見送り', '受付からの日数', 90, '', '', '', '…かつ受付からこの日数以上たった顧客は、ボード上で自動的に見送りへ']);
   return rows;
 }
 
@@ -85,7 +90,8 @@ function salesBoardReadSettings20261210_(ss) {
     stages: SB1210_STAGES.map(function (name) { return { name: name, prob: 0, color: '#94a3b8' }; }),
     tags: [], tagRules: [], weights: {}, ranks: { A: 30, B: 0, C: -30 },
     lowCost: { on: false, maxPrice: 8000000, fee: 300000, tag: '' },
-    autoMap: {}
+    autoMap: {},
+    autoDrop: { miss: 4, days: 90 }
   };
   var tagIndex = {};
   rows.forEach(function (r) {
@@ -112,6 +118,9 @@ function salesBoardReadSettings20261210_(ss) {
     } else if (kind === '自動ステージ') {
       if (SB1210_STAGES.indexOf(key) < 0) return;
       salesBoardSplit20261210_(r[4]).forEach(function (w) { s.autoMap[w] = key; });
+    } else if (kind === '自動見送り') {
+      if (key.indexOf('不通') === 0) s.autoDrop.miss = Number(val) || 0;
+      else if (key.indexOf('受付') === 0) s.autoDrop.days = Number(val) || 0;
     }
   });
   return s;
@@ -202,11 +211,13 @@ function salesBoardReadEvents20261210_(ss) {
   var log = ss.getSheetByName(BF_SHEET_LOG);
   if (log && log.getLastRow() > BF_HEADER_ROW_LOG) {
     var ln = log.getLastRow() - BF_HEADER_ROW_LOG;
-    var lrows = log.getRange(BF_HEADER_ROW_LOG + 1, 1, ln, 8).getValues();    // A 日時 / C 顧客ID / G アクション / H 結果
+    var lrows = log.getRange(BF_HEADER_ROW_LOG + 1, 1, ln, 10).getValues();   // A 日時 / C 顧客ID / G アクション / H 結果 / J メモ
     lrows.forEach(function (r) {
       var key = String(r[2] || '').trim();
       if (!key || !(key in idByKey)) return;
-      var result = String(r[6] || r[7] || '').trim();
+      var g = String(r[6] || '').trim(), h = String(r[7] || '').trim();
+      var result = (!g || g === '手動テキスト登録') && /^DONET:/.test(h) ? salesBoardDonetEvent20261214_(h, r[9]) : String(g || h).trim();
+      if (!result) return;
       var t = salesBoardMs20261210_(r[0]);
       if (!t) return;
       (events[key] || (events[key] = [])).push([t, vi(result), 0]);
@@ -216,8 +227,26 @@ function salesBoardReadEvents20261210_(ss) {
   return { events: events, dict: dict };
 }
 
+/** DONETから取り込んだ履歴（05 G=手動テキスト登録 / H=DONET:種別）を、つながったかどうか分かる名前に置き換える */
+var SB1214_NO_ANSWER = /不通|不在|留守|出ず|出られ|でない|出ない|繋がらず|つながらず|応答なし|コールのみ|呼び出し|反応なし/;
+function salesBoardDonetEvent20261214_(h, memo) {
+  var m = String(memo == null ? '' : memo).replace(/\s+/g, ' ').trim();
+  switch (h) {
+    case 'DONET:電話': return !m || SB1214_NO_ANSWER.test(m) ? '不通' : '通電';
+    case 'DONET:Mail/SNS':
+      if (/^(お世話|ハウスドゥ東寺西)/.test(m) || /返信待ち/.test(m)) return 'メール送信';
+      return /返信あり|とのこと|との事|やりとり|やり取り|連絡あり|拝領|質問あり/.test(m) ? 'メール返信あり' : 'メール送信';
+    case 'DONET:面談': return '面談';
+    case 'DONET:資金計画': return '資金計画';
+    case 'DONET:案内': return '内覧実施';
+    case 'DONET:中止': return '中止';
+    case 'DONET:他決': return '他決';
+    default: return '';
+  }
+}
+
 /* ステータス履歴は10分だけキャッシュ（読むだけのデータ。設定と営業ボード_データは毎回読む） */
-var SB1210_CACHE_PREFIX = 'sb1211_buy_ev_v1_';
+var SB1210_CACHE_PREFIX = 'sb1211_buy_ev_v2_';
 var SB1210_CACHE_TTL = 600;
 function salesBoardCachePut20261210_(heavy) {
   try {

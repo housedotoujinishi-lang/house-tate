@@ -178,7 +178,8 @@ function crmFastSave20261020(req) {
     var nextDate = '';
     if (req.next) nextDate = String(req.next).replace(/-/g, '/');
     else if (!isMemo && rule.nextDays != null && !isNaN(rule.nextDays)) nextDate = Utilities.formatDate(new Date(now.getTime() + rule.nextDays * 86400000), 'Asia/Tokyo', 'yyyy/MM/dd');
-    var nextContent = isMemo ? String(r[24] || '') : (rule.Q || '');
+    var customNext = String(req.nextContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    var nextContent = isMemo ? String(r[24] || '') : (customNext || rule.Q || '');
     var beforeStage = String(r[19] || '');
     var newStage = isMemo ? beforeStage : (rule.stage || beforeStage);
     var newState = isMemo ? String(r[20] || '') : (rule.state || String(r[20] || ''));
