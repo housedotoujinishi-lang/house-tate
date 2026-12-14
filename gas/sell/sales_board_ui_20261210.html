@@ -31,7 +31,7 @@
 .sb-rk-A{background:#c62828}.sb-rk-B{background:#61728a}.sb-rk-C{background:#94a3b8}
 .sb-card .mt{color:#61728a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-card .mt .pz{color:#203047;font-weight:600}
-.sb-card .od{color:#b5534d;font-weight:600}.sb-card .td{background:#fde68a;color:#7c4a00;font-weight:bold;padding:0 3px;border-radius:3px}
+.sb-card .od{color:#b5534d;font-weight:600}.sb-card .td{background:#fde047;color:#713f12;font-weight:bold;padding:0 3px;border-radius:3px}.sb-card .soon{background:#fef08a;color:#713f12;font-weight:normal;padding:0 3px;border-radius:3px}
 .sb-card select{display:none;width:100%;margin-top:6px;font:inherit;font-size:12px;padding:4px}
 .sb-tags{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
 .sb-tag{display:inline-block;color:#fff;border-radius:10px;padding:0 8px;font-size:11px;line-height:18px;background:var(--t)}
@@ -333,7 +333,7 @@ function renderBoard(){
 function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
   saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
 function card(x,s){
-  const c=x.c;const next=x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+') '+(x.diff<0?(-x.diff)+'日経過':x.diff===0?'今日':'')});
+  const c=x.c;const next=x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+') '+(x.diff<0?(-x.diff)+'日経過':x.diff===0?'【今日】':x.diff<=7?'【あと'+x.diff+'日】':'')});
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
