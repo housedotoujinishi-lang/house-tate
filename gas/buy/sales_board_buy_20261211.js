@@ -670,8 +670,8 @@ function salesBoardNaSave20261214(req) {
       now, salesBoardWho20261210_(req.by), String(r[3] || ''), String(r[0] || ''), String(r[4] || ''), 'NA',
       (beforeD || '（日付なし）') + ' ／ ' + (beforeC || '（内容なし）'), (nextStr || '（日付なし）') + ' ／ ' + (content || '（内容なし）'), '営業ボード'
     ]]);
-    SpreadsheetApp.flush();
-    var updated = sh.getRange(row, 1, 1, BF_COLS).getValues()[0];
+    // flush・再読込はしない（関連シートの再計算待ちで遅くなるため）。書いた値から返す
+    var updated = r.slice(); updated[23] = nextStr; updated[24] = content;
     return { customer: Object.assign(crmFastCustomer20261020_(updated), { row: row }), changed: 1 };
   } finally {
     lock.releaseLock();

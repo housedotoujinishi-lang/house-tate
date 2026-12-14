@@ -535,13 +535,27 @@ function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[
 /* ---------- NA（次回対応日・次回対応内容）だけをボード上で変更（対応ログには書かない・営業ボード_ログに変更前後を残す） ---------- */
 function naIso(v){const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
 function saveNa(c,next,content,done){
-  google.script.run.withSuccessHandler(r=>{
-    if(!r||!r.customer||r.customer.key!==c.key){done('保存結果を確認できません。再読込してください');return;}
-    Object.assign(c,r.customer);
-    toast(c.name+'：'+(r.changed?'NAを更新しました':'NAに変更はありません'));
-    try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();if(typeof list==='function')list();}catch(e){console.error(e);}
-    done(null);if(SB.drawerKey===c.key)buildNaBox(c);refresh();
-  }).withFailureHandler(e=>done(e.message||String(e))).salesBoardNaSave20261214({key:c.key,row:c.row,revision:c.revision,next:next,nextContent:content,by:(g('staff')&&g('staff').value)||'',name:c.name});
+  const before={next:c.next,nextContent:c.nextContent};
+  const after={next:next?next.replace(/-/g,'/'):'',nextContent:String(content||'').replace(/\s+/g,' ').trim()};
+  if(after.next===String(before.next||'')&&after.nextContent===String(before.nextContent||'').replace(/\s+/g,' ').trim()){done(null);toast(c.name+'：NAに変更はありません');return;}
+  /* 先に画面へ反映（待たせない）→ 裏で保存 */
+  Object.assign(c,after);c._naPending=(c._naPending||0)+1;done(null);
+  try{if(SB.drawerKey===c.key)buildNaBox(c);refresh();}catch(e){console.error(e);}
+  toast(c.name+'：NAを保存中…');
+  const q=SB.naQueue||(SB.naQueue={});
+  q[c.key]=(q[c.key]||Promise.resolve()).then(()=>new Promise(res=>{
+    google.script.run.withSuccessHandler(r=>{
+      c._naPending--;
+      if(!r||!r.customer||r.customer.key!==c.key){fail('保存結果を確認できません。ボードを再読込してください');return res();}
+      const keepNext=c.next,keepC=c.nextContent;Object.assign(c,r.customer);
+      if(c._naPending>0){c.next=keepNext;c.nextContent=keepC;}/* 後続の保存待ちがあれば画面の値を優先 */
+      toast(c.name+'：NAを保存しました');
+      try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();if(typeof list==='function')list();}catch(e){console.error(e);}
+      res();
+    }).withFailureHandler(e=>{c._naPending--;fail(e.message||String(e));res();})
+      .salesBoardNaSave20261214({key:c.key,row:c.row,revision:c.revision,next:next,nextContent:after.nextContent,by:(g('staff')&&g('staff').value)||'',name:c.name});
+  }));
+  function fail(msg){Object.assign(c,before);toast(c.name+'：NAを保存できませんでした（元に戻しました）：'+msg,true);try{if(SB.drawerKey===c.key)buildNaBox(c);refresh();}catch(e){console.error(e);}}
 }
 function naEditor(c,onClose){
   const d=el('input',{type:'date','aria-label':'次回対応日'});d.value=naIso(c.next);

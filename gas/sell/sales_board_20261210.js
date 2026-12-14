@@ -670,9 +670,9 @@ function salesBoardNaSave20261214(req) {
       now, salesBoardWho20261210_(req.by), String(r[COL.reactionId - 1] || ''), key, String(r[COL.customerName - 1] || ''), 'NA',
       (beforeD || '（日付なし）') + ' ／ ' + (beforeC || '（内容なし）'), (nextStr || '（日付なし）') + ' ／ ' + (content || '（内容なし）'), '営業ボード'
     ]]);
-    SpreadsheetApp.flush();
     try { crmMarkViewsDirty_(); } catch (e) {}
-    var updated = sh.getRange(row, 1, 1, width).getValues()[0];
+    // flush・再読込はしない（02リスト等の再計算待ちで遅くなるため）。書いた値から返す
+    var updated = r.slice(); updated[COL.nextActionDate - 1] = serial; updated[COL.nextActionContent - 1] = content;
     return { customer: Object.assign(crmFastCustomer20261020_(updated), { row: row }), changed: 1 };
   } finally {
     lock.releaseLock();
