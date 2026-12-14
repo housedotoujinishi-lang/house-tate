@@ -60,6 +60,22 @@ function importDonetCsv(req) {
     if (kok.length < 2) throw new Error('顧客一覧CSVが空、または解析できません');
     var rir = dpParseCsv_(req.rireki || '');
     var buk = dpParseCsv_(req.bukken || '');
+    // 列は名前で解決（エクスポート項目の増減・順序変更に耐える）
+    var K = dpHidx_(kok[0]);
+    var ki = {
+      num: (K('顧客ID') >= 0 ? K('顧客ID') : K('顧客番号', true)),
+      staff: K('営業担当者', true), name: K('顧客氏名', true), contact: K('連絡先', true),
+      addr: K('現住所'), memo1: K('備考情報｜備考'), memo2: K('備考情報｜メモ'),
+      memo3: K('営業メモ'), recv: K('反響受付日')
+    };
+    var R2 = rir.length ? dpHidx_(rir[0]) : null;
+    var rix = R2 ? { num: R2('顧客ID', true), name: R2('顧客氏名', true), day: R2('追客日', true),
+      kind: R2('追客状況種別', true), biko: R2('備考'), staff: R2('担当営業'), reg: R2('登録日時') } : null;
+    var B2 = buk.length ? dpHidx_(buk[0]) : null;
+    var bix = B2 ? { kubun: B2('区分'), num: B2('顧客番号', true), day: B2('反響日'), media: B2('反響媒体'),
+      ptype: B2('物件種別'), shin: B2('新築・中古'), pname: B2('物件名称'), price: B2('物件価格'),
+      city: B2('市区町村'), town: B2('町域'), banchi: B2('以降番地'), eki: B2('駅1'),
+      madoriN: B2('間取数'), madoriK: B2('間取種別'), menseki: B2('面積'), } : null;
 
     var ss = SpreadsheetApp.openById(DP_BOOK_ID_);
     var s01 = ss.getSheetByName('01_顧客ステータス管理');
@@ -90,8 +106,11 @@ function importDonetCsv(req) {
     var bukByNum = {};
     for (var bi = 1; bi < buk.length; bi++) {
       var b = buk[bi];
-      if (b.length < 7 || bukByNum[b[1]]) continue; // 最初の1件を採用
-      bukByNum[String(b[1])] = b;
+      if (!b || b.length < 7) continue;
+      if (bix.kubun >= 0 && String(b[bix.kubun]).indexOf('査定') >= 0) continue; // 売り側の査定反響は対象外
+      var bnum = String(b[bix.num] || '').trim();
+      if (!bnum || bukByNum[bnum]) continue; // 最初の1件を採用
+      bukByNum[bnum] = b;
     }
 
     /* --- 媒体の正規化（C列の入力規則から許可リスト取得） --- */
@@ -106,25 +125,27 @@ function importDonetCsv(req) {
     /* --- 顧客一覧を走査 --- */
     var newRows = [], backfills = [], added = 0, matched = 0, skipped = 0;
     var kokIdx = {}; // num -> parsed customer（履歴用）
-    for (var ki = 1; ki < kok.length; ki++) {
-      var c = kok[ki];
-      if (!c || c.length < 9) continue;
-      var num = String(c[0] || '').trim();
+    for (var ki2 = 1; ki2 < kok.length; ki2++) {
+      var c = kok[ki2];
+      if (!c || c.length < 5) continue;
+      var num = String(c[ki.num] || '').trim();
       if (!/^\d+$/.test(num)) continue;
-      var name = String(c[7] || '').split(' / ')[0].trim();
-      var kana = (String(c[7] || '').split(' / ')[1] || '').trim();
-      var contact = String(c[8] || '').split(' / ');
+      var nameRaw = String(c[ki.name] || '');
+      var name = nameRaw.split(' / ')[0].trim();
+      var kana = (nameRaw.split(' / ')[1] || '').trim();
+      var contact = String(c[ki.contact] || '').split(' / ');
       var phone = '', mail = '';
       contact.forEach(function (x) {
         x = x.trim();
         if (/@/.test(x)) mail = mail || x;
         else if (/\d{6,}/.test(x.replace(/\D/g, ''))) phone = phone || x;
       });
-      var staffRaw = String(c[6] || '').split(' / ')[0].trim();
+      var staffRaw = String(c[ki.staff] || '').split(' / ')[0].trim();
       var staff = '';
       for (var sk in staffList) if (staffRaw.indexOf(sk) === 0) { staff = sk; break; }
       var memoParts = [];
-      [c[20], c[21], c[22]].forEach(function (x) { x = String(x || '').trim(); if (x) memoParts.push(x); });
+      [ki.memo1 >= 0 ? c[ki.memo1] : '', ki.memo2 >= 0 ? c[ki.memo2] : '', ki.memo3 >= 0 ? c[ki.memo3] : '']
+        .forEach(function (x) { x = String(x || '').trim(); if (x) memoParts.push(x); });
       kokIdx[num] = { name: name, phone: phone };
 
       var hit = numToRow[num];
@@ -148,23 +169,23 @@ function importDonetCsv(req) {
       var media = '', bDate = '', prop = '', pType = '', addr = '', price = '', madori = '', area = '', sta = '';
       var memo = '【DONET取込 ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd') + '】DONET顧客番号 ' + num;
       if (bk) {
-        var mediaRaw = String(bk[6] || '').trim();
+        var mediaRaw = String(bk[bix.media] || '').trim();
         media = dpMediaNormalize_(mediaRaw, allowedMedia);
         if (media !== mediaRaw && mediaRaw) memo += '\n※DONET媒体表記：' + mediaRaw;
-        bDate = dpDate_(bk[4]);
-        prop = String(bk[12] || bk[17] || '').trim();
-        pType = String(bk[11] || '') + String(bk[10] || '');
-        addr = (String(bk[16] || '') + String(bk[17] || '') + String(bk[18] || '')).replace(/[ 　]+/g, '');
-        var pv = parseFloat(String(bk[15] || '').replace(/,/g, ''));
+        bDate = dpDate_(bk[bix.day]);
+        prop = String(bk[bix.pname] || bk[bix.town] || '').trim();
+        pType = String(bk[bix.shin] || '') + String(bk[bix.ptype] || '');
+        addr = (String(bk[bix.city] || '') + String(bk[bix.town] || '') + String(bk[bix.banchi] || '')).replace(/[ 　]+/g, '');
+        var pv = parseFloat(String(bk[bix.price] || '').replace(/,/g, ''));
         if (pv) price = Math.round(pv * 10000);
-        madori = (String(bk[22] || '') + String(bk[23] || '')).trim();
-        area = String(bk[24] || '').trim();
-        sta = String(bk[20] || '').trim(); if (sta) sta += '駅';
+        madori = (String(bk[bix.madoriN] || '') + String(bk[bix.madoriK] || '')).trim();
+        area = String(bk[bix.menseki] || '').trim();
+        sta = String(bk[bix.eki] || '').trim(); if (sta) sta += '駅';
       }
       if (memoParts.length) memo += '\n' + memoParts.join('\n');
-      var recv = dpDate_(c[42]) || bDate;
+      var recv = (ki.recv >= 0 ? dpDate_(c[ki.recv]) : '') || bDate;
       var label = name + '｜' + (prop || '物件未設定') + '｜' + (recv ? recv.replace(/^\d+\//, '').replace(/ .*$/, '') : '');
-      var pref = String(c[9] || '').split(' / ')[0].trim();
+      var pref = (ki.addr >= 0 ? String(c[ki.addr] || '') : '').split(' / ')[0].trim();
       var row = new Array(41).fill('');
       row[0] = id; row[1] = recv ? recv + ' 00:00' : now; row[2] = media; row[3] = num;
       row[4] = name; row[5] = kana; row[6] = phone; row[7] = mail;
@@ -180,6 +201,10 @@ function importDonetCsv(req) {
       // 正しい列: AD(30)=未確認, AE(31)… ※下の dpFixRow_ で整形
       newRows.push(dpFixRow_(row, { id: id, num: num, recv: recv, now: now, media: media, name: name, kana: kana, phone: phone, mail: mail, prop: prop, pType: pType, addr: addr, price: price, madori: madori, area: area, sta: sta, staff: staff, memo: memo, label: label, pref: pref }));
       kokIdx[num].id = id;
+      numToRow[num] = { row: 0, id: id }; // 同一CSV内の重複番号・以降の実行での再追加を防ぐ
+      var phd2 = phone.replace(/\D/g, '');
+      if (phd2.length >= 9 && !byPhone[phd2]) byPhone[phd2] = numToRow[num];
+      if (mail && !byMail[mail.toLowerCase()]) byMail[mail.toLowerCase()] = numToRow[num];
     }
 
     /* --- 01へ書込 --- */
@@ -215,21 +240,22 @@ function importDonetCsv(req) {
     var logRows = [];
     for (var ri = 1; ri < rir.length; ri++) {
       var h = rir[ri];
-      if (!h || h.length < 8) continue;
-      var hn = String(h[0] || '').trim();
+      if (!h || h.length < 4) continue;
+      var hn = String(h[rix.num] || '').trim();
       var map = numToRow[hn] || (kokIdx[hn] && kokIdx[hn].id ? { id: kokIdx[hn].id } : null);
       var cid = map ? map.id : ('D' + hn);
-      var when = dpDateTime_(h[7]) || (dpDate_(h[2]) + ' 00:00');
-      var kind = 'DONET:' + String(h[3] || '').trim();
+      var when = (rix.reg >= 0 ? dpDateTime_(h[rix.reg]) : '') || (dpDate_(h[rix.day]) + ' 00:00');
+      var kind = 'DONET:' + String(h[rix.kind] || '').trim();
       var key = dpLogKey_(cid, when, kind);
       if (seen[key]) continue;
       seen[key] = true;
       var ci = kokIdx[hn] || {};
       var staffL = '';
-      for (var sk2 in staffList) if (String(h[5] || '').indexOf(sk2) === 0) { staffL = sk2; break; }
-      logRows.push([when, staffL || String(h[5] || '').split(/[ 　]/)[0], cid,
-        ci.name || String(h[1] || '').split(' / ')[0].trim(), ci.phone || '', '',
-        '手動テキスト登録', kind, '', String(h[4] || ''), '', '', '', '', 'DONET取込']);
+      var hStaff = rix.staff >= 0 ? String(h[rix.staff] || '') : '';
+      for (var sk2 in staffList) if (hStaff.indexOf(sk2) === 0) { staffL = sk2; break; }
+      logRows.push([when, staffL || hStaff.split(/[ 　]/)[0], cid,
+        ci.name || String(h[rix.name] || '').split(' / ')[0].trim(), ci.phone || '', '',
+        '手動テキスト登録', kind, '', (rix.biko >= 0 ? String(h[rix.biko] || '') : ''), '', '', '', '', 'DONET取込']);
     }
     if (logRows.length) s05.getRange(last05 + 1, 1, logRows.length, 15).setValues(logRows);
 
@@ -306,11 +332,11 @@ function dpDateTime_(s) {
 function dpLogKey_(cid, when, kind) {
   var w;
   if (when instanceof Date) {
-    w = Utilities.formatDate(when, 'Asia/Tokyo', 'yyyy/MM/dd HH:mm');
+    w = Utilities.formatDate(when, 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
   } else {
     w = dpDateTime_(when) || dpDate_(when);
   }
-  return String(cid) + '|' + String(w).slice(0, 16) + '|' + String(kind);
+  return String(cid) + '|' + String(w).slice(0, 19) + '|' + String(kind);
 }
 
 function dpLastDataRow_(sheet, col, minRow) {
@@ -355,4 +381,14 @@ function dpUploadPage_() {
     '.importDonetCsv({token:tk.value,kokyaku:a[0],rireki:a[1],bukken:a[2]});' +
     'try{localStorage.setItem("donet_tk",tk.value)}catch(_){}});};' +
     '</scr' + 'ipt></body></html>';
+}
+
+/** ヘッダー行から「名前に keyword を含む最初の列」の番号を引く */
+function dpHidx_(header) {
+  var H = header.map(function (h) { return String(h || ''); });
+  return function (keyword, required) {
+    for (var i = 0; i < H.length; i++) if (H[i].indexOf(keyword) >= 0) return i;
+    if (required) throw new Error('CSVに「' + keyword + '」列が見つかりません。エクスポート項目を確認してください。');
+    return -1;
+  };
 }
