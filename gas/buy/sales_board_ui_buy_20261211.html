@@ -171,7 +171,7 @@ function recOf(c){const id=cid(c);return (id&&SB.records.byId[id])||SB.records.b
 function tagColor(t){const x=SB.settings.tags.find(s=>s.name===t);return x?x.color:'#6b7280';}
 function area(addr){const a=String(addr||'');let m=a.match(/(?:市|郡)([^市区町村\d]{1,6}?区)/);if(m)return m[1];m=a.match(/(?:都|道|府|県)([^都道府県\d]{1,8}?[市町村])/);return m?m[1]:'';}
 
-/* ステージ：前進のみ自動。長期追客・失注へは自動で移る（媒介取得は除く）。手動ステージがあれば、その時刻以降の対応だけで進める */
+/* ステージ：前進のみ自動。長期追客・見送りへは自動で移る（媒介取得は除く）。手動ステージがあれば、その時刻以降の対応だけで進める */
 function stageOf(c){
   const rec=recOf(c),map=SB.settings.autoMap,evs=[];
   (SB.events[c.key]||[]).forEach(e=>evs.push([e[0],SB.dict[e[1]],e[2]]));
@@ -279,7 +279,7 @@ function filtered(rows){
 function kpi(label,value,cls){return el('div',{className:'sb-kpi'+(cls?' '+cls:'')},[el('small',{text:label}),el('b',{text:value})]);}
 function renderBoard(){
   const allRows=all(),rows=filtered(allRows);
-  const live=rows.filter(x=>x.stage!=='失注');
+  const live=rows.filter(x=>x.stage!=='見送り');
   const sum=live.reduce((a,x)=>a+x.weighted,0);
   const todayN=rows.filter(x=>x.diff===0).length,overN=rows.filter(x=>x.diff!=null&&x.diff<0).length;
   const now=new Date(Date.now()+JST),ym=now.getUTCFullYear()*12+now.getUTCMonth();
@@ -287,8 +287,8 @@ function renderBoard(){
   const noPrice=live.filter(x=>x.price==null).length;
   if(SB.firstShown==null)SB.firstShown=performance.now()/1000;
   g('sbBoardMsg').textContent='画面を開いてから表示まで '+SB.firstShown.toFixed(2)+'秒（ボードの読込 '+(SB.loadSec!=null?SB.loadSec.toFixed(2):'—')+'秒）｜ 価格未入力 '+noPrice+'件（加重見込みは想定価格が入った顧客だけで計算）';
-  g('sbKpis').replaceChildren(kpi('加重見込み売上（失注除く）',yen(sum)),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('今月の契約',medN+'件'));
-  const byStage=stages().filter(s=>s.name!=='失注').map(s=>{const v=rows.filter(x=>x.stage===s.name).reduce((a,x)=>a+x.weighted,0);return el('span',{text:s.name+' '+yen(v)});});
+  g('sbKpis').replaceChildren(kpi('加重見込み売上（見送り除く）',yen(sum)),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('今月の契約',medN+'件'));
+  const byStage=stages().filter(s=>s.name!=='見送り').map(s=>{const v=rows.filter(x=>x.stage===s.name).reduce((a,x)=>a+x.weighted,0);return el('span',{text:s.name+' '+yen(v)});});
   const staffMap={};live.forEach(x=>{const k=x.c.staff||'未割当';staffMap[k]=(staffMap[k]||0)+x.weighted;});
   g('sbSub').replaceChildren(el('div',null,[el('b',{text:'ステージ別 '}),...byStage]),el('div',null,[el('b',{text:'担当者別 '}),...Object.keys(staffMap).sort((a,b)=>staffMap[b]-staffMap[a]).map(k=>el('span',{text:k+' '+yen(staffMap[k])}))]));
   g('sbCount').textContent='表示 '+rows.length+'件 ／ 顧客一覧 '+allRows.length+'件';
