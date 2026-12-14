@@ -682,6 +682,22 @@ function crmRunApiLeadImports_(manual, onlyProvider) {
         groups[provider].push({ m: message, th: message.getThread() });
       } catch (e) {
         if (e.code === 'QUARANTINE_STORAGE' || crmApiErrorKind_(e) !== 'other') throw e;
+        // Gmail が元メールを取得できない場合は再確認し、再試行を積み増さない。
+        if (!provider && crmApiQuarantineMissing_(e)) {
+          var messageMissing = false;
+          try {
+            metrics.metadata++;
+            Gmail.Users.Messages.get('me', item.id, { format: 'minimal' });
+          } catch (checkError) {
+            if (crmApiErrorKind_(checkError) !== 'other') throw checkError;
+            messageMissing = crmApiQuarantineMissing_(checkError);
+          }
+          if (messageMissing) {
+            state = crmApiQuarantineAck_(props, state, [item.id], result);
+            result.skipped++;
+            continue;
+          }
+        }
         state = crmApiQuarantinePark_(props, state, { pendingIds: [item.id], retryAt: crmApiQuarantineRetryAt_(e, now), error: e }, now);
       }
     }

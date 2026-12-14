@@ -142,7 +142,7 @@
 @media (min-width:761px){.sb-day .cnt{display:none}}
 </style>
 <div id="sbRoot" hidden>
-<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button></nav>
+<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="yoshimura">芳村対応顧客</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button></nav>
 <section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
 <section id="sbCalView" class="sb-view" aria-label="カレンダー"><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
 <section id="sbMoView" class="sb-view" aria-label="月別進捗"><div id="sbMoMsg" class="sb-sub">月別進捗を読み込み中…</div><div class="sb-filters"><select id="sbMoStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbMoReload">再読込</button><span class="sb-sub" style="margin:0">担当者を選ぶと「全体のうち何件か」が出ます</span></div><nav id="sbMoTabs" class="sb-mo-tabs" aria-label="月の切り替え"></nav><div id="sbMoBody"></div></section>
@@ -239,16 +239,18 @@ function decorateHeader(){const n=g('name');if(!n)return;const old=n.querySelect
   const t=(typeof selected!=='undefined'&&selected)?tagsOf(selected):[];if(t.length)n.append(el('span',{className:'sb-name-tags'},tagSpans(t)));}
 
 /* ---------- タブ ---------- */
-function setTab(t){
+function setTab(t,key){
+  const isCustomer=t==='crm'||t==='yoshimura';
+  if(isCustomer&&!setCustomerPage(t==='yoshimura',key))return;
   closeDrawer();
-  if(t!=='crm'&&!SB.ready&&!SB.loading)loadBoard();
+  if(!isCustomer&&!SB.ready&&!SB.loading)loadBoard();
   SB.tab=t;document.querySelectorAll('#sbTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  const main=document.querySelector('main');if(main)main.style.display=t==='crm'?'':'none';
+  const main=document.querySelector('main');if(main)main.style.display=isCustomer?'':'none';
   g('sbBoardView').classList.toggle('on',t==='board');g('sbCalView').classList.toggle('on',t==='cal');if(t==='cal')requestAnimationFrame(alignNa);g('sbMoView').classList.toggle('on',t==='mo');if(t==='mo')loadMonthly(false);
   try{localStorage.setItem('sbTab',t);}catch(e){}
   refresh();window.scrollTo(0,0);
 }
-function openCustomer(key){setTab('crm');try{choose(key);}catch(e){console.error(e);}}
+function openCustomer(key){const c=data&&data.customers.find(item=>item.key===key);if(c)setTab(c.yoshimuraContacts?'yoshimura':'crm',key);}
 
 /* ---------- 保存 ---------- */
 function saveSb(c,changes,done){
