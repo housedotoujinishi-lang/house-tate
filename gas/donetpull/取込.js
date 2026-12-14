@@ -11,10 +11,19 @@
  *  - 既存顧客（DONET番号が既知 or 電話/メール/氏名一致）→ 担当者がR=未設定の時のみ補完、
  *    T=新規反響の時のみ T/U を更新、AFメモは先頭に追記（マーカー付き・重複追記なし）
  *  - 追客履歴 → 05に未取込分だけ追加（顧客×日時×種別で重複判定）
+ *  - 取込済み顧客でも、DONETの顧客メモ（備考・メモ・営業メモ）が変わっていればAFの先頭に追記（上書きしない）
+ *  - 取込済み履歴の備考がDONETで書き足されていたら、その05行（入力元=DONET取込）のメモだけ最新にする
  */
 
 var DP_BOOK_ID_ = '1TFAfr5UqnW_xK0JtG-XvtAzpIveva4VJ6IU8Uunw_aY';
 var DP_MARKER_RE_ = /DONET顧客番号[ 　]*(\d+)/g;
+/* 顧客メモの指紋（空白を除いた本文のMD5先頭10文字）。2026/12/14 のCSVを基準にする。
+   以後はスクリプトプロパティ dpm_<DONET番号> に最新を保存し、変わった顧客だけAFに追記する */
+var DP_MEMO_BASE_20261214_ = {"2355960":"1B2M2Y8Asg","2358889":"1B2M2Y8Asg","2360255":"1B2M2Y8Asg","2362167":"1v1aJTAq7+","2363447":"ErooE/KF5V","2377989":"1B2M2Y8Asg","2378064":"1B2M2Y8Asg","2378103":"1B2M2Y8Asg","2381949":"1B2M2Y8Asg","2383320":"1B2M2Y8Asg","2385298":"+2H8BLY6uY","2392772":"1B2M2Y8Asg","2394546":"TcGAxr7OFl","2397531":"F0K13C27U1","2397715":"b2KuqBTq1C","2399423":"dHNaKlumbX","2401484":"Npgwg9THWh","2401486":"7MYHgrvJQ9","2401494":"1B2M2Y8Asg","2407257":"/AwDYIyykJ","2407264":"YA0qivVmc1","2408704":"wlRedmloq2","2416590":"weO64kIfav","2417185":"ZRru6r/cgM","2417967":"O3D9l7HOxN","2418776":"vr7tP10TJh","2419699":"1B2M2Y8Asg","2419700":"1B2M2Y8Asg","2419702":"1B2M2Y8Asg","2419703":"i+8wvKZhU8","2419704":"1B2M2Y8Asg","2419707":"u9ZBT9Osef","2420957":"1B2M2Y8Asg","2422615":"1B2M2Y8Asg","2423773":"1B2M2Y8Asg","2423776":"UJyR561IZo","2426273":"qg3iL1Iin9","2426519":"1B2M2Y8Asg","2427552":"eQ8hngOiI8","2428968":"1B2M2Y8Asg","2430277":"1B2M2Y8Asg","2430328":"1B2M2Y8Asg","2430839":"xyJBG92em/","2431046":"wquETkTDwR","2432056":"1B2M2Y8Asg","2432140":"1B2M2Y8Asg","2433509":"LtEPkvJVsa","2433534":"1B2M2Y8Asg","2434299":"1B2M2Y8Asg","2434909":"1B2M2Y8Asg","2435593":"1B2M2Y8Asg","2435597":"1B2M2Y8Asg","2435879":"1B2M2Y8Asg","2436352":"1B2M2Y8Asg","2436365":"1B2M2Y8Asg","2436565":"VlKAZAvZoD","2436606":"1B2M2Y8Asg","2436615":"1B2M2Y8Asg","2436636":"1B2M2Y8Asg","2436751":"8VDYjuA4sT","2437706":"1B2M2Y8Asg","2438639":"qAZHE/YnTd","2439749":"0JO/XGY/m/","2439752":"0JO/XGY/m/","2439777":"1B2M2Y8Asg","2441712":"1B2M2Y8Asg","2441720":"1B2M2Y8Asg","2441729":"1B2M2Y8Asg","2442572":"1B2M2Y8Asg","2442772":"1B2M2Y8Asg","2442776":"1B2M2Y8Asg","2442778":"1B2M2Y8Asg","2442843":"1B2M2Y8Asg","2443393":"dBF2meN+FB","2444320":"1B2M2Y8Asg","2446525":"1B2M2Y8Asg","2446527":"1B2M2Y8Asg","2446667":"1B2M2Y8Asg","2447388":"VoNy6ICKgt","2447389":"1B2M2Y8Asg","2447399":"1B2M2Y8Asg","2447461":"1B2M2Y8Asg","2448152":"1B2M2Y8Asg","2450671":"3RPHmLFhZs","2457421":"1B2M2Y8Asg","2457434":"1B2M2Y8Asg","2457438":"1B2M2Y8Asg","2457441":"1B2M2Y8Asg","2458718":"1B2M2Y8Asg","2460875":"1B2M2Y8Asg","2462060":"1B2M2Y8Asg","2462072":"1B2M2Y8Asg","2462083":"1B2M2Y8Asg","2462186":"1B2M2Y8Asg","2463783":"1B2M2Y8Asg","2467139":"1B2M2Y8Asg","2468865":"1B2M2Y8Asg","2469705":"1B2M2Y8Asg","2471488":"1B2M2Y8Asg","2473285":"1B2M2Y8Asg","2475390":"1B2M2Y8Asg","2476904":"1B2M2Y8Asg","2478952":"1B2M2Y8Asg","2478954":"1B2M2Y8Asg","2478955":"1B2M2Y8Asg","2480210":"1B2M2Y8Asg","2480224":"1B2M2Y8Asg","2481454":"1B2M2Y8Asg","2482026":"1B2M2Y8Asg","2484695":"1B2M2Y8Asg","2486269":"1B2M2Y8Asg","2486282":"1B2M2Y8Asg","2490569":"1B2M2Y8Asg","2490572":"1B2M2Y8Asg","2491323":"1B2M2Y8Asg","2493292":"1B2M2Y8Asg","2494431":"1B2M2Y8Asg","2494441":"JAXDWT1e4y","2495659":"1B2M2Y8Asg","2497557":"kYBWCsXR66","2499287":"1B2M2Y8Asg","2499288":"1B2M2Y8Asg","2501965":"1B2M2Y8Asg","2501974":"1B2M2Y8Asg","2503630":"suOcoFdc6p","2503635":"uHe1t8i94B","2503636":"CTPstH3+AW","2503642":"baD42MxGfX","2503644":"nC5BupaVLZ","2503647":"6X+w1oS7Sj","2503653":"kD1+1uqKVE","2503660":"u05DLCU/CI","2503663":"f6QBFipoQw","2503815":"1B2M2Y8Asg","2504674":"1B2M2Y8Asg","2505854":"1B2M2Y8Asg","2506307":"1B2M2Y8Asg","2506309":"1B2M2Y8Asg","2506897":"tskPcK9owz","2506898":"9zzTUB/qtG","2506920":"1B2M2Y8Asg","2506921":"1B2M2Y8Asg","2507557":"1B2M2Y8Asg","2507975":"1B2M2Y8Asg","2509052":"1B2M2Y8Asg","2511065":"5D4MsW/MxP","2511067":"VjWy1Wwez8","2511068":"o5PAhEqDC5","2511069":"O4iwQWBcYc","2512024":"1B2M2Y8Asg","2513002":"l0plmdVkaV","2513008":"AiGeB5ii1C","2513020":"CE48hXHYNv","2515795":"JP1HrazJEn","2515801":"ntCjHSIXO2"};
+function dpMemoFp_(memo) {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(memo || '').replace(/\s+/g, ''), Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(b).slice(0, 10);
+}
 
 /* ---------- エントリ ---------- */
 
@@ -123,7 +132,10 @@ function importDonetCsv(req) {
     var staffList = { '冨永': 1, '芳村': 1, '杤岡': 1, '安見': 1, '佐野': 1 };
 
     /* --- 顧客一覧を走査 --- */
-    var newRows = [], backfills = [], added = 0, matched = 0, skipped = 0;
+    var newRows = [], backfills = [], memoUpdates = [], added = 0, matched = 0, skipped = 0;
+    var normMemo = function (v) { return String(v || '').replace(/\s+/g, ''); };
+    var props = PropertiesService.getScriptProperties();
+    var fpStore = props.getProperties(), fpNew = {}, fpKnown = 0;
     var kokIdx = {}; // num -> parsed customer（履歴用）
     for (var ki2 = 1; ki2 < kok.length; ki2++) {
       var c = kok[ki2];
@@ -153,10 +165,21 @@ function importDonetCsv(req) {
         var phd = phone.replace(/\D/g, '');
         hit = (phd.length >= 9 && byPhone[phd]) || (mail && byMail[mail.toLowerCase()]) || (name && byName[name.replace(/[ 　]/g, '')]) || null;
         if (hit) numToRow[num] = hit;
-      } else { skipped++; continue; } // マーカー/既存D行あり＝取込済
+      } else { // マーカー/既存D行あり＝取込済。顧客メモが変わっていたら追記だけする
+        skipped++;
+        var known = numToRow[num];
+        var newMemo = memoParts.join('\n'), fp = dpMemoFp_(newMemo);
+        var prevFp = fpStore['dpm_' + num] || DP_MEMO_BASE_20261214_[num] || '';
+        if (prevFp) fpKnown++;
+        if (prevFp !== fp) fpNew['dpm_' + num] = fp;
+        if (known.row && prevFp && prevFp !== fp && newMemo) memoUpdates.push({ row: known.row, num: num, memo: newMemo });
+        if (known.row && staff && String((cur[known.row - 5] || [])[17] || '') === '未設定') backfills.push({ row: known.row, num: num, staff: staff, memo: '', staffOnly: true });
+        continue;
+      }
 
       if (hit) { // 既存行に補完
         matched++;
+        fpNew['dpm_' + num] = dpMemoFp_(memoParts.join('\n'));
         backfills.push({ row: hit.row, num: num, staff: staff, memo: memoParts.join('\n') });
         kokIdx[num].id = hit.id;
         continue;
@@ -164,6 +187,7 @@ function importDonetCsv(req) {
 
       /* 新規D行 */
       added++;
+      fpNew['dpm_' + num] = dpMemoFp_(memoParts.join('\n'));
       var id = 'D' + num;
       var bk = bukByNum[num];
       var media = '', bDate = '', prop = '', pType = '', addr = '', price = '', madori = '', area = '', sta = '';
@@ -213,6 +237,11 @@ function importDonetCsv(req) {
       last01 += newRows.length;
     }
     backfills.forEach(function (bf) {
+      if (bf.staffOnly) {
+        var rc = s01.getRange(bf.row, 18);
+        if (String(rc.getValue() || '') === '未設定') { rc.setValue(bf.staff); s01.getRange(bf.row, 36).setValue(now); }
+        return;
+      }
       var marker = '【DONET取込 ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd') + '】DONET顧客番号 ' + bf.num;
       var afCell = s01.getRange(bf.row, 32);
       var old = String(afCell.getValue() || '');
@@ -230,13 +259,25 @@ function importDonetCsv(req) {
       s01.getRange(bf.row, 36).setValue(now);
     });
 
+    // 安全装置：指紋の計算が基準とずれた等で大半が「変更あり」になったら、追記せず指紋の保存だけ行う
+    var memoGuard = memoUpdates.length > 20 && memoUpdates.length > fpKnown * 0.5;
+    if (memoGuard) memoUpdates = [];
+    memoUpdates.forEach(function (mu) {
+      var cell = s01.getRange(mu.row, 32);
+      var old = String(cell.getValue() || '');
+      if (normMemo(old).indexOf(normMemo(mu.memo)) >= 0) return;
+      cell.setValue('【DONETメモ更新 ' + now.slice(0, 10) + '】DONET顧客番号 ' + mu.num + '\n' + mu.memo + (old ? '\n---\n' + old : ''));
+      s01.getRange(mu.row, 36).setValue(now);
+    });
+
     /* --- 05 差分追加 --- */
     var last05 = dpLastDataRow_(s05, 1, 4);
     var n05 = Math.max(0, last05 - 3);
     var seen = {};
-    if (n05) s05.getRange(4, 1, n05, 15).getValues().forEach(function (r) {
-      if (String(r[14]) === 'DONET取込') seen[dpLogKey_(r[2], r[0], r[7])] = true;
+    if (n05) s05.getRange(4, 1, n05, 15).getValues().forEach(function (r, i) {
+      if (String(r[14]) === 'DONET取込') seen[dpLogKey_(r[2], r[0], r[7])] = { row: i + 4, memo: String(r[9] || '') };
     });
+    var memoFix = 0;
     var logRows = [];
     for (var ri = 1; ri < rir.length; ri++) {
       var h = rir[ri];
@@ -247,8 +288,14 @@ function importDonetCsv(req) {
       var when = (rix.reg >= 0 ? dpDateTime_(h[rix.reg]) : '') || (dpDate_(h[rix.day]) + ' 00:00');
       var kind = 'DONET:' + String(h[rix.kind] || '').trim();
       var key = dpLogKey_(cid, when, kind);
-      if (seen[key]) continue;
-      seen[key] = true;
+      if (seen[key]) {
+        // 取込済みの履歴：DONET側で備考が書き足されていたら、その行のメモ（J列）だけ最新にする
+        var hb = rix.biko >= 0 ? String(h[rix.biko] || '') : '';
+        var sk = seen[key];
+        if (sk.row && hb.trim() && normMemo(hb) !== normMemo(sk.memo)) { s05.getRange(sk.row, 10).setValue(hb); sk.memo = hb; memoFix++; }
+        continue;
+      }
+      seen[key] = { row: 0, memo: '' };
       var ci = kokIdx[hn] || {};
       var staffL = '';
       var hStaff = rix.staff >= 0 ? String(h[rix.staff] || '') : '';
@@ -258,9 +305,10 @@ function importDonetCsv(req) {
         '手動テキスト登録', kind, '', (rix.biko >= 0 ? String(h[rix.biko] || '') : ''), '', '', '', '', 'DONET取込']);
     }
     if (logRows.length) s05.getRange(last05 + 1, 1, logRows.length, 15).setValues(logRows);
+    if (Object.keys(fpNew).length) props.setProperties(fpNew);
 
     /* --- ログ --- */
-    var res = { ok: true, 新規顧客: added, 既存補完: matched, 既取込スキップ: skipped, 履歴追加: logRows.length };
+    var res = { ok: true, 新規顧客: added, 既存補完: matched, 既取込スキップ: skipped, 顧客メモ更新: memoGuard ? '保留（安全装置）' : memoUpdates.length, 履歴追加: logRows.length, 履歴メモ更新: memoFix };
     var ls = ss.getSheetByName('99_買い取込実行ログ');
     if (ls) {
       ls.insertRowAfter(1);

@@ -192,11 +192,13 @@ function stageOf(c){
   const base=rec&&rec.stage&&stages().some(s=>s.name===rec.stage)?rec:null;
   const mapOf=name=>{let s=map[name];if(!s){const ps=String(name).split('・');for(let i=0;i<ps.length;i++){if(map[ps[i]]){s=map[ps[i]];break;}}}return s;};
   evs.forEach(e=>{if(e[2])return;if(e[0]>last)last=e[0];if(MISS.has(e[1]))miss++;const mi=MAIN.indexOf(mapOf(e[1]));if(mi>=1)contact=true;if(mi>=2)talked=true;});
-  const apply=(name,t)=>{const s=mapOf(name);if(!s)return;const i=MAIN.indexOf(s);
-    if(i>=0){const cur=MAIN.indexOf(st);if((cur>=0&&i>cur)||(cur<0&&i>maxMain)){st=s;at=t;}if(i>maxMain)maxMain=i;}
+  const apply=(name,t,flag)=>{const s=mapOf(name);if(!s)return;const i=MAIN.indexOf(s);
+    /* 見送り後に、1日以上あけて返信・通電などの接触記録が入ったら復活させる（DONETで再開した顧客をボードから消さない） */
+    const revive=st==='見送り'&&!flag&&i>=1&&t-at>DAY;
+    if(i>=0){const cur=MAIN.indexOf(st);if((cur>=0&&i>cur)||(cur<0&&i>maxMain)||revive){st=s;at=t;}if(i>maxMain)maxMain=i;}
     else if(st!=='契約'&&st!==s){st=s;at=t;}};
-  if(base){evs.forEach(e=>{if(e[0]<=base.stageAt){const i=MAIN.indexOf(map[e[1]]);if(i>maxMain)maxMain=i;}});st=base.stage;at=base.stageAt;manual=true;const bi=MAIN.indexOf(st);if(bi>=0)maxMain=bi;evs.forEach(e=>{if(e[0]>base.stageAt)apply(e[1],e[0]);});if(at!==base.stageAt)manual=false;}
-  else{evs.forEach(e=>apply(e[1],e[0]));
+  if(base){evs.forEach(e=>{if(e[0]<=base.stageAt){const i=MAIN.indexOf(map[e[1]]);if(i>maxMain)maxMain=i;}});st=base.stage;at=base.stageAt;manual=true;const bi=MAIN.indexOf(st);if(bi>=0)maxMain=bi;evs.forEach(e=>{if(e[0]>base.stageAt)apply(e[1],e[0],e[2]);});if(at!==base.stageAt)manual=false;}
+  else{evs.forEach(e=>apply(e[1],e[0],e[2]));
     /* 一覧のステータスが「ヒアリング中」等でも、対応記録で裏付けがなければ下げる：
        通電・面談の記録なし＋返信あり → 接触済（返信のみ）／返信も通電もなく不通あり → 未接触 */
     const ci=MAIN.indexOf(st);
