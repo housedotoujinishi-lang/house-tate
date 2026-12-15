@@ -206,7 +206,7 @@
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
-.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
+.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-chip.two{flex-direction:column;align-items:stretch;gap:0;padding:1px 6px 2px}.sb-day .sb-chip.two{margin:1px 0}.sb-chip.two .r1{line-height:1.3}.sb-chip.two .r1{display:flex;align-items:center;gap:4px;min-width:0}.sb-chip.two .r1 .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-chip.two .r2{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35}.sb-chip.two .r2 .na{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-ph{font-variant-numeric:tabular-nums;font-weight:700;color:#1d4ed8;text-decoration:none;white-space:nowrap;flex:none;font-size:13px;border-radius:4px;padding:0 2px;cursor:copy}.sb-ph:hover{background:#e0ecff;text-decoration:underline}.sb-card .ph{font-size:13px;line-height:1.5;margin:1px 0}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
 .sb-chip .sb-qrb{padding:0 4px;font-size:11px;line-height:14px;margin-left:2px}
 .sb-qr{position:fixed;z-index:60;background:#fff;border:2px solid #225d9c;border-radius:10px;box-shadow:0 10px 30px rgba(20,40,70,.25);padding:10px 12px;font-size:14px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box}
 .sb-qr.center{left:50%!important;top:10vh!important;transform:translateX(-50%)}
@@ -791,7 +791,26 @@ function card(x,s){
 /* ---------- カレンダー ---------- */
 const NA_SHORT=[[/^初回架電/,'初回架電'],[/内覧結果/,'内覧結果確認'],[/ヒアリング完了/,'ヒアリング・内覧打診'],[/^反応確認/,'反応確認・内覧打診'],[/新着物件/,'新着物件案内'],[/内覧日時/,'内覧日時確定'],[/^内覧実施/,'内覧実施'],[/再架電.*(SMS|メール)/,'再架電・メール'],[/追客メール/,'メール'],[/フォロー架電/,'フォロー架電'],[/内覧.*(日程|調整)|日程.*内覧/,'内覧調整'],[/内覧/,'内覧'],[/物件(提案|資料)|資料送付/,'物件提案'],[/ローン|事前審査/,'ローン審査'],[/申込|買付/,'申込'],[/ヒアリング/,'ヒアリング'],[/SMS/,'SMS確認'],[/メール内容|メール.*確認/,'メール確認'],[/連絡先/,'連絡先確認'],[/^再架電/,'再架電']];
 function naShort(t){t=String(t||'').replace(/\s+/g,'');const hd=t.split(/[／｜]/)[0];if(hd&&hd!==t&&hd.length<=10)return hd;for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
-function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-chip',style:'--c:'+stageObj(x.stage).color,title:x.c.name+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+(x.c.nextContent||''),onclick:e=>{e.stopPropagation();openDrawer(x.c.key);}},[el('span',{className:na?'nm':'',text:label||x.c.name,style:'overflow:hidden;text-overflow:ellipsis'}),na&&x.c.nextContent?el('span',{className:'na',text:'NA：'+String(x.c.nextContent).replace(/\s+/g,' ').trim()}):null,el('span',{className:'sb-pr sb-pr-'+p,text:p}),telBtn(x.c),qrBtn(x.c,'＋')]);}
+/* カレンダーの1件：1行目＝名前・優先度・☎・＋／2行目＝電話番号・NA（電話をすぐかけられるように） */
+function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||'').replace(/\s+/g,' ').trim();
+  const base={className:'sb-chip'+(na?' two':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT,onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
+  const btns=[el('span',{className:'sb-pr sb-pr-'+p,text:p}),telBtn(c),qrBtn(c,'＋')];
+  if(!na)return el('span',base,[el('span',{text:label||c.name,style:'overflow:hidden;text-overflow:ellipsis'}),c.phone?phoneEl(c):null,...btns]);
+  return el('span',base,[el('span',{className:'r1'},[el('span',{className:'nm',text:label||c.name}),...btns]),
+    (c.phone||naT)?el('span',{className:'r2'},[c.phone?phoneEl(c):null,naT?el('span',{className:'na',text:'NA：'+naT}):null]):null]);}
+/* 電話番号：見やすく区切って表示。PCは押すとコピー、スマホは押すと発信。押しても詳細パネルは開かない */
+function fmtPhone(v){const s=String(v||'').normalize('NFKC').trim();if(!s||/[^\d+]/.test(s))return s;const d=s;
+  if(d.length===11&&/^0[5789]0/.test(d))return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
+  if(d.length===10&&/^0[36]/.test(d))return d.slice(0,2)+'-'+d.slice(2,6)+'-'+d.slice(6);
+  if(d.length===10&&/^0\d/.test(d))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);return s;}
+function copyText(s,ok,ng){const fb=()=>{try{const t=el('textarea',{value:s,style:'position:fixed;top:-99px;opacity:0'});t.value=s;document.body.append(t);t.select();const r=document.execCommand('copy');t.remove();r?ok():ng();}catch(e){ng();}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb();}catch(e){fb();}}
+function phoneEl(c){const raw=String(c.phone||'').normalize('NFKC'),t=fmtPhone(raw);
+  const first=((raw.match(/\+?\d[\d\- ()]{8,}\d/)||[raw])[0]).replace(/[^\d+]/g,''),show=fmtPhone(first)||t;
+  const a=el('a',{className:'sb-ph',href:'tel:'+first,text:t,title:c.name+'：押すと番号をコピー（スマホは押すと発信）','aria-label':c.name+'の電話番号 '+t});
+  a.addEventListener('click',e=>{e.stopPropagation();if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return;e.preventDefault();
+    copyText(show,()=>toast('📋 '+c.name+' の番号をコピーしました：'+show),()=>toast('コピーできませんでした。番号を選んでコピーしてください',true));});
+  ['mousedown','dragstart','dblclick'].forEach(ev=>a.addEventListener(ev,e=>e.stopPropagation()));return a;}
 function renderCal(){
   const allR=all(),rows=allR.filter(x=>staffOk(x)&&(!SB.q||matchQ(x.c))),td=todayDay();calHits(allR);const fsv=g('sbFStaff').value;
   if(SB.cal.anchor==null)SB.cal.anchor=td;
@@ -821,7 +840,7 @@ function renderCal(){
   requestAnimationFrame(alignNa);
 }
 /* カレンダー：日ごとに名前の幅をいちばん長い名前にそろえて、NAの開始位置を合わせる */
-function alignNa(){document.querySelectorAll('#sbCal .sb-day').forEach(d=>{const ns=[...d.querySelectorAll('.sb-chip .nm')],as=[...d.querySelectorAll('.sb-chip .na')];if(!ns.length)return;const fit=(nf,af)=>{ns.forEach(n=>{n.style.fontSize=nf+'px';n.style.width='';});as.forEach(x=>{x.style.fontSize=af+'px';});let w=0;ns.forEach(n=>{w=Math.max(w,n.getBoundingClientRect().width);});w=Math.ceil(w)+1;ns.forEach(n=>{n.style.width=w+'px';});return as.every(x=>x.scrollWidth<=x.clientWidth+1);};/* 収まらない日だけ、NA→名前の順に少しずつ文字を小さくする */for(const [nf,af] of [[15,11],[15,10],[14,10],[13,10],[13,9],[12,9],[11,8]]){if(fit(nf,af))break;}});}
+function alignNa(){document.querySelectorAll('#sbCal .sb-day').forEach(d=>{const ns=[...d.querySelectorAll('.sb-chip:not(.two) .nm')],as=[...d.querySelectorAll('.sb-chip .na')];if(!ns.length)return;const fit=(nf,af)=>{ns.forEach(n=>{n.style.fontSize=nf+'px';n.style.width='';});as.forEach(x=>{x.style.fontSize=af+'px';});let w=0;ns.forEach(n=>{w=Math.max(w,n.getBoundingClientRect().width);});w=Math.ceil(w)+1;ns.forEach(n=>{n.style.width=w+'px';});return as.every(x=>x.scrollWidth<=x.clientWidth+1);};/* 収まらない日だけ、NA→名前の順に少しずつ文字を小さくする */for(const [nf,af] of [[15,11],[15,10],[14,10],[13,10],[13,9],[12,9],[11,8]]){if(fit(nf,af))break;}});}
 window.addEventListener('resize',()=>{clearTimeout(alignNa.t);alignNa.t=setTimeout(alignNa,150);});
 function shiftCal(n){const a=new Date(SB.cal.anchor*DAY);if(SB.cal.mode==='month')SB.cal.anchor=Math.floor(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+n,1)/DAY);else SB.cal.anchor+=7*n;renderCal();}
 
