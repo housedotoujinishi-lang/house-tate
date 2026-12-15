@@ -206,6 +206,7 @@
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
+.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
 .sb-chip .sb-qrb{padding:0 4px;font-size:11px;line-height:14px;margin-left:2px}
 .sb-qr{position:fixed;z-index:60;background:#fff;border:2px solid #225d9c;border-radius:10px;box-shadow:0 10px 30px rgba(20,40,70,.25);padding:10px 12px;font-size:14px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box}
 .sb-qr.center{left:50%!important;top:10vh!important;transform:translateX(-50%)}
@@ -749,7 +750,7 @@ function renderFcNow(allRows){
     el('b',{text:x.c.name}),el('span',{className:'x',text:x.c.staff||'未割当'}),
     el('span',{className:'x'+(kind==='dn'?' ok':''),text:kind==='dn'?'✓ '+x.stage:x.stage}),
     el('span',{className:kind==='lt'?'m':'',text:mon}),
-    stopDrag(el('button',{type:'button',className:'a fe',text:(x.fa!=null?manV(x.fa):'金額未定')+' ✎',title:'押すと売上見込を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),qrBtn(x.c,'＋ログ更新')]);
+    stopDrag(el('button',{type:'button',className:'a fe',text:(x.fa!=null?manV(x.fa):'金額未定')+' ✎',title:'押すと売上見込を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),el('span',{style:'display:flex;gap:4px;justify-content:flex-end'},[telBtn(x.c),qrBtn(x.c,'＋ログ更新')])]);
   const mon=ym=>ym?(ym===cur?'今月':ym.replace('-','/'))+(ym<cur?'（過ぎた）':''):'月未定';
   const bd=el('div',{className:'bd'});
   const list=own.slice().sort((a,b)=>(b.fa||0)-(a.fa||0));
@@ -772,7 +773,7 @@ function card(x,s){
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
   const d=el('div',{className:'sb-card p-'+prio(x.total),style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
-    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋ログ更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
+    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     naSlot,
     (showMedia(c)||x.tags.length||x.fm||x.fa!=null||x.mm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
@@ -1382,10 +1383,10 @@ function actionOptions(sel){const acts=(data.actions||[]).slice();const top=['�
   const first=acts.some(v=>/^初回架電/.test(v));
   top.forEach(v=>sel.add(new Option(v+(first?'（2回目以降）':''),v)));acts.filter(v=>!top.includes(v)).forEach(v=>sel.add(new Option(v,v)));}
 function autoGrow(t){const f=()=>{t.style.height='auto';t.style.height=Math.min(240,t.scrollHeight+2)+'px';};t.addEventListener('input',f);requestAnimationFrame(f);}
-function recApply(c,r,action){
+function recApply(c,r,action,quiet){
   Object.assign(c,r.customer);(data.history[c.key]||(data.history[c.key]=[])).unshift(r.log);
   SB.serverNow=Math.min(SB.serverNow,parseMs(r.log.time)-1);
-  toast(c.name+'：ログを更新しました（'+action+'）');
+  if(!quiet)toast(c.name+'：ログを更新しました（'+action+'）');
   try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();if(typeof list==='function')list();}catch(e){console.error(e);}
 }
 const REC_CHECKS=[];
@@ -1393,15 +1394,29 @@ const REC_CHECKS=[];
 function sendRecord(c,v,ok,ng){
   const q=SB.naQueue||(SB.naQueue={});
   q[c.key]=(q[c.key]||Promise.resolve()).then(()=>new Promise(res=>{
-    const req=Object.assign({key:c.key,row:c.row,revision:c.revision,hangup:false,performed:[]},v);liveMine(c.key);
+    const req=Object.assign({key:c.key,row:c.row,revision:c.revision,hangup:false,performed:[]},v),label=req.label;delete req.label;liveMine(c.key);
     if(!req.requestId)req.requestId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
     google.script.run.withSuccessHandler(r=>{
       if(!r||!r.customer||r.customer.key!==c.key){ng('保存結果を確認できません。履歴を確認してください');return res();}
-      try{recApply(c,r,req.action);if(SB.drawerKey===c.key&&g('sbDrawerRec')&&g('sbDrawerRec').dataset.dirty!=='1')buildRecord(c);else if(SB.drawerKey===c.key)buildNaBox(c);}catch(e){console.error(e);}
+      try{recApply(c,r,label||req.action,!!label);if(SB.drawerKey===c.key&&g('sbDrawerRec')&&g('sbDrawerRec').dataset.dirty!=='1')buildRecord(c);else if(SB.drawerKey===c.key)buildNaBox(c);}catch(e){console.error(e);}
       try{ok&&ok(r);}catch(e){console.error(e);}refresh();res();
     }).withFailureHandler(e=>{ng(e.message||String(e));res();}).crmFastSave20261020(req);
   }));
 }
+/* ---------- ☎ ワンクリック架電記録（通電・不通は問わない。ステータス・NAは変えず、対応ログに「実施: 電話」だけ残す） ---------- */
+function telToday(c){const t=dayStr(todayDay());return (data.history[c.key]||[]).filter(h=>String(h.time||'').slice(0,10)===t&&/^実施: \S*電話|☎ 電話しました/.test(String(h.memo||''))).length;}
+function telBtn(c){const n=telToday(c);
+  const b=el('button',{type:'button',className:'sb-qrb sb-tel'+(n?' done':''),'data-key':c.key,text:n?'☎'+n:'☎',title:c.name+'：電話した記録をワンクリックで残す（通電・不通は問わない／ステータス・NAは変わりません）'+(n?'　今日 '+n+' 回記録済み':''),'aria-label':c.name+'に電話した記録を残す'});
+  b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();telRec(c,b);});
+  ['mousedown','dragstart','dblclick'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));return b;}
+function telRec(c,b){if(b.disabled)return;
+  const list=data.staff||[],top=(g('staff')&&g('staff').value)||'';
+  const staff=list.includes(c.staff)?c.staff:(list.includes(top)?top:'');
+  if(!staff){toast(c.name+'：担当者が未設定のため、ログ更新の画面で担当者を選んでください',true);openQuickRec(c,b);return;}
+  b.disabled=true;const old=b.textContent;b.textContent='…';
+  sendRecord(c,{action:'メモ追加',performed:['電話'],memo:'☎ 電話しました',staff,next:'',nextContent:'',label:'☎ 電話'},
+    ()=>{const n=telToday(c);toast(c.name+'：☎ 電話した記録を残しました（今日 '+n+' 回目・'+staff+'）');document.querySelectorAll('.sb-tel').forEach(x=>{if(x.dataset.key===c.key){x.textContent='☎'+n;x.classList.add('done');}});setTimeout(()=>{b.disabled=false;},1500);},
+    msg=>{b.disabled=false;b.textContent=old;toast(c.name+'：電話の記録を残せませんでした：'+msg,true);});}
 /* ---------- ボード・カレンダーからその場で対応を記録（画面移動なし） ---------- */
 function qrBtn(c,label){const b=el('button',{type:'button',className:'sb-qrb',text:label,title:c.name+'：ログ更新（対応内容をその場で入力）','aria-label':c.name+'のログ更新'});
   b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openQuickRec(c,b);});
