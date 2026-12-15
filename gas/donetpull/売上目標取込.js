@@ -7,7 +7,7 @@
  *  - 項目に「売上」を含む行だけ使う／区分は「合計」（空欄）だけ受け付ける
  *  - 担当者はフルネームの姓だけ（杤岡　歩→杤岡）。店舗合計 → 店舗全体（店舗の実績は入れない）
  *  - 目標・実績とも空欄の月は入れない。空欄の値は行を作らない
- *  - 単位：万円／千円／円。空欄は扱いが決まるまで取り込まない（エラー）
+ *  - 単位：万円／千円／円。空欄は万円として扱う（DONETの画面は万円表示。2026/12/15 芳村さん確認）
  *  - 年月が yyyy-mm でない行（2026-計・2026年合計など）は書かず、月の合計との一致確認だけに使う
  * 入れ替え：CSVに含まれる年の、区分=DONET の行だけを削除して書き直す（何回実行しても同じ結果）。
  * 区分=DONET 以外の行（売り/買いの見込み・別シート取込）には触れない。
@@ -40,16 +40,15 @@ function dpgConvert_(rows) {
   var H = {};
   rows[0].forEach(function (h, i) { H[String(h || '').replace(/^﻿/, '').trim()] = i; });
   var col = function (r, name) { return H[name] == null ? '' : String(r[H[name]] == null ? '' : r[H[name]]).trim(); };
-  var items = [], sums = {}, totals = {}, years = {}, blankUnit = 0;
+  var items = [], sums = {}, totals = {}, years = {};
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
     if (!r || !r.join('').trim()) continue;
     if (col(r, '項目').indexOf('売上') < 0) continue;
     var kubun = col(r, '区分');
     if (kubun !== '' && kubun !== '合計') throw new Error(i + 1 + '行目：区分が「' + kubun + '」です（売り/買い別の数字は未対応。読み取り方を確認してください）');
-    var unit = col(r, '単位');
+    var unit = col(r, '単位') || '万円';
     var k = { '万円': 1, '千円': 0.1, '円': 0.0001 }[unit];
-    if (unit === '') { blankUnit++; continue; }
     if (k == null) throw new Error(i + 1 + '行目：単位「' + unit + '」が分かりません（万円・千円・円）');
     var name = col(r, '担当者');
     var staff = /^(店舗合計|店舗全体|店舗)$/.test(name) ? '店舗全体' : name.split(/[ 　]+/)[0];
@@ -72,7 +71,6 @@ function dpgConvert_(rows) {
     var s = sums[staff] || (sums[staff] = { t: 0, a: 0 });
     s.t += t || 0; s.a += a || 0;
   }
-  if (blankUnit) throw new Error('単位が空欄の行が ' + blankUnit + ' 行あります。単位（万円・千円・円）の扱いが決まるまで売上目標は取り込みません');
   var mismatch = [];
   Object.keys(totals).forEach(function (st) {
     var s = sums[st] || { t: 0, a: 0 }, tt = totals[st];
