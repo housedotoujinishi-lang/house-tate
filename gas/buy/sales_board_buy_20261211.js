@@ -501,6 +501,10 @@ function salesBoardTagPlan20261210_() {
 function salesBoardInject20261210_(html) {
   try {
     var add = HtmlService.createHtmlOutputFromFile('sales_board_ui_buy_20261211').getContent();
+    try {
+      var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+      add = add.replace("'__SB_BUILD__'", JSON.stringify(SB1215_BUILD)).replace("'__SB_URL__'", JSON.stringify(url));
+    } catch (e) {}
     var i = html.lastIndexOf('</body>');
     return i < 0 ? html + add : html.slice(0, i) + add + html.slice(i);
   } catch (e) {
@@ -1147,6 +1151,8 @@ function salesBoardNaCleanup20261215(req) {
  * シートを直接編集した場合も onEdit で同じ目印を更新。シートの中身は読まない・書かない。
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
+/** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
+var SB1215_BUILD = '20261215-2';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
@@ -1168,7 +1174,7 @@ function liveCheck20261215(since) {
   try { o = JSON.parse(raw || 'null'); } catch (e) {}
   if (!o) { o = { v: Date.now(), ev: [] }; c.put(SB1215_LIVE_KEY, JSON.stringify(o), 21600); }
   var s = Number(since) || 0;
-  return { v: o.v, ev: (o.ev || []).filter(function (x) { return x.v > s; }), now: Date.now(), hook: SB1215_LIVE_HOOK };
+  return { v: o.v, ev: (o.ev || []).filter(function (x) { return x.v > s; }), now: Date.now(), hook: SB1215_LIVE_HOOK, build: SB1215_BUILD };
 }
 /* 既存の保存処理（顧客対応の記録・履歴訂正）と onEdit は中身を変えずに「保存の後に目印を残す」だけ足す */
 var SB1215_LIVE_HOOK = {};
