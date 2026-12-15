@@ -2,6 +2,9 @@
 <style>
 #sbTabs{display:flex;gap:4px;padding:8px 20px 0;background:#fff;border-bottom:1px solid #d9e1ea;position:sticky;top:0;z-index:20;overflow-x:auto}
 #sbTabs button{border:1px solid #d9e1ea;border-bottom:none;background:#f5f7fa;color:#203047;padding:8px 16px;border-radius:8px 8px 0 0;font:inherit;cursor:pointer;white-space:nowrap}
+.sb-live{margin-left:auto;align-self:center;font-size:12px;color:#15803d;white-space:nowrap;padding:0 6px 6px}.sb-live.off{color:#b45309}
+.sb-card.sb-hit{animation:sbHit 5s ease-out}@keyframes sbHit{0%,40%{box-shadow:0 0 0 3px #f59e0b;background:#fffbeb}100%{box-shadow:0 0 0 0 transparent}}
+.sb-toast.live{background:#14532d}
 #sbTabs button.on{background:#203047;color:#fff;border-color:#203047}
 .sb-view{display:none;padding:14px 20px 40px}
 .sb-view.on{display:block}
@@ -392,6 +395,90 @@ function calc(c){
 }
 function all(){return (data&&data.customers||[]).map(calc);}
 
+/* ---------- ライブ更新：ほかの人の保存・シートの直接編集を約20秒で反映（入力中の顧客は上書きしない） ---------- */
+const LIVE={v:null,t:null,busy:false,last:0,full:0,goalAt:0,pend:false,loading:false,mine:{},hit:{},held:{}};
+const LIVE_MS=20000,LIVE_FULL_MS=180000,LIVE_GOAL_MS=300000;
+function liveStart(){
+  const bar=g('sbTabs');if(bar&&!g('sbLive'))bar.append(el('span',{id:'sbLive',className:'sb-live',text:'● 自動更新',title:'ほかの人の更新を約20秒ごとに確認して、この画面に反映します（再読み込みは不要）'}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick(true);});
+  window.addEventListener('focus',()=>liveTick(true));
+  liveTick(true);liveLoop();
+}
+function liveLoop(){clearTimeout(LIVE.t);LIVE.t=setTimeout(()=>{try{liveTick(false);}catch(e){console.error(e);}liveLoop();},LIVE_MS);}
+function liveDot(cls,txt){const d=g('sbLive');if(!d)return;d.className='sb-live '+cls;d.textContent=txt;}
+function liveMine(key){if(key)LIVE.mine[key]=Date.now();}
+function liveIsMine(key){return key&&LIVE.mine[key]&&Date.now()-LIVE.mine[key]<90000;}
+function liveHit(key){const t=LIVE.hit[key];return !!t&&Date.now()-t<6000;}
+function liveBusy(){try{return (typeof busy!=='undefined'&&busy)||(typeof loading!=='undefined'&&loading)||(typeof outstanding==='function'&&outstanding());}catch(e){return false;}}
+function liveToast(msg){const t=el('div',{className:'sb-toast live',text:msg});document.body.append(t);setTimeout(()=>t.remove(),6000);}
+function liveTick(force){
+  if(document.hidden||LIVE.busy)return;
+  if(force&&Date.now()-LIVE.last<4000)return;
+  LIVE.last=Date.now();LIVE.busy=true;
+  google.script.run.withSuccessHandler(r=>{LIVE.busy=false;if(!r)return;
+    liveDot('on','● 自動更新 '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}));
+    if(LIVE.v==null){LIVE.v=r.v;LIVE.full=Date.now();return;}
+    const changed=r.v!==LIVE.v;LIVE.v=r.v;
+    if(changed||LIVE.pend||Date.now()-LIVE.full>LIVE_FULL_MS)liveReload(r.ev||[],changed);
+    else if(GO.data&&Date.now()-LIVE.goalAt>LIVE_GOAL_MS)liveGoal();
+  }).withFailureHandler(()=>{LIVE.busy=false;liveDot('off','○ 自動更新（接続待ち）');}).liveCheck20261215(LIVE.v||0);
+}
+function liveReload(ev,changed){
+  if(!hasData()||liveBusy()||LIVE.loading){LIVE.pend=true;return;}
+  LIVE.pend=false;LIVE.loading=true;LIVE.full=Date.now();
+  let n=0;const need=SB.ready?2:1,done=()=>{if(++n>=need)LIVE.loading=false;};
+  google.script.run.withSuccessHandler(d=>{try{liveMerge(d,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>{LIVE.pend=true;done();}).crmFastLoad20261020();
+  if(SB.ready)google.script.run.withSuccessHandler(r=>{try{liveBoard(r,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>done()).salesBoardLoad20261210(false);
+  if(GO.data&&(changed||ev.some(e=>e.kind==='goal')))liveGoal();
+}
+/* 顧客（01）と対応履歴：変わった顧客だけ差し替える。入力中（未保存）の顧客は差し替えず、知らせるだけ */
+function liveMerge(d,ev){
+  if(!d||!Array.isArray(d.customers)||!hasData())return;
+  const sel=typeof selected!=='undefined'?selected:null,editKey=sel&&typeof dirty!=='undefined'&&dirty?sel.key:null;
+  const cur=new Map(data.customers.map(c=>[c.key,c])),changed=[],added=[],held=[];
+  d.customers.forEach(n=>{const o=cur.get(n.key);
+    if(!o){added.push(n);return;}
+    if(o.revision===n.revision&&o.row===n.row)return;
+    if(o._naPending>0)return;
+    if(o.key===editKey){held.push(o);return;}
+    Object.keys(n).forEach(k=>{o[k]=n[k];});changed.push(o);});
+  const keep=new Set(d.customers.map(c=>c.key)),removed=data.customers.filter(c=>!keep.has(c.key)&&c!==sel);
+  if(added.length||removed.length){data.customers=data.customers.filter(c=>keep.has(c.key)||c===sel).concat(added);if(typeof sortKey==='function')data.customers.sort((a,b)=>(sortKey(b)-sortKey(a))||((b.row||0)-(a.row||0)));}
+  const oldH=data.history||{},newH=d.history||{},histK=[];
+  Object.keys(newH).forEach(k=>{const a=oldH[k]||[],b=newH[k];if(a.length!==b.length||JSON.stringify(a[0]||null)!==JSON.stringify(b[0]||null))histK.push(k);});
+  if(histK.length){histK.forEach(k=>{if(k!==editKey||!oldH[k])oldH[k]=newH[k];});data.history=oldH;}
+  const touched=new Set([...changed.map(c=>c.key),...added.map(c=>c.key),...histK.filter(k=>k!==editKey)]);
+  if(!touched.size&&!removed.length&&!held.length)return;
+  const now=Date.now();touched.forEach(k=>{LIVE.hit[k]=now;});
+  try{if(typeof list==='function')list();}catch(e){console.error(e);}
+  try{if(sel&&!(typeof dirty!=='undefined'&&dirty)&&touched.has(sel.key)&&typeof render==='function')render();}catch(e){console.error(e);}
+  try{if(SB.drawerKey&&touched.has(SB.drawerKey)){const c=data.customers.find(v=>v.key===SB.drawerKey),ae=document.activeElement;if(c&&!(ae&&ae.closest&&ae.closest('#sbDrawerNa')))buildNaBox(c);}}catch(e){console.error(e);}
+  refresh();
+  const others=[...touched].filter(k=>!liveIsMine(k)).map(k=>(cur.get(k)||added.find(c=>c.key===k)||{}).name).filter(Boolean);
+  const by=k=>{const e=[...ev].reverse().find(x=>x.key===k&&x.by);return e?e.by+'さんが':'';};
+  if(others.length===1){const k=[...touched].find(k=>!liveIsMine(k));liveToast('🔄 '+others[0]+' を'+by(k)+'更新しました（反映済み）');}
+  else if(others.length>1)liveToast('🔄 ほかの人の更新を反映しました：'+others.slice(0,3).join('、')+(others.length>3?' ほか'+(others.length-3)+'件':''));
+  if(added.length)liveToast('🆕 新しい顧客が '+added.length+'件 追加されました');
+  held.forEach(c=>{const sig=c.key+'|'+(d.customers.find(n=>n.key===c.key)||{}).revision;if(LIVE.held[sig])return;LIVE.held[sig]=1;
+    toast('⚠ '+c.name+' はほかの人が更新しました。入力中の内容はそのまま残しています（保存すると競合の確認が出ます）',true);});
+}
+/* 営業ボードの情報（ステージ・想定価格・売上見込・査定書など） */
+function liveBoard(r,ev){
+  if(!r||!r.records)return;
+  const a=JSON.stringify([SB.records,SB.docs,SB.settings,SB.hide]),b=JSON.stringify([r.records,r.docs||[],r.settings,r.hide||[]]);
+  const evChanged=JSON.stringify([SB.events,SB.dict])!==JSON.stringify([r.events,r.dict]);
+  if(a===b&&!evChanged)return;
+  const old=SB.records;
+  SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.docs=r.docs||[];SB.events=r.events;SB.dict=r.dict; /* serverNow は前のまま（その後の履歴は画面側で足す） */
+  const now=Date.now();Object.keys(r.records.byKey||{}).forEach(k=>{if(JSON.stringify((old.byKey||{})[k]||null)!==JSON.stringify(r.records.byKey[k]))LIVE.hit[k]=now;});
+  try{refreshDocs();}catch(e){}
+  refresh();
+  const names=[...new Set(ev.filter(e=>e.kind==='board'&&e.key&&!liveIsMine(e.key)).map(e=>(e.by?e.by+'さん：':'')+(e.name||'')+'（'+e.what+'）'))];
+  if(names.length)liveToast('🔄 営業ボードを更新：'+names.slice(0,3).join('、')+(names.length>3?' ほか':''));
+}
+function liveGoal(){LIVE.goalAt=Date.now();
+  google.script.run.withSuccessHandler(r=>{if(!r)return;GO.data=r;try{if(SB.tab==='goal'&&!GO.editing)renderGoal();else if(SB.tab==='board')renderFcNow(all());}catch(e){console.error(e);}}).withFailureHandler(()=>{}).salesGoalLoad20261214();}
+
 /* ---------- 読み込み ---------- */
 function loadBoard(force){
   if(SB.loading)return;SB.loading=true;const t0=performance.now();
@@ -429,6 +516,7 @@ function openCustomer(key){setTab('crm');try{choose(key);}catch(e){console.error
 
 /* ---------- 保存 ---------- */
 function saveSb(c,changes,done,quiet){
+  liveMine(c.key);
   const by=(g('staff')&&g('staff').value)||'';
   const req=Object.assign({id:cid(c),key:c.key,name:c.name,by},changes);
   google.script.run.withSuccessHandler(r=>{
@@ -661,6 +749,7 @@ function card(x,s){
     (showMedia(c)||x.tags.length||x.fm||x.fa!=null||x.mm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
     sel]);
   naSlot.replaceWith(naLine(c,d,next,'sb-na1'));
+  if(liveHit(c.key))d.classList.add('sb-hit');
   d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';});
   return d;
 }
@@ -1002,6 +1091,7 @@ function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[
 /* ---------- NA（次回対応日・次回対応内容）だけをボード上で変更（対応ログには書かない・営業ボード_ログに変更前後を残す） ---------- */
 function naIso(v){const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
 function saveNa(c,next,content,done){
+  liveMine(c.key);
   const before={next:c.next,nextContent:c.nextContent};
   const after={next:next?next.replace(/-/g,'/'):'',nextContent:String(content||'').replace(/\s+/g,' ').trim()};
   if(after.next===String(before.next||'')&&after.nextContent===String(before.nextContent||'').replace(/\s+/g,' ').trim()){done(null);toast(c.name+'：NAに変更はありません');return;}
@@ -1136,7 +1226,7 @@ const REC_CHECKS=[];
 function sendRecord(c,v,ok,ng){
   const q=SB.naQueue||(SB.naQueue={});
   q[c.key]=(q[c.key]||Promise.resolve()).then(()=>new Promise(res=>{
-    const req=Object.assign({key:c.key,row:c.row,revision:c.revision,hangup:false,performed:[]},v);
+    const req=Object.assign({key:c.key,row:c.row,revision:c.revision,hangup:false,performed:[]},v);liveMine(c.key);
     if(!req.requestId)req.requestId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
     google.script.run.withSuccessHandler(r=>{
       if(!r||!r.customer||r.customer.key!==c.key){ng('保存結果を確認できません。履歴を確認してください');return res();}
@@ -1246,6 +1336,7 @@ function init(){
   if(typeof render==='function'){const orig=render;window.render=function(){const r=orig.apply(this,arguments);try{const b=g('sbPanelBody');if(b&&selected&&b.dataset.key!==selected.key)b.dataset.dirty='';renderPanel();decorateHeader();}catch(e){console.error(e);}return r;};}
   if(typeof list==='function'){const origList=list;window.list=function(){const r=origList.apply(this,arguments);try{decorateList();}catch(e){console.error(e);}return r;};}
   loadBoard();
+  try{liveStart();}catch(e){console.error('live',e);}
   if(typeof choose==='function'){const oc=choose;window.choose=function(){const r=oc.apply(this,arguments);try{syncUrl();}catch(e){}return r;};}
   const last=()=>{let t='crm';try{t=localStorage.getItem('sbTab')||'crm';}catch(e){}if(t!=='crm')setTab(t);};
   const fromUrl=loc=>{const p=loc&&loc.parameter||{};const tabs=[...document.querySelectorAll('#sbTabs button')].map(b=>b.dataset.tab);

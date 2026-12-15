@@ -253,6 +253,11 @@ function salesBoardCacheGet20261210_() {
 
 /** 詳細画面・ボードからの保存（営業ボード_データ と 営業ボード_ログ にだけ書く） */
 function salesBoardSave20261210(req) {
+  var r = salesBoardSave20261210__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: '営業情報' });
+  return r;
+}
+function salesBoardSave20261210__impl_(req) {
   if (!req || (!req.id && !req.key)) throw new Error('顧客が特定できません');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw new Error('他の保存が混み合っています。少し待ってから再度保存してください');
@@ -665,6 +670,11 @@ function salesBoardMonthly20261210() {
  * 他で更新されていたら（revision 不一致）保存しない。
  */
 function salesBoardNaSave20261214(req) {
+  var r = salesBoardNaSave20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: 'NA' });
+  return r;
+}
+function salesBoardNaSave20261214__impl_(req) {
   if (!req || !req.key) throw new Error('顧客が特定できません');
   var next = String(req.next || '').trim();
   if (next && !/^\d{4}-\d{2}-\d{2}$/.test(next)) throw new Error('次回対応日が不正です');
@@ -905,6 +915,11 @@ function salesGoalFcSync20261214(req) {
 }
 /** 目標（共通）・実績（売り/買い）・メモを1か所だけ保存。変更前後は この側の 営業ボード_ログ へ */
 function salesGoalSave20261214(req) {
+  var r = salesGoalSave20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'goal', key: req && req.key, name: req && req.name, by: req && req.by, what: '売上目標' });
+  return r;
+}
+function salesGoalSave20261214__impl_(req) {
   var ym = salesBoardYm20261214_(req && req.ym), staff = String(req && req.staff || '').trim(), field = String(req && req.field || '');
   if (!ym || !staff) throw new Error('年月と担当者が必要です');
   var col = { target: 3, actSell: 4, actBuy: 5, memo: 6 }[field];
@@ -937,6 +952,11 @@ function salesGoalSave20261214(req) {
 }
 /** 表示しない担当者（退職者など）を保存（売り・買い共通） */
 function salesGoalHideSave20261214(req) {
+  var r = salesGoalHideSave20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'goal', key: req && req.key, name: req && req.name, by: req && req.by, what: '売上目標' });
+  return r;
+}
+function salesGoalHideSave20261214__impl_(req) {
   var names = salesGoalSplit20261214_(req && req.hide).slice(0, 30), text = names.join('、');
   var gb = salesGoalBook20261214_(), sh = salesBoardEnsureSheet20261210_(gb, SB1214_GSET_SHEET, SB1214_GSET_HEADERS);
   var last = sh.getLastRow(), labels = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
@@ -952,6 +972,11 @@ function salesGoalHideSave20261214(req) {
 }
 /** 取込設定（この側の実績を取り込む元）を保存して、すぐ読み直す（取込元へは読むだけ） */
 function salesGoalCfgSave20261214(req) {
+  var r = salesGoalCfgSave20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'goal', key: req && req.key, name: req && req.name, by: req && req.by, what: '売上目標' });
+  return r;
+}
+function salesGoalCfgSave20261214__impl_(req) {
   var ss = salesBoardBook20261210_();
   var sh = ss.getSheetByName(SB1214_IMP_SHEET);
   if (!sh) {
@@ -1007,6 +1032,11 @@ function salesBoardDocsRead20261214_(ss) {
 function salesBoardDocList20261214() { return salesBoardDocsRead20261214_(salesBoardBook20261210_()); }
 /** ドロップされたファイルを Drive の「営業ボード_査定書（自動保存）／顧客」フォルダへ保存し、一覧シートに1行追加 */
 function salesBoardDocUpload20261214(req) {
+  var r = salesBoardDocUpload20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: '査定書' });
+  return r;
+}
+function salesBoardDocUpload20261214__impl_(req) {
   if (!req || (!req.id && !req.key)) throw new Error('顧客が特定できません');
   var name = String(req.file || '').replace(/[\\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 120) || '査定書';
   var mime = String(req.mime || 'application/octet-stream');
@@ -1031,6 +1061,11 @@ function salesBoardDocUpload20261214(req) {
 }
 /** 一覧から外す（Drive のファイルは消さない。状態に「非表示」と入れるだけ） */
 function salesBoardDocHide20261214(req) {
+  var r = salesBoardDocHide20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: '査定書' });
+  return r;
+}
+function salesBoardDocHide20261214__impl_(req) {
   var ss = salesBoardBook20261210_(), sh = ss.getSheetByName(SB1214_DOC_SHEET), row = Number(req && req.row) || 0;
   if (!sh || row < 2 || row > sh.getLastRow()) throw new Error('対象が見つかりません。再読込してください');
   var r = sh.getRange(row, 1, 1, SB1214_DOC_HEADERS.length).getValues()[0];
@@ -1040,3 +1075,58 @@ function salesBoardDocHide20261214(req) {
   logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[new Date(), salesBoardWho20261210_(req.by), r[1], r[2], r[3], '査定書（一覧から外す）', r[4], '非表示（Driveのファイルは残す）', '営業ボード']]);
   return { row: row, hidden: 1 };
 }
+
+/* =====================================================================
+ * 【2026-12-15】複数人の更新をすぐ知らせる（ライブ更新）
+ * 保存のたびに「最終更新の目印」をスクリプトのキャッシュに残し、開いている画面が約20秒ごとに確認する。
+ * シートを直接編集した場合も onEdit で同じ目印を更新。シートの中身は読まない・書かない。
+ * ===================================================================== */
+var SB1215_LIVE_KEY = 'sb1215_live_v1';
+function liveTouch20261215_(ev) {
+  try {
+    var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
+    try { got = lock.tryLock(1500); } catch (e) {}
+    try {
+      var cur = null; try { cur = JSON.parse(c.get(SB1215_LIVE_KEY) || 'null'); } catch (e) {}
+      cur = cur || { v: 0, ev: [] };
+      var now = Date.now(), v = Math.max(now, (Number(cur.v) || 0) + 1);
+      var e2 = { v: v, at: now, kind: String(ev && ev.kind || 'cust'), key: String(ev && ev.key || '').slice(0, 200), name: String(ev && ev.name || '').slice(0, 60), by: String(ev && ev.by || '').slice(0, 60), what: String(ev && ev.what || '').slice(0, 40) };
+      var list = (cur.ev || []).filter(function (x) { return now - (x.at || 0) < 15 * 60 * 1000; });
+      list.push(e2); if (list.length > 40) list = list.slice(-40);
+      c.put(SB1215_LIVE_KEY, JSON.stringify({ v: v, ev: list }), 21600);
+    } finally { if (got) lock.releaseLock(); }
+  } catch (e) { try { Logger.log('liveTouch ' + e); } catch (x) {} }
+}
+/** 画面から約20秒ごとに呼ぶ（キャッシュを1つ読むだけ） */
+function liveCheck20261215(since) {
+  var c = CacheService.getScriptCache(), raw = c.get(SB1215_LIVE_KEY), o = null;
+  try { o = JSON.parse(raw || 'null'); } catch (e) {}
+  if (!o) { o = { v: Date.now(), ev: [] }; c.put(SB1215_LIVE_KEY, JSON.stringify(o), 21600); }
+  var s = Number(since) || 0;
+  return { v: o.v, ev: (o.ev || []).filter(function (x) { return x.v > s; }), now: Date.now(), hook: SB1215_LIVE_HOOK };
+}
+/* 既存の保存処理（顧客対応の記録・履歴訂正）と onEdit は中身を変えずに「保存の後に目印を残す」だけ足す */
+var SB1215_LIVE_HOOK = {};
+(function () {
+  var G = (typeof globalThis !== 'undefined') ? globalThis : this;
+  function wrap(name, mk) {
+    try {
+      var o = G[name];
+      if (typeof o !== 'function' || o.__live1215) return;
+      var w = function () {
+        var r = o.apply(this, arguments);
+        try { var ev = mk(arguments[0] || {}, r); if (ev) liveTouch20261215_(ev); } catch (e) {}
+        return r;
+      };
+      w.__live1215 = 1;
+      G[name] = w;
+      SB1215_LIVE_HOOK[name] = 1;
+    } catch (e) {}
+  }
+  wrap('crmFastSave20261020', function (q, r) { var c = r && r.customer || {}; return { kind: 'cust', key: q.key, name: c.name || '', by: q.staff || '', what: q.action || '対応' }; });
+  wrap('crmFastLogCorrect20261021', function (q) { return { kind: 'cust', key: q.key, by: q.corrector || '', what: '履歴の訂正' }; });
+  wrap('onEdit', function (e) {
+    var sh = ''; try { sh = e && e.range ? e.range.getSheet().getName() : ''; } catch (x) {}
+    return { kind: /売上目標/.test(sh) ? 'goal' : 'sheet', what: 'シート直接編集' + (sh ? '（' + sh + '）' : '') };
+  });
+})();
