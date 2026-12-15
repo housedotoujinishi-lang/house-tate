@@ -441,7 +441,9 @@ function liveBuild(b){if(!b||/^__/.test(SB_BUILD)||b===SB_BUILD||g('sbNewVer'))r
 function liveLoop(){clearTimeout(LIVE.t);LIVE.t=setTimeout(()=>{try{liveTick(false);}catch(e){console.error(e);}liveLoop();},LIVE_MS);}
 function liveDot(cls,txt){const d=g('sbLive');if(!d)return;d.className='sb-live '+cls;d.textContent=txt;}
 function liveMine(key){if(key)LIVE.mine[key]=Date.now();}
-function liveIsMine(key){return key&&LIVE.mine[key]&&Date.now()-LIVE.mine[key]<90000;}
+function liveIsMine(key){if(!key)return false;if(LIVE.mine[key]&&Date.now()-LIVE.mine[key]<90000)return true;
+  /* 「顧客対応」タブ（左の一覧）から自分で保存した顧客も自分の更新として扱う */
+  try{return typeof jobs!=='undefined'&&Array.isArray(jobs)&&jobs.some(j=>j&&j.req&&j.req.key===key&&(!j.started||performance.now()-j.started<180000));}catch(e){return false;}}
 function liveHit(key){const t=LIVE.hit[key];return !!t&&Date.now()-t<6000;}
 function liveBusy(){try{return (typeof busy!=='undefined'&&busy)||(typeof loading!=='undefined'&&loading)||(typeof outstanding==='function'&&outstanding());}catch(e){return false;}}
 function liveToast(msg){const t=el('div',{className:'sb-toast live',text:msg});document.body.append(t);setTimeout(()=>t.remove(),6000);}
@@ -458,10 +460,11 @@ function liveTick(force){
   }).withFailureHandler(()=>{LIVE.busy=false;liveDot('off','○ 自動更新（接続待ち）');}).liveCheck20261215(LIVE.v||0);
 }
 function liveReload(ev,changed){
-  if(!hasData()||liveBusy()||LIVE.loading){LIVE.pend=true;return;}
-  LIVE.pend=false;LIVE.loading=true;LIVE.full=Date.now();
+  ev=(LIVE.pev||[]).concat(ev||[]);
+  if(!hasData()||liveBusy()||LIVE.loading){LIVE.pend=true;LIVE.pev=ev.slice(-60);return;}
+  LIVE.pend=false;LIVE.pev=[];LIVE.loading=true;LIVE.full=Date.now();
   let n=0;const need=SB.ready?2:1,done=()=>{if(++n>=need)LIVE.loading=false;};
-  google.script.run.withSuccessHandler(d=>{try{liveMerge(d,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>{LIVE.pend=true;done();}).crmFastLoad20261020();
+  google.script.run.withSuccessHandler(d=>{try{liveMerge(d,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>{LIVE.pend=true;LIVE.pev=ev.slice(-60);done();}).crmFastLoad20261020();
   if(SB.ready)google.script.run.withSuccessHandler(r=>{try{liveBoard(r,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>done()).salesBoardLoad20261210(false);
   if(GO.data&&(changed||ev.some(e=>e.kind==='goal')))liveGoal();
 }
@@ -488,10 +491,14 @@ function liveMerge(d,ev){
   try{if(sel&&!(typeof dirty!=='undefined'&&dirty)&&touched.has(sel.key)&&typeof render==='function')render();}catch(e){console.error(e);}
   try{if(SB.drawerKey&&touched.has(SB.drawerKey)){const c=data.customers.find(v=>v.key===SB.drawerKey),ae=document.activeElement;if(c&&!(ae&&ae.closest&&ae.closest('#sbDrawerNa')))buildNaBox(c);}}catch(e){console.error(e);}
   refresh();
-  const others=[...touched].filter(k=>!liveIsMine(k)).map(k=>(cur.get(k)||added.find(c=>c.key===k)||{}).name).filter(Boolean);
+  /* 名前を出すのは「人の操作の目印（ev）」がある顧客だけ。自動処理・一括整理・しばらく閉じていた間の変化は黙って最新化する */
+  const evKeys=new Set(ev.filter(e=>e.key&&(e.kind==='cust'||e.kind==='board')&&!/一括/.test(e.what||'')).map(e=>e.key)),sheetEdit=ev.some(e=>e.kind==='sheet');
+  const nm=k=>(cur.get(k)||added.find(c=>c.key===k)||{}).name;
+  const ppl=[...touched].filter(k=>evKeys.has(k)&&!liveIsMine(k)&&nm(k));
   const by=k=>{const e=[...ev].reverse().find(x=>x.key===k&&x.by);return e?e.by+'さんが':'';};
-  if(others.length===1){const k=[...touched].find(k=>!liveIsMine(k));liveToast('🔄 '+others[0]+' を'+by(k)+'更新しました（反映済み）');}
-  else if(others.length>1)liveToast('🔄 ほかの人の更新を反映しました：'+others.slice(0,3).join('、')+(others.length>3?' ほか'+(others.length-3)+'件':''));
+  if(ppl.length===1)liveToast('🔄 '+nm(ppl[0])+' を'+by(ppl[0])+'更新しました（反映済み）');
+  else if(ppl.length>1)liveToast('🔄 ほかの人の更新を反映しました：'+ppl.slice(0,3).map(nm).join('、')+(ppl.length>3?' ほか'+(ppl.length-3)+'件':''));
+  else if(sheetEdit){const sh=[...touched].filter(k=>!added.some(c=>c.key===k)&&!liveIsMine(k)&&nm(k));if(sh.length&&sh.length<=10)liveToast('🔄 シートの直接編集を反映しました：'+sh.slice(0,3).map(nm).join('、')+(sh.length>3?' ほか'+(sh.length-3)+'件':''));}
   if(added.length)liveToast('🆕 新しい顧客が '+added.length+'件 追加されました');
   held.forEach(c=>{const sig=c.key+'|'+(d.customers.find(n=>n.key===c.key)||{}).revision;if(LIVE.held[sig])return;LIVE.held[sig]=1;
     toast('⚠ '+c.name+' はほかの人が更新しました。入力中の内容はそのまま残しています（保存すると競合の確認が出ます）',true);});
