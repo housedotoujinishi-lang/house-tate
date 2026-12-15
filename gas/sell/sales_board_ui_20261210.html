@@ -277,7 +277,7 @@
 .sb-fcnow .hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%;background:none;border:none;font:inherit;text-align:left;padding:8px 12px;cursor:pointer;color:#14532d}
 .sb-fcnow .hd:hover{background:#dcfce7}.sb-fcnow .hd b{font-size:15px}.sb-fcnow .hd .n{font-size:15px;font-weight:bold;color:#15803d}
 .sb-fcnow .hd .dn{font-size:13px;color:#166534}.sb-fcnow .hd .lt{font-size:13px;color:#b91c1c;font-weight:bold}.sb-fcnow .hd .nx,.sb-fcnow .hd .sf{font-size:13px;color:#4b5b70}
-.sb-card .sb-na1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-all;text-overflow:clip}.sb-card .sb-na1 .nt{color:#334155}
+/* NA：1行目＝日付・経過日数／2行目＝内容（長いときは…で省略、全文はマウスを乗せると表示） */.sb-card .sb-na1{display:block;overflow:hidden;white-space:nowrap}.sb-card .sb-na1 .nt{display:block;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-na-edit .hint{font-size:11.5px;color:#61728a}
 .sb-kpi.fc b{color:#15803d}
 .sb-fc.mm{border-color:#7c3aed;color:#6d28d9;background:#f5f3ff}.sb-fc.mm.late{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
@@ -764,7 +764,7 @@ function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
   saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
 function card(x,s){
   const c=x.c;const naTxt=String(c.nextContent||'').replace(/\s+/g,' ').trim();
-  const next=el('span',{title:naTxt?'NA：'+(c.next||'日付なし')+'　'+naTxt+'（押すと変更）':'押すとNAを入力'},[x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(x.diff<0?' '+(-x.diff)+'日経過':'')}),naTxt?el('span',{className:'nt',text:'・'+naTxt}):null]);
+  const next=el('span',{title:naTxt?'NA：'+(c.next||'日付なし')+'　'+naTxt+'（押すと変更）':'押すとNAを入力'},[x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(x.diff<0?' '+(-x.diff)+'日経過':'')}),naTxt?el('span',{className:'nt',text:naTxt}):null]);
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
