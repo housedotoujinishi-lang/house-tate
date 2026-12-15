@@ -65,6 +65,14 @@ function importDonetCsv(req) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    /* 売上目標CSV（DONET目標状況管理）は別処理。顧客CSVの取込とは独立（売上目標取込.js） */
+    var goalRes = null, goalErr = '';
+    if (req.goal) { try { goalRes = dpgImportGoal_(SpreadsheetApp.openById(DP_BOOK_ID_), req.goal); } catch (ge) { goalErr = String(ge && ge.message || ge); } }
+    if (!req.kokyaku && !req.rireki && !req.bukken) {
+      if (!req.goal) throw new Error('CSVが選ばれていません');
+      if (goalErr) throw new Error('売上目標：' + goalErr);
+      return dpgResult_({ ok: true }, goalRes, goalErr);
+    }
     var kok = dpParseCsv_(req.kokyaku || '');
     if (kok.length < 2) throw new Error('顧客一覧CSVが空、または解析できません');
     var rir = dpParseCsv_(req.rireki || '');
@@ -309,6 +317,7 @@ function importDonetCsv(req) {
 
     /* --- ログ --- */
     var res = { ok: true, 新規顧客: added, 既存補完: matched, 既取込スキップ: skipped, 顧客メモ更新: memoGuard ? '保留（安全装置）' : memoUpdates.length, 履歴追加: logRows.length, 履歴メモ更新: memoFix };
+    if (req.goal) dpgResult_(res, goalRes, goalErr);
     var ls = ss.getSheetByName('99_買い取込実行ログ');
     if (ls) {
       ls.insertRowAfter(1);
@@ -412,14 +421,15 @@ function dpUploadPage_() {
     '#det{margin-top:10px;font-size:13px;line-height:1.9}.ok{color:#188038}.ng{color:#c5221f}.mu{color:#777}' +
     '</style></head><body>' +
     '<h2>DONET買い顧客 取込</h2>' +
-    '<p>DONETからダウンロードしたCSVを<b>3つまとめて選択</b>してください（顧客一覧・追客履歴・反響物件）。中身を見て自動で振り分けます。</p>' +
+    '<p>DONETからダウンロードしたCSVを<b>3つまとめて選択</b>してください（顧客一覧・追客履歴・反響物件）。中身を見て自動で振り分けます。<br>目標状況管理の<b>売上目標CSV</b>も一緒に選べます（売上目標だけでも可）。</p>' +
     '<label>CSVファイル（複数選択OK）</label><input type="file" id="fs" accept=".csv" multiple>' +
     '<div id="det"></div>' +
     '<label>合言葉（初回のみ入力・次回から自動）</label><input type="password" id="tk" style="width:100%;padding:6px">' +
     '<button id="go">取込実行</button><div id="out"></div>' +
     '<scr' + 'ipt>' +
-    'var D={kokyaku:"",rireki:"",bukken:""},N={kokyaku:"顧客一覧",rireki:"追客履歴",bukken:"反響物件"};' +
-    'function cls(t){var h=(t||"").split(/\\r?\\n/)[0];' +
+    'var D={kokyaku:"",rireki:"",bukken:"",goal:""},N={kokyaku:"顧客一覧",rireki:"追客履歴",bukken:"反響物件",goal:"売上目標"};' +
+    'function cls(t){var h=(t||"").replace(/^\\uFEFF/,"").split(/\\r?\\n/)[0];' +
+    'if(/^"?年月"?,"?担当者"?,"?項目"?,"?区分"?,"?目標"?,"?実績"?/.test(h))return "goal";' +
     'if(/追客状況種別/.test(h))return "rireki";' +
     'if(/反響媒体/.test(h))return "bukken";' +
     'if(/顧客/.test(h)&&(/連絡先/.test(h)||/営業担当者/.test(h)||/ステータス/.test(h)))return "kokyaku";' +
@@ -427,20 +437,21 @@ function dpUploadPage_() {
     'function rd(f){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok(r.result)};r.readAsText(f,"utf-8");});}' +
     'function esc(s){return s.replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];});}' +
     'try{tk.value=localStorage.getItem("donet_tk")||""}catch(_){}' +
-    'fs.onchange=function(){D={kokyaku:"",rireki:"",bukken:""};var fl=[].slice.call(fs.files);' +
+    'fs.onchange=function(){D={kokyaku:"",rireki:"",bukken:"",goal:""};var fl=[].slice.call(fs.files);' +
     'Promise.all(fl.map(rd)).then(function(ts){var L=[];' +
     'ts.forEach(function(t,i){var k=cls(t),nm=esc(fl[i].name);' +
     'if(!k){L.push("<span class=ng>✕ "+nm+"：種類を判別できず（無視します）</span>");return;}' +
     'if(D[k]){L.push("<span class=ng>✕ "+nm+"："+N[k]+"が重複（無視します）</span>");return;}' +
     'D[k]=t;L.push("<span class=ok>✓ "+nm+" → "+N[k]+"</span>");});' +
-    '["kokyaku","rireki","bukken"].forEach(function(k){if(!D[k])L.push(k=="kokyaku"?"<span class=ng>！ "+N[k]+"：未選択（必須です）</span>":"<span class=mu>− "+N[k]+"：未選択（任意）</span>");});' +
+    '["kokyaku","rireki","bukken","goal"].forEach(function(k){if(!D[k])L.push(k=="kokyaku"&&(!D.goal||D.rireki||D.bukken)?"<span class=ng>！ "+N[k]+"：未選択（必須です）</span>":k=="kokyaku"?"<span class=mu>− "+N[k]+"：未選択（売上目標だけ取り込みます）</span>":"<span class=mu>− "+N[k]+"：未選択（任意）</span>");});' +
     'det.innerHTML=L.join("<br>");});};' +
     'document.getElementById("go").onclick=function(){var btn=this;' +
-    'if(!D.kokyaku){out.textContent="顧客一覧CSVが見つかりません。ファイルを選択してください";return;}' +
+    'if(!D.kokyaku&&!D.goal){out.textContent="顧客一覧CSVが見つかりません。ファイルを選択してください";return;}' +
+    'if(!D.kokyaku&&(D.rireki||D.bukken)){out.textContent="追客履歴・反響物件を取り込むときは顧客一覧CSVも選んでください";return;}' +
     'btn.disabled=true;out.textContent="取込中…（1分ほどかかることがあります）";' +
     'google.script.run.withSuccessHandler(function(res){out.textContent="完了: "+JSON.stringify(res,null,1);btn.disabled=false;})' +
     '.withFailureHandler(function(e){out.textContent="エラー: "+e.message;btn.disabled=false;})' +
-    '.importDonetCsv({token:tk.value,kokyaku:D.kokyaku,rireki:D.rireki,bukken:D.bukken});' +
+    '.importDonetCsv({token:tk.value,kokyaku:D.kokyaku,rireki:D.rireki,bukken:D.bukken,goal:D.goal});' +
     'try{localStorage.setItem("donet_tk",tk.value)}catch(_){}};' +
     '</scr' + 'ipt></body></html>';
 }
