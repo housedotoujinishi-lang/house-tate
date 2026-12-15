@@ -108,6 +108,35 @@
 #sbDrawer .dw-b{overflow:auto;padding:12px 16px 30px;flex:1}
 #sbDrawer .dw-f{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:16px;margin-bottom:12px}
 #sbDrawer .dw-f dt{color:#61728a}#sbDrawer .dw-f dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+/* 詳細パネルのその場編集・古いNAの整理（2026-12-15） */
+#sbDrawer .dw-f dd.ce-on{position:relative;padding-right:34px;min-height:22px}
+#sbDrawer .ce-b{position:absolute;right:0;top:-2px;border:1px solid #c9d6e6;background:#fff;border-radius:6px;color:#225d9c;font-size:13px;padding:1px 7px;cursor:pointer;line-height:1.5}
+#sbDrawer .ce-b:hover,#sbDrawer .ce-b:focus-visible{background:#eaf2fb;outline:2px solid #225d9c}
+#sbDrawer .ce-on:has(.ce-ed){padding-right:0}#sbDrawer .ce-on:has(.ce-ed) .ce-b{display:none}
+.ce-ed{display:flex;flex-direction:column;gap:6px;white-space:normal}
+.ce-ed input,.ce-ed select,.ce-ed textarea{font-size:16px;padding:6px 8px;border:2px solid #225d9c;border-radius:6px;width:100%;box-sizing:border-box;font-family:inherit;background:#fff}
+.ce-ed .ce-l{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:6px;font-size:13px;color:#61728a}
+.ce-bt{display:flex;gap:6px}.ce-bt button{padding:5px 14px;border-radius:6px;border:1px solid #b7c4d4;background:#fff;cursor:pointer;font-size:14px}.ce-bt .go{background:#225d9c;color:#fff;border-color:#225d9c}.ce-bt button:disabled{opacity:.5}
+.ce-h{font-size:12px;color:#61728a}.ce-msg{font-size:13px;color:#225d9c}.ce-msg:empty{display:none}.ce-msg.err{color:#b42318}
+#sbNaClean{border-color:#d97706;color:#92400e}
+.sb-nac-bg{position:fixed;inset:0;background:rgba(15,30,50,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.sb-nac{background:#fff;border-radius:12px;width:min(1040px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(15,30,50,.3)}
+.sb-nac .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e3e9f1;font-size:18px}
+.sb-nac .hd .x{border:0;background:none;font-size:24px;cursor:pointer;line-height:1;padding:0 4px}
+.sb-nac .bd{padding:12px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.sb-nac .nt{font-size:14px;line-height:1.7;background:#f5f8fc;border-radius:8px;padding:8px 12px}.sb-nac .nt div:first-child{font-weight:bold;font-size:15px}
+.sb-nac .tl{display:flex;flex-wrap:wrap;gap:6px}
+.sb-nac .tl select,.sb-nac .tl button,.sb-nac .ft button{font-size:14px;padding:6px 10px;border:1px solid #b7c4d4;border-radius:6px;background:#fff;cursor:pointer}
+.sb-nac .tw{overflow:auto;border:1px solid #e3e9f1;border-radius:8px;min-height:120px;max-height:52vh}
+.sb-nac table{border-collapse:collapse;width:100%;font-size:14px}
+.sb-nac th{position:sticky;top:0;background:#eef3f9;text-align:left;padding:6px 8px;white-space:nowrap;z-index:1}
+.sb-nac td{padding:5px 8px;border-top:1px solid #eef1f5;vertical-align:top}.sb-nac td input{width:18px;height:18px}
+.sb-nac td.d{white-space:nowrap}.sb-nac td.s{color:#61728a;font-size:12px}
+.sb-nac tr.keep td{background:#fffbea}
+.sb-nac .k{font-size:11px;padding:1px 6px;border-radius:9px;color:#fff;white-space:nowrap}.sb-nac .k.a{background:#8a99ad}.sb-nac .k.m{background:#d97706}
+.sb-nac .ft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sb-nac .ft .go{background:#b42318;color:#fff;border-color:#b42318;font-weight:bold}.sb-nac .ft .go:disabled{opacity:.5;cursor:default}
+@media(max-width:700px){.sb-nac td.s,.sb-nac th:last-child{display:none}.sb-nac-bg{padding:6px}}
 #sbDrawer .dw-hist{font-size:15px;color:#475569;border-top:1px solid #e2e8f0;margin-top:12px;padding-top:8px}
 #sbDrawer .dw-hist div{padding:3px 0;border-bottom:1px dashed #e2e8f0}
 #sbDrawer .dw-open{margin-top:12px;font:inherit;padding:7px 12px;border:1px solid #c5d0dc;border-radius:6px;background:#f5f7fa;cursor:pointer}
@@ -166,7 +195,7 @@
 #sbDrawer .hx-ed .aud{font-size:12px;color:#64748b;white-space:pre-wrap}
 #sbDrawer .dw-rec textarea#sbRecMemo{height:auto;min-height:38px;max-height:240px;resize:vertical;overflow:auto}
 .sb-na-click{cursor:text;border-radius:4px}.sb-na-click:hover{background:#fef3c7;outline:1px dashed #d97706}
-/* 対応をその場で記録（カードの＋対応内容更新・カレンダーの＋） */
+/* 対応をその場で記録（カードの＋ログ更新・カレンダーの＋） */
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
@@ -312,7 +341,7 @@
 </style>
 <div id="sbRoot" hidden>
 <nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="yoshimura">芳村対応顧客</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button><button type="button" data-tab="goal">売上目標</button></nav>
-<section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbFcNow" class="sb-fcnow" hidden></div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><input type="search" id="sbQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="顧客検索" autocomplete="off"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
+<section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbFcNow" class="sb-fcnow" hidden></div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><input type="search" id="sbQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="顧客検索" autocomplete="off"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><button type="button" id="sbNaClean" title="NAの日付が60日以上前の顧客を一覧にして、まとめてNA未記載にできます">🧹 古いNAを整理</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
 <section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><select id="sbCalStaff" aria-label="カレンダーを担当者で絞り込み"></select><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
 <section id="sbMoView" class="sb-view" aria-label="月別進捗"><div id="sbMoMsg" class="sb-sub">月別進捗を読み込み中…</div><div class="sb-filters"><select id="sbMoStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbMoReload">再読込</button><span class="sb-sub" style="margin:0">担当者を選ぶと「全体のうち何件か」が出ます</span></div><nav id="sbMoTabs" class="sb-mo-tabs" aria-label="月の切り替え"></nav><div id="sbMoBody"></div></section>
 <section id="sbGoalView" class="sb-view sb-goal" aria-label="売上目標"><div class="sb-filters"><button type="button" id="sbGoalPrev" aria-label="前の年">‹</button><b id="sbGoalYear"></b><button type="button" id="sbGoalNext" aria-label="次の年">›</button><select id="sbGoalStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbGoalReload">再読込</button></div><div id="sbGoalMsg" class="sb-sub">売上目標を読み込み中…</div><div id="sbGoalBody"></div></section>
@@ -712,7 +741,7 @@ function renderFcNow(allRows){
     el('b',{text:x.c.name}),el('span',{className:'x',text:x.c.staff||'未割当'}),
     el('span',{className:'x'+(kind==='dn'?' ok':''),text:kind==='dn'?'✓ '+x.stage:x.stage}),
     el('span',{className:kind==='lt'?'m':'',text:mon}),
-    stopDrag(el('button',{type:'button',className:'a fe',text:(x.fa!=null?manV(x.fa):'金額未定')+' ✎',title:'押すと売上見込を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),qrBtn(x.c,'＋対応内容更新')]);
+    stopDrag(el('button',{type:'button',className:'a fe',text:(x.fa!=null?manV(x.fa):'金額未定')+' ✎',title:'押すと売上見込を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),qrBtn(x.c,'＋ログ更新')]);
   const mon=ym=>ym?(ym===cur?'今月':ym.replace('-','/'))+(ym<cur?'（過ぎた）':''):'月未定';
   const bd=el('div',{className:'bd'});
   const list=own.slice().sort((a,b)=>(b.fa||0)-(a.fa||0));
@@ -735,7 +764,7 @@ function card(x,s){
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
   const d=el('div',{className:'sb-card',style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
-    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋対応内容更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
+    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋ログ更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     naSlot,
     (showMedia(c)||x.tags.length||x.fm||x.fa!=null||x.mm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
@@ -1110,16 +1139,154 @@ function buildDocs(box,c){
 /* ドロップ欄の外に落としたファイルで画面が切り替わらないようにする */
 ['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')&&!(e.target.closest&&e.target.closest('.dz')))e.preventDefault();}));
 /* ---------- 右からの詳細パネル ---------- */
-function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;SB.drawerKey=key;syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
+function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
 function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[]).find(v=>v.key===SB.drawerKey);if(!c)return closeDrawer();
   const x=calc(c),p=prio(x.total);
   g('sbDrawerTitle').replaceChildren(...[el('span',{text:c.name}),el('span',{className:'sb-pr sb-pr-'+p,title:'対応優先度（スコア'+x.total+'）',text:p}),showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...tagSpans(x.tags)].filter(Boolean));
-  const f=[['ステージ',x.stage+(x.manual?'（手動）':'')],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':'')],['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:'')],['現在ステータス',c.status||'—'],['担当者',c.staff||'未割当'],['電話番号',c.phone||'—'],['メール',c.email||'—'],['物件住所',c.address||'—'],['売却理由',c.reason||'—'],['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:'')]];
-  const dl=el('dl',{className:'dw-f'});f.forEach(r=>{const dd=el('dd',{text:r[1]});if(r[0]==='電話番号'&&c.phone)dd.replaceChildren(el('a',{href:'tel:'+String(c.phone).replace(/[^\d+]/g,''),text:c.phone}));dl.append(el('dt',{text:r[0]}),dd);});
   const sales=g('sbDrawerBody');
   if(!(sales.dataset.key===c.key&&sales.dataset.dirty==='1'))buildSales(sales,c,()=>renderDrawer());
-  g('sbDrawerInfo').replaceChildren(dl);renderHist(c);buildDocs(g('sbDrawerDocs'),c);
+  if(CE.open&&CE.open.key===c.key&&CE.open.box.isConnected)CE.defer=true;else g('sbDrawerInfo').replaceChildren(ceInfo(c,x));renderHist(c);buildDocs(g('sbDrawerDocs'),c);
+}
+/* ---------- 詳細パネルの項目をその場で書き換え（担当者はプルダウン・変更前後は営業ボード_ログへ） ---------- */
+const CE_BUY=false;
+const CE_WISH=[['temp','温度感'],['when','購入希望時期'],['area','希望エリア'],['budget','希望価格上限'],['madori','希望間取り']];
+const CE={vals:{},staff:[],open:null,defer:false};
+function ceBy(){return (g('staff')&&g('staff').value)||'';}
+function ceRead(c,cb){
+  google.script.run.withSuccessHandler(r=>{if(r&&r.values){CE.vals[c.key]=r.values;if(r.row)c.row=r.row;}if(r&&Array.isArray(r.staff)&&r.staff.length)CE.staff=r.staff;cb(null,r);})
+    .withFailureHandler(e=>cb(e)).salesBoardCustEdit20261215({mode:'read',key:c.key,row:c.row||0});
+}
+function ceVal(c,f){const v=CE.vals[c.key];if(v&&f in v)return v[f];
+  const m={name:c.name,phone:c.phone,email:c.email,address:c.address,reason:c.reason,property:c.property,staff:c.staff};return m[f]!=null?String(m[f]):'';}
+function ceStaffOpts(cur){const hide=new Set(SB.hide||[]);
+  const base=(CE.staff.length?CE.staff:[...new Set((data&&data.customers||[]).map(c=>c.staff).filter(Boolean))]).filter(s=>!hide.has(s)&&s!=='未設定'&&s!=='未割当');
+  const out=[[CE_BUY?'未設定':'','未割当']].concat(base.map(s=>[s,s]));
+  if(cur&&cur!=='未設定'&&!base.includes(cur))out.push([cur,cur+'（今の担当）']);return out;}
+/* 1行を編集中にする。kind: text / area / staff / stage / price / wish */
+function ceOpen(c,dd,kind,field,label){
+  if(CE.open&&CE.open.dd!==dd){const o=CE.open;CE.open=null;if(!o.isSaving())o.restore();}
+  const orig=[...dd.childNodes],box=el('div',{className:'ce-ed'}),msg=el('div',{className:'ce-msg'});
+  let inputs=[],saving=false;
+  const btnS=el('button',{type:'button',className:'go',text:'保存'}),btnC=el('button',{type:'button',text:'やめる'});
+  btnC.addEventListener('mousedown',e=>e.preventDefault());btnS.addEventListener('mousedown',e=>e.preventDefault());
+  const close=()=>{if(CE.open&&CE.open.box===box)CE.open=null;if(box.isConnected)dd.replaceChildren(...orig);if(!CE.open){CE.defer=false;renderDrawer();}};
+  const done=(ok,text)=>{saving=false;if(ok){close();toast(text);}else{inputs.forEach(i=>i.disabled=false);btnS.disabled=false;try{inputs[0].focus();}catch(e){}}};
+  const fail=e=>{msg.textContent='保存できませんでした：'+(e&&e.message||e);msg.className='ce-msg err';done(false);};
+  const save=()=>{if(saving)return;
+    if(kind==='stage'){const v=inputs[0].value,x=calc(c);if(v===(x.manual?x.stage:''))return close();saving=true;btnS.disabled=true;
+      return saveSb(c,{stage:v},e=>{if(e)return fail(e);done(true,c.name+'：ステージを「'+(v||'自動')+'」にしました');},true);}
+    if(kind==='price'){const t=inputs[0].value.trim(),x=calc(c);if(t!==''&&!(Number(t)>=0)){msg.textContent='想定価格は数字（万円）で入力してください';msg.className='ce-msg err';return;}
+      const yen=t===''?'':Math.round(Number(t)*10000);if(String(yen)===String(x.price==null?'':x.price))return close();saving=true;btnS.disabled=true;
+      return saveSb(c,{price:yen},e=>{if(e)return fail(e);done(true,c.name+'：想定価格を保存しました');},true);}
+    const fs=kind==='wish'?CE_WISH.map(w=>w[0]):[field];
+    const jobs=fs.map((f,i)=>({f,v:inputs[i].value.replace(/\r\n/g,'\n').trim(),b:ceVal(c,f)})).filter(j=>j.v!==j.b);
+    if(!jobs.length)return close();
+    saving=true;btnS.disabled=true;inputs.forEach(i=>i.disabled=true);msg.textContent='保存中…';msg.className='ce-msg';
+    const run=k=>{if(k>=jobs.length){liveMine(c.key);refreshMain(c);
+        return done(true,c.name+'：'+(kind==='wish'?'希望条件':label)+'を保存しました'+(field==='staff'?'（'+(jobs[0].v&&jobs[0].v!=='未設定'?jobs[0].v:'未割当')+'）':''));}
+      const j=jobs[k];
+      google.script.run.withSuccessHandler(r=>{if(r&&r.customer)Object.assign(c,r.customer);const v=CE.vals[c.key]||(CE.vals[c.key]={});if(r)v[j.f]=r.value;run(k+1);})
+        .withFailureHandler(fail).salesBoardCustEdit20261215({key:c.key,row:c.row||0,field:j.f,value:j.v,before:j.b,by:ceBy()});};
+    liveMine(c.key);run(0);};
+  const cancel=()=>close();
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel();}
+    else if(e.key==='Enter'&&!e.isComposing&&(e.target.tagName!=='TEXTAREA'||e.ctrlKey||e.metaKey)){e.preventDefault();save();}};
+  const mk=(f,lab)=>{let i;
+    if(kind==='staff'){i=el('select',{'aria-label':lab});ceStaffOpts(ceVal(c,f)).forEach(o=>i.add(new Option(o[1],o[0])));i.value=ceVal(c,f)==='未割当'?(CE_BUY?'未設定':''):ceVal(c,f);i.addEventListener('change',save);}
+    else if(kind==='stage'){i=el('select',{'aria-label':lab});const x=calc(c);i.add(new Option('自動（今：'+(x.manual?autoOnly(c):x.stage)+'）',''));stages().forEach(s=>i.add(new Option(s.name,s.name)));i.value=x.manual?x.stage:'';i.addEventListener('change',save);}
+    else if(kind==='price'){const x=calc(c);i=el('input',{type:'number',min:'0',step:'10',placeholder:'万円（例：2980）','aria-label':lab});i.value=x.price!=null?String(Math.round(x.price/10000*10)/10):'';}
+    else if(kind==='area'){i=el('textarea',{rows:3,'aria-label':lab});i.value=ceVal(c,f);}
+    else{i=el('input',{type:f==='email'?'email':f==='phone'?'tel':'text','aria-label':lab});i.value=ceVal(c,f);}
+    i.addEventListener('keydown',key);return i;};
+  if(kind==='wish'){CE_WISH.forEach(w=>{const i=mk(w[0],w[1]);inputs.push(i);box.append(el('label',{className:'ce-l'},[el('span',{text:w[1]}),i]));});}
+  else{inputs=[mk(field,label)];box.append(inputs[0]);}
+  const hint=el('div',{className:'ce-h',text:kind==='staff'||kind==='stage'?'選ぶとすぐ保存します':kind==='area'?'Ctrl+Enter か「保存」で保存・Esc でやめる':'Enter か「保存」で保存・Esc でやめる・外をクリックしても保存'});
+  box.append(el('div',{className:'ce-bt'},[kind==='staff'||kind==='stage'?null:btnS,btnC]),hint,msg);
+  btnS.onclick=save;btnC.onclick=cancel;
+  box.addEventListener('focusout',e=>{if(kind==='staff'||kind==='stage')return;const t=e.relatedTarget;if(t&&box.contains(t))return;setTimeout(()=>{if(CE.open&&CE.open.box===box&&!box.contains(document.activeElement)&&!saving)save();},0);});
+  dd.replaceChildren(box);CE.open={dd,box,key:c.key,restore:()=>{if(box.isConnected)dd.replaceChildren(...orig);},isSaving:()=>saving};
+  const needRead=kind!=='stage'&&kind!=='price'&&!CE.vals[c.key];
+  if(needRead){inputs.forEach(i=>i.disabled=true);btnS.disabled=true;msg.textContent='今の値を確認中…';
+    ceRead(c,(e)=>{if(!CE.open||CE.open.box!==box)return;if(e){msg.textContent='読み込めませんでした：'+(e.message||e);msg.className='ce-msg err';return;}
+      msg.textContent='';const ni=kind==='wish'?CE_WISH.map(w=>mk(w[0],w[1])):[mk(field,label)];
+      inputs.forEach((o,k)=>o.replaceWith(ni[k]));inputs=ni;btnS.disabled=false;inputs[0].focus();});}
+  else setTimeout(()=>{inputs[0].focus();if(inputs[0].select&&inputs[0].tagName==='INPUT')inputs[0].select();},0);
+}
+function refreshMain(c){try{refresh();}catch(e){}try{if(typeof list==='function')list();}catch(e){}
+  try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&!(typeof dirty!=='undefined'&&dirty)&&typeof render==='function')render();}catch(e){}}
+/* 詳細パネルの「項目一覧」を作る（✎ を押すとその場で変更） */
+function ceInfo(c,x){
+  const rows=[['ステージ',x.stage+(x.manual?'（手動）':(x.auto?'（'+x.auto+'）':'')),'stage'],['想定価格',man(x.price)+(/^AI概算/.test(x.priceBasis)?'（AI概算）':''),'price'],
+    ['次回対応',(c.next||'—')+(c.nextContent?'\n'+c.nextContent:''),'na'],['現在ステータス',c.status||'—',null],
+    ['担当者',(c.staff&&c.staff!=='未設定')?c.staff:'未割当','staff','staff'],['顧客名',c.name||'—','text','name'],['電話番号',c.phone||'—','text','phone'],['メール',c.email||'—','text','email']];
+  if(CE_BUY)rows.push(['問合せ物件',ceVal(c,'property')||c.property||'—','text','property'],['物件種別',ceVal(c,'ptype')||'—','text','ptype'],['物件所在地',ceVal(c,'address')||c.address||'—','text','address'],['希望条件',c.wish||'—','wish']);
+  else rows.push(['物件住所',c.address||'—','text','address'],['物件種別',ceVal(c,'ptype')||'—','text','ptype'],['売却理由',c.reason||'—','area','reason']);
+  rows.push(['反響',(c.media||'')+(c.id?' ｜ '+c.id:'')+(c.received?' ｜ 受付 '+c.received:''),null]);
+  const dl=el('dl',{className:'dw-f'});
+  rows.forEach(r=>{const [lab,val,kind,field]=r;const dd=el('dd');
+    if(lab==='電話番号'&&c.phone)dd.append(el('a',{href:'tel:'+String(c.phone).replace(/[^\d+]/g,''),text:c.phone}));else dd.append(el('span',{text:val}));
+    if(kind){const b=el('button',{type:'button',className:'ce-b',text:'✎',title:lab+'を変更','aria-label':lab+'を変更'});
+      b.onclick=e=>{e.stopPropagation();if(kind==='na'){const n=g('sbDrawerNa');if(n){n.scrollIntoView({block:'center',behavior:'smooth'});const i=n.querySelector('input,textarea');if(i)setTimeout(()=>i.focus(),200);}return;}ceOpen(c,dd,kind,field,lab);};
+      dd.append(b);dd.classList.add('ce-on');
+      if(kind!=='na')dd.addEventListener('dblclick',e=>{if(e.target.closest('a,.ce-ed'))return;ceOpen(c,dd,kind,field,lab);});}
+    dl.append(el('dt',{text:lab}),dd);});
+  return dl;
+}
+/* ---------- 古いNAの整理：NAの日付が60日以上前の顧客を一覧 → 選んだ顧客のNAを空欄（NA未記載）に ---------- */
+const NAC={items:[],cut:'',days:60,staff:'',busy:false};
+function openNaClean(){
+  closeNaClean();
+  const bg=el('div',{id:'sbNac',className:'sb-nac-bg',onclick:e=>{if(e.target===bg)closeNaClean();}});
+  const box=el('div',{className:'sb-nac',role:'dialog','aria-modal':'true','aria-label':'古いNAの整理'});
+  box.append(el('div',{className:'hd'},[el('b',{text:'🧹 古いNAの整理'}),el('button',{type:'button',className:'x',text:'×','aria-label':'閉じる',onclick:closeNaClean})]),
+    el('div',{id:'sbNacBody',className:'bd'},[el('div',{className:'sb-sub',text:'NAの日付が60日以上前の顧客を確認中…'})]));
+  bg.append(box);document.body.append(bg);
+  bg.addEventListener('keydown',e=>{if(e.key==='Escape')closeNaClean();});
+  google.script.run.withSuccessHandler(r=>{NAC.items=(r&&r.items)||[];NAC.cut=r&&r.cut||'';NAC.days=r&&r.days||60;NAC.items.forEach(it=>it.on=!!it.auto);drawNaClean();})
+    .withFailureHandler(e=>{const b=g('sbNacBody');if(b)b.replaceChildren(el('div',{className:'sb-msg err',text:'読み込めませんでした：'+(e.message||e)}));}).salesBoardNaCleanup20261215({days:60});
+}
+function closeNaClean(){const b=g('sbNac');if(b)b.remove();}
+function drawNaClean(){const body=g('sbNacBody');if(!body)return;
+  const hide=new Set(SB.hide||[]),all=NAC.items,staffs=[...new Set(all.map(i=>i.staff||'未割当'))].sort();
+  const vis=all.filter(i=>!NAC.staff||(i.staff||'未割当')===NAC.staff);
+  const on=all.filter(i=>i.on);
+  const sel=el('select',{'aria-label':'担当者で絞り込み',onchange:e=>{NAC.staff=e.target.value;drawNaClean();}});
+  sel.add(new Option('担当者：すべて（'+all.length+'件）',''));staffs.forEach(s=>sel.add(new Option(s+(hide.has(s)?'（退職者など）':'')+'（'+all.filter(i=>(i.staff||'未割当')===s).length+'件）',s)));sel.value=NAC.staff;
+  const setAll=f=>{vis.forEach(i=>i.on=f(i));drawNaClean();};
+  const head=el('div',{className:'nt'},[
+    el('div',{text:'NAの日付が '+NAC.cut+' 以前（'+NAC.days+'日以上前）の顧客：'+all.length+'件'}),
+    el('div',{text:'チェックした顧客のNA（次回対応日・次回対応内容）を空欄＝「NA未記載」にします。最初は、自動で入った定型文（初回架電・再架電・状況確認など）にだけチェックが入っています。手で書いた理由らしいもの（「定型」以外）はチェックなし＝そのまま残します。'}),
+    el('div',{text:'消した内容は「営業ボード_ログ」に変更前として残るので、あとから確認できます。'})]);
+  const tools=el('div',{className:'tl'},[sel,
+    el('button',{type:'button',text:'定型だけ選ぶ',onclick:()=>setAll(i=>!!i.auto)}),
+    el('button',{type:'button',text:'表示中を全部選ぶ',onclick:()=>setAll(()=>true)}),
+    el('button',{type:'button',text:'表示中を全部外す',onclick:()=>setAll(()=>false)})]);
+  const tb=el('tbody');
+  vis.forEach(i=>{const cb=el('input',{type:'checkbox',checked:!!i.on,'aria-label':i.name+'のNAを消す',onchange:e=>{i.on=e.target.checked;cnt();}});
+    tb.append(el('tr',{className:i.on?'':'keep'},[el('td',null,[cb]),el('td',{text:i.name||'—'}),el('td',{text:i.staff||'未割当'}),el('td',{className:'d',text:i.next}),
+      el('td',null,[el('span',{className:'k '+(i.auto?'a':'m'),text:i.auto?'定型':'手入力'}),el('span',{text:' '+(i.content||'（内容なし）')})]),el('td',{className:'s',text:i.status||''})]));});
+  const tbl=el('div',{className:'tw'},[el('table',null,[el('thead',null,[el('tr',null,['消す','顧客','担当','NA日','NA内容','ステータス'].map(t=>el('th',{text:t})))]),tb])]);
+  const msg=el('span',{className:'sb-msg'});
+  const go=el('button',{type:'button',className:'go'});
+  const cnt=()=>{const n=all.filter(i=>i.on).length;go.textContent='選んだ '+n+' 件のNAを消す';go.disabled=!n||NAC.busy;
+    [...tb.children].forEach((tr,k)=>tr.className=vis[k].on?'':'keep');};
+  go.onclick=()=>{const pick=all.filter(i=>i.on);if(!pick.length)return;
+    if(!confirm(pick.length+'件の顧客のNA（次回対応日・内容）を空欄にします。よろしいですか？\n（変更前の内容は営業ボード_ログに残ります）'))return;
+    NAC.busy=true;cnt();msg.className='sb-msg';msg.textContent='消しています…（件数が多いと数十秒かかります）';
+    const by=(g('staff')&&g('staff').value)||'';
+    google.script.run.withSuccessHandler(r=>{NAC.busy=false;const done=new Set((r&&r.done)||[]),sk=(r&&r.skipped)||[];
+      (data&&data.customers||[]).forEach(c=>{if(done.has(c.key)){c.next='';c.nextContent='';liveMine(c.key);}});
+      NAC.items=NAC.items.filter(i=>!done.has(i.key));
+      try{refresh();}catch(e){}try{if(typeof list==='function')list();}catch(e){}
+      try{if(typeof selected!=='undefined'&&selected&&done.has(selected.key)&&!(typeof dirty!=='undefined'&&dirty)&&typeof render==='function')render();}catch(e){}
+      setTimeout(()=>{try{liveReload([],true);}catch(e){}},500);
+      toast('NAを '+done.size+' 件消しました'+(sk.length?'（'+sk.length+'件はほかの人が先に変更していたので消していません）':''));
+      drawNaClean();})
+      .withFailureHandler(e=>{NAC.busy=false;cnt();msg.className='sb-msg err';msg.textContent='消せませんでした：'+(e.message||e);})
+      .salesBoardNaCleanup20261215({mode:'apply',days:NAC.days,by,items:pick.map(i=>({row:i.row,key:i.key,next:i.next,content:i.content}))});};
+  cnt();
+  body.replaceChildren(head,tools,all.length?tbl:el('div',{className:'sb-sub',text:'60日以上前のNAが残っている顧客はいません'}),el('div',{className:'ft'},[go,el('button',{type:'button',text:'閉じる',onclick:closeNaClean}),msg]));
 }
 /* ---------- NA（次回対応日・次回対応内容）だけをボード上で変更（対応ログには書かない・営業ボード_ログに変更前後を残す） ---------- */
 function naIso(v){const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
@@ -1251,7 +1418,7 @@ function autoGrow(t){const f=()=>{t.style.height='auto';t.style.height=Math.min(
 function recApply(c,r,action){
   Object.assign(c,r.customer);const h=data.history[c.key]||(data.history[c.key]=[]);const dup=r.log.row&&h.some(i=>i.row===r.log.row);if(!dup)h.unshift(r.log);
   SB.serverNow=Math.min(SB.serverNow,parseMs(r.log.time)-1);
-  toast(c.name+'：対応内容を更新しました（'+action+'）');
+  toast(c.name+'：ログを更新しました（'+action+'）');
   try{if(typeof updateCustomerPageAfterLog==='function')updateCustomerPageAfterLog(c.key,!dup&&r.log.yoshimuraContact?1:0);if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();}catch(e){console.error(e);}
 }
 const REC_CHECKS=['電話','SMS','メール','留守電','査定書送付'];
@@ -1269,7 +1436,7 @@ function sendRecord(c,v,ok,ng){
   }));
 }
 /* ---------- ボード・カレンダーからその場で対応を記録（画面移動なし） ---------- */
-function qrBtn(c,label){const b=el('button',{type:'button',className:'sb-qrb',text:label,title:c.name+'：対応内容を更新（その場で入力）','aria-label':c.name+'の対応内容を更新'});
+function qrBtn(c,label){const b=el('button',{type:'button',className:'sb-qrb',text:label,title:c.name+'：ログ更新（対応内容をその場で入力）','aria-label':c.name+'のログ更新'});
   b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openQuickRec(c,b);});
   ['mousedown','dragstart'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));return b;}
 function qrOutside(e){const p=g('sbQr');if(p&&!p.contains(e.target)&&p.dataset.dirty!=='1')closeQuickRec();}
@@ -1277,7 +1444,7 @@ function closeQuickRec(){const p=g('sbQr');if(p)p.remove();document.removeEventL
 function openQuickRec(c,anchor,keep,err){
   const cur=g('sbQr');if(cur&&keep&&cur.dataset.dirty==='1')return; /* 入力中の別フォームは消さない */
   closeQuickRec();keep=keep||{};
-  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'の対応内容を更新'});
+  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'のログ更新'});
   const mark=()=>{pop.dataset.dirty='1';};
   const act=el('select',{'aria-label':'対応結果'});act.add(new Option('対応結果を選択',''));actionOptions(act);
   const staff=el('select',{'aria-label':'担当者',onchange:mark});staff.add(new Option('担当者を選択',''));(data.staff||[]).forEach(v=>staff.add(new Option(v,v)));
@@ -1299,7 +1466,7 @@ function openQuickRec(c,anchor,keep,err){
   }});
   const naTxt=(c.next||'—')+(c.nextContent?' ・ '+c.nextContent:'');
   pop.append(
-    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　対応内容を更新'}),el('div',{className:'cur',text:'今のNA：'+naTxt})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
+    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　ログ更新'}),el('div',{className:'cur',text:'今のNA：'+naTxt})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
     el('div',{className:'r2'},[el('div',null,[el('label',{text:'対応結果'}),act]),el('div',null,[el('label',{text:'担当者'}),staff])]),hint,
     ...(chks.length?[el('div',{className:'chk'},chks)]:[]),
     el('label',{text:'対応メモ'}),memo,
@@ -1330,7 +1497,7 @@ function buildRecord(c){
   const memo=el('textarea',{id:'sbRecMemo',rows:1,placeholder:'今回の対応内容（つながった／不通、話した内容など）'});autoGrow(memo);
   act.addEventListener('change',()=>{const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nextC.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄なら対応結果に応じて自動';});
   const msg=el('span',{className:'sb-msg'});
-  const btn=el('button',{type:'button',className:'go',text:'対応内容を更新',onclick:()=>{
+  const btn=el('button',{type:'button',className:'go',text:'ログを更新',onclick:()=>{
     if(!staff.value||!act.value){msg.className='sb-msg err';msg.textContent='担当者と対応結果を選んでください';return;}
     const req={key:c.key,row:c.row,revision:c.revision,requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)),staff:staff.value,action:act.value,memo:memo.value,next:nextD.value,nextContent:nextC.value.trim(),hangup:false,performed:chks.map(l=>l.firstChild).filter(i=>i.checked).map(i=>i.value)};
     btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
@@ -1338,7 +1505,7 @@ function buildRecord(c){
     sendRecord(c,v,()=>{box.dataset.dirty='';if(SB.drawerKey===c.key)buildRecord(c);},
       m=>{btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+m+'（入力は残しています）';});
   }});
-  box.replaceChildren(el('h3',{text:'対応内容を更新'}),
+  box.replaceChildren(el('h3',{text:'ログ更新'}),
     el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:'sbRecStaff',text:'担当者'}),staff]),el('div',null,[el('label',{htmlFor:'sbRecAct',text:'対応結果'}),act])]),hint,
     el('div',{className:'chk'},chks),
     el('label',{htmlFor:'sbRecMemo',text:'対応メモ'}),memo,
@@ -1358,6 +1525,7 @@ function init(){
   g('sbCalStaff').addEventListener('change',()=>{g('sbFStaff').value=g('sbCalStaff').value;copyCalStaff();renderCal();renderBoard();syncUrl();});
   bindQ('sbQ',()=>{const r=filtered(all());if(r.length===1)openDrawer(r[0].c.key);});bindQ('sbCalQ',()=>{const h=g('sbCalHits').querySelector('.sb-chip');if(h&&g('sbCalHits').querySelectorAll('.sb-chip').length===1)h.click();});
   g('sbReload').addEventListener('click',()=>{SB.ready=false;loadBoard(true);});
+  g('sbNaClean').addEventListener('click',openNaClean);
   document.querySelectorAll('[data-cal]').forEach(b=>b.addEventListener('click',()=>{SB.cal.mode=b.dataset.cal;renderCal();}));
   g('sbPrev').addEventListener('click',()=>shiftCal(-1));g('sbNext').addEventListener('click',()=>shiftCal(1));g('sbToday').addEventListener('click',()=>{SB.cal.anchor=todayDay();renderCal();});
   const save=g('save'),sec=save&&save.closest('section');

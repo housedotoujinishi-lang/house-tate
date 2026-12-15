@@ -1077,6 +1077,158 @@ function salesBoardDocHide20261214__impl_(req) {
 }
 
 /* =====================================================================
+ * 【2026-12-15】詳細パネルから顧客情報をその場で直す ／ 古いNAの一括整理
+ * どちらも「変更前の値が画面で見た値と同じ時だけ」書き換え、営業ボード_ログに変更前後を残す。
+ * ===================================================================== */
+function sb1215Cfg_() {
+  if (SB1214_SIDE === '売り') return {
+    sheet: '01_顧客ステータス管理', first: 2, keyCol: 32, nameCol: 3, idCol: 31, staffCol: 8, statusCols: [14], naCol: 16, stampCol: 0,
+    fields: {
+      name: { col: 3, label: '顧客名', max: 60 }, phone: { col: 4, label: '電話番号', type: 'phone' }, email: { col: 5, label: 'メール', type: 'email' },
+      address: { col: 6, label: '物件住所', max: 200 }, ptype: { col: 7, label: '物件種別', max: 40 }, staff: { col: 8, label: '担当者', type: 'staff' },
+      reason: { col: 9, label: '売却理由', max: 500 }
+    }
+  };
+  return {
+    sheet: '01_顧客ステータス管理', first: 5, keyCol: 1, nameCol: 5, idCol: 4, staffCol: 18, statusCols: [20, 21], naCol: 24, stampCol: 36,
+    fields: {
+      name: { col: 5, label: '顧客名', max: 60 }, phone: { col: 7, label: '電話番号', type: 'phone' }, email: { col: 8, label: 'メール', type: 'email' },
+      property: { col: 9, label: '問合せ物件', max: 200 }, ptype: { col: 10, label: '物件種別', max: 40 }, address: { col: 11, label: '所在地', max: 200 },
+      staff: { col: 18, label: '担当者', type: 'staff' }, temp: { col: 22, label: '温度感', max: 40 }, when: { col: 37, label: '購入希望時期', max: 60 },
+      area: { col: 38, label: '希望エリア', max: 200 }, budget: { col: 39, label: '希望価格上限', max: 60 }, madori: { col: 40, label: '希望間取り', max: 60 }
+    }
+  };
+}
+function sb1215Str_(v) {
+  if (v instanceof Date || Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, SB1210_TZ, 'yyyy/MM/dd');
+  return String(v == null ? '' : v).replace(/\r\n/g, '\n').trim();
+}
+function sb1215StaffList_(ss) {
+  try { if (typeof bfStaffList_ === 'function') return bfStaffList_(ss); } catch (e) {}
+  try { if (typeof p03CanonicalStaffList_ === 'function') return p03CanonicalStaffList_(); } catch (e) {}
+  return [];
+}
+function sb1215FindRow_(sh, cfg, key, hint) {
+  var last = sh.getLastRow();
+  if (hint >= cfg.first && hint <= last && String(sh.getRange(hint, cfg.keyCol).getValue()).trim() === key) return hint;
+  var n = last - cfg.first + 1; if (n < 1) return 0;
+  var keys = sh.getRange(cfg.first, cfg.keyCol, n, 1).getValues();
+  for (var i = 0; i < keys.length; i++) if (String(keys[i][0]).trim() === key) return cfg.first + i;
+  return 0;
+}
+function sb1215Customer_(vals, row) {
+  try { if (typeof crmFastCustomer20261020_ === 'function') { var c = crmFastCustomer20261020_(vals); c.row = row; return c; } } catch (e) {}
+  return null;
+}
+/** 詳細パネルの項目をその場で変更（mode:'read' は今の値を返すだけ） */
+function salesBoardCustEdit20261215(req) {
+  var r = salesBoardCustEdit20261215__impl_(req);
+  if (r && r.changed) liveTouch20261215_({ kind: 'cust', key: req.key, name: r.customer && r.customer.name, by: req.by, what: (sb1215Cfg_().fields[req.field] || {}).label || '顧客情報' });
+  return r;
+}
+function salesBoardCustEdit20261215__impl_(req) {
+  var cfg = sb1215Cfg_(), ss = salesBoardBook20261210_(), sh = ss.getSheetByName(cfg.sheet);
+  var key = String(req && req.key || '').trim();
+  if (!sh || !key) throw new Error('顧客が見つかりません');
+  var row = sb1215FindRow_(sh, cfg, key, Number(req.row));
+  if (!row) throw new Error('顧客が見つかりません（行が移動した可能性があります。再読み込みしてください）');
+  var width = sh.getLastColumn();
+  if (req.mode === 'read') {
+    var rv = sh.getRange(row, 1, 1, width).getValues()[0], out = {};
+    Object.keys(cfg.fields).forEach(function (k) { out[k] = sb1215Str_(rv[cfg.fields[k].col - 1]); });
+    return { key: key, row: row, values: out, staff: sb1215StaffList_(ss) };
+  }
+  var f = cfg.fields[String(req.field || '')];
+  if (!f) throw new Error('変更できない項目です');
+  var v = String(req.value == null ? '' : req.value).replace(/\r\n/g, '\n').trim();
+  if (v.length > (f.max || 300)) throw new Error(f.label + 'が長すぎます');
+  if (f.type === 'staff' && v && v !== '未設定' && sb1215StaffList_(ss).indexOf(v) < 0) throw new Error('担当者を一覧から選んでください');
+  if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error('メールアドレスの形が正しくありません');
+  if (f.type === 'phone') { v = v.replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 0xFEE0); }).replace(/[‐－ー−]/g, '-').replace(/\s+/g, ''); if (v && !/^\+?[\d-]{6,20}$/.test(v)) throw new Error('電話番号は数字（とハイフン）で入力してください'); }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('他の保存が実行中です。少し待って再試行してください');
+  try {
+    row = sb1215FindRow_(sh, cfg, key, row);
+    if (!row) throw new Error('顧客が見つかりません');
+    var cell = sh.getRange(row, f.col), before = sb1215Str_(cell.getValue());
+    if ('before' in req && before !== sb1215Str_(req.before)) {
+      throw new Error('ほかの人が先に「' + f.label + '」を変更しました（今：' + (before || '空欄') + '）。もう一度開いて入力してください');
+    }
+    var changed = before !== v;
+    if (changed) {
+      if (f.type === 'phone' || f.type === 'email') cell.setNumberFormat('@');
+      cell.setValue(v);
+      if (cfg.stampCol) sh.getRange(row, cfg.stampCol).setValue(new Date());
+      var rv2 = sh.getRange(row, 1, 1, width).getValues()[0];
+      var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+      logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[new Date(), salesBoardWho20261210_(req.by), sb1215Str_(rv2[cfg.idCol - 1]), key, sb1215Str_(rv2[cfg.nameCol - 1]), f.label, before, v, '詳細パネル']]);
+    }
+    var cur = sh.getRange(row, 1, 1, width).getValues()[0];
+    return { changed: changed ? 1 : 0, field: String(req.field), before: before, value: v, customer: sb1215Customer_(cur, row) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function sb1215Day_(v) {   // 次回対応日 → 'yyyy/MM/dd'（読めなければ ''）
+  if (v instanceof Date || Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, SB1210_TZ, 'yyyy/MM/dd');
+  if (typeof v === 'number' && v > 20000 && v < 80000) return Utilities.formatDate(new Date(Math.round((v - 25569) * 86400000)), 'UTC', 'yyyy/MM/dd');
+  var m = String(v == null ? '' : v).match(/(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);
+  return m ? m[1] + '/' + ('0' + m[2]).slice(-2) + '/' + ('0' + m[3]).slice(-2) : '';
+}
+/* 自動で入る定型のNA（明確な理由とは見なさない） */
+var SB1215_NA_AUTO = /^$|^（イエウール運営:|初回架電|再架電|追客メール|^状況確認$|長期未対応整理|バックログ繰越|査定方法確認・次回連絡|査定書到着確認|査定書作成・送付|メール後フォロー架電|^メール追客$|媒介意思確認・提案フォロー|訪問査定日程確認|正しい(電話番号|連絡先)|内容を確認し次アクション|メールで初回連絡|長期状況確認メール|^再架電・SMS・メール$/;
+/** NAの日付が days 日以上前の顧客を一覧（mode:'apply' で選んだ行のNA＝次回対応日・内容を空欄に） */
+function salesBoardNaCleanup20261215(req) {
+  var cfg = sb1215Cfg_(), ss = salesBoardBook20261210_(), sh = ss.getSheetByName(cfg.sheet);
+  if (!sh) throw new Error('顧客シートが見つかりません');
+  var days = Math.max(30, Math.min(365, Number(req && req.days) || 60));
+  var today = Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy/MM/dd');
+  var cut = Utilities.formatDate(new Date(new Date(today.replace(/\//g, '-') + 'T00:00:00+09:00').getTime() - days * 86400000), SB1210_TZ, 'yyyy/MM/dd');
+  var last = sh.getLastRow(), n = last - cfg.first + 1;
+  if (n < 1) return { cut: cut, days: days, items: [] };
+  var width = Math.max(cfg.keyCol, cfg.naCol + 1, cfg.staffCol, cfg.nameCol, cfg.idCol, Math.max.apply(null, cfg.statusCols));
+  if (req && req.mode === 'apply') {
+    var want = Array.isArray(req.items) ? req.items.slice(0, 2000) : [];
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(20000)) throw new Error('他の保存が実行中です。少し待って再試行してください');
+    try {
+      var vals = sh.getRange(cfg.first, 1, n, width).getValues(), done = [], skipped = [], logs = [], now = new Date(), by = salesBoardWho20261210_(req.by);
+      var naA1 = [], stA1 = [];
+      want.forEach(function (it) {
+        var i = Number(it.row) - cfg.first, r = vals[i];
+        var ok = r && String(r[cfg.keyCol - 1]).trim() === String(it.key) && sb1215Day_(r[cfg.naCol - 1]) === String(it.next) && sb1215Str_(r[cfg.naCol]) === sb1215Str_(it.content) && String(it.next) <= cut;
+        if (!ok) { skipped.push(it.key); return; }
+        naA1.push(sh.getRange(Number(it.row), cfg.naCol, 1, 2).getA1Notation());
+        if (cfg.stampCol) stA1.push(sh.getRange(Number(it.row), cfg.stampCol).getA1Notation());
+        logs.push([now, by, sb1215Str_(r[cfg.idCol - 1]), String(it.key), sb1215Str_(r[cfg.nameCol - 1]), 'NA一括整理（' + days + '日以上前のNAを消す）', it.next + ' ' + sb1215Str_(it.content), '（なし）', '営業ボード']);
+        done.push(String(it.key));
+      });
+      if (naA1.length) sh.getRangeList(naA1).clearContent();   // NA（次回対応日・内容）だけを空欄に（書式はそのまま）
+      if (stA1.length) sh.getRangeList(stA1).setValue(now);
+      if (logs.length) {
+        var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+        logSh.getRange(logSh.getLastRow() + 1, 1, logs.length, SB1210_LOG_HEADERS.length).setValues(logs);
+        liveTouch20261215_({ kind: 'cust', by: req.by, what: 'NA一括整理 ' + logs.length + '件' });
+      }
+      return { done: done, skipped: skipped, cut: cut };
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  var rows = sh.getRange(cfg.first, 1, n, width).getValues(), freq = {}, items = [];
+  rows.forEach(function (r) { var c = sb1215Str_(r[cfg.naCol]); if (c) freq[c] = (freq[c] || 0) + 1; });
+  rows.forEach(function (r, i) {
+    var key = String(r[cfg.keyCol - 1] || '').trim(), next = sb1215Day_(r[cfg.naCol - 1]);
+    if (!key || !next || next > cut) return;
+    var content = sb1215Str_(r[cfg.naCol]);
+    var auto = SB1215_NA_AUTO.test(content) || (freq[content] || 0) >= 3;
+    items.push({ row: cfg.first + i, key: key, name: sb1215Str_(r[cfg.nameCol - 1]), staff: sb1215Str_(r[cfg.staffCol - 1]), status: cfg.statusCols.map(function (c) { return sb1215Str_(r[c - 1]); }).filter(Boolean).join('・'), next: next, content: content, auto: auto });
+  });
+  items.sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : a.row - b.row; });
+  return { cut: cut, days: days, items: items };
+}
+
+/* =====================================================================
  * 【2026-12-15】複数人の更新をすぐ知らせる（ライブ更新）
  * 保存のたびに「最終更新の目印」をスクリプトのキャッシュに残し、開いている画面が約20秒ごとに確認する。
  * シートを直接編集した場合も onEdit で同じ目印を更新。シートの中身は読まない・書かない。
