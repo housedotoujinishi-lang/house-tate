@@ -875,8 +875,19 @@ function salesGoalFcSync20261214(req) {
     if (!ym || !isFinite(amt) || amt < 0) throw new Error('見込みの値が不正です');
     return { kind: '見込み', ym: ym, staff: String(it.staff || '').trim().slice(0, 40) || '未割当', amt: amt, n: n };
   });
+  // 【2026-12-15】月を問わない「売上見込（手入力の合計）」を担当者別に。もう片方のアプリの営業ボード上部（売＋買の合算）に出すため
+  var kinds = ['見込み'];
+  if (req && Array.isArray(req.total)) {
+    var asOf = Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM');
+    kinds.push('見込み合計');
+    req.total.slice(0, 500).forEach(function (it) {
+      var amt = Math.round(Number(it.amt) * 10) / 10, n = Math.round(Number(it.n) || 0);
+      if (!isFinite(amt) || amt < 0) throw new Error('見込みの値が不正です');
+      items.push({ kind: '見込み合計', ym: asOf, staff: String(it.staff || '').trim().slice(0, 40) || '未割当', amt: amt, n: n });
+    });
+  }
   var gb = salesGoalBook20261214_();
-  var changed = salesGoalSnapPut20261214_(gb, SB1214_SIDE, ['見込み'], items);
+  var changed = salesGoalSnapPut20261214_(gb, SB1214_SIDE, kinds, items);
   return { changed: changed ? 1 : 0, snap: salesGoalReadSnap20261214_(gb) };
 }
 /** 目標（共通）・実績（売り/買い）・メモを1か所だけ保存。変更前後は この側の 営業ボード_ログ へ */

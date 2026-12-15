@@ -22,7 +22,7 @@ var SB1210_DATA_HEADERS = ['反響ID', 'ステージ', '想定価格', '価格�
 var SB1210_LOG_HEADERS = ['日時', '更新者', '反響ID', '顧客キー', '顧客名', '項目', '変更前', '変更後', '入力元'];
 var SB1210_SETTINGS_HEADERS = ['区分', '項目', '値', '色', 'キーワード（、区切り）', '判定する項目（、区切り）', '説明'];
 
-var SB1210_STAGES = ['新規・未接触', '接触済（ヒアリング）', '訪問査定アポ', '査定書提出', '媒介交渉中', '媒介取得', '長期追客', '失注'];
+var SB1210_STAGES = ['新規・未接触', '接触済（ヒアリング）', '訪問査定アポ', '査定書提出', '媒介交渉中', '媒介取得', '販売活動中', '商談・申込', '成約', '長期追客', '失注'];   // 【2026-12-15】媒介取得の後（売上につながる段階）を追加
 
 /** 設定タブの初期値（現場はこのタブを直せば反映される） */
 function salesBoardDefaultSettingRows20261210_() {
@@ -30,6 +30,7 @@ function salesBoardDefaultSettingRows20261210_() {
   var stageDefaults = [
     ['新規・未接触', 10, '#94a3b8'], ['接触済（ヒアリング）', 20, '#3b82f6'], ['訪問査定アポ', 40, '#8b5cf6'],
     ['査定書提出', 50, '#f59e0b'], ['媒介交渉中', 60, '#f97316'], ['媒介取得', 80, '#16a34a'],
+    ['販売活動中', 85, '#0d9488'], ['商談・申込', 90, '#0891b2'], ['成約', 100, '#166534'],
     ['長期追客', 5, '#64748b'], ['失注', 0, '#cbd5e1']
   ];
   stageDefaults.forEach(function (s) { rows.push(['ステージ', s[0], s[1], s[2], '', '', '確度（%）と列の色']); });
@@ -140,9 +141,9 @@ function salesBoardReadRecords20261210_(ss) {
   var sh = ss.getSheetByName(SB1210_SHEET_DATA);
   var out = { byId: {}, byKey: {} };
   if (!sh || sh.getLastRow() < 2) return out;
-  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(12, sh.getMaxColumns())).getValues();
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(13, sh.getMaxColumns())).getValues();
   rows.forEach(function (r, i) {
-    while (r.length < 12) r.push('');
+    while (r.length < 13) r.push('');
     var rec = salesBoardRecordFromRow20261210_(r, i + 2);
     if (rec.id && salesBoardCleanId20261210_(rec.id)) out.byId[rec.id] = rec;
     if (rec.key) out.byKey[rec.key] = rec;
@@ -163,7 +164,8 @@ function salesBoardRecordFromRow20261210_(r, row) {
     by: String(r[7] || ''),
     key: String(r[8] || '').trim(),
     fm: salesBoardYm20261214_(r[10]),
-    fa: r[11] === '' || r[11] == null || !isFinite(Number(r[11])) ? null : Number(r[11])
+    fa: r[11] === '' || r[11] == null || !isFinite(Number(r[11])) ? null : Number(r[11]),
+    mm: salesBoardYm20261214_(r[12])   // 媒介見込み月（契約預かりの見込み）
   };
 }
 
@@ -296,10 +298,10 @@ function salesBoardSave20261210(req) {
       var tagText = tags.join(',');
       if (tagText !== salesBoardSplit20261210_(before[5]).join(',')) { after[5] = tagText; changes.push(['タグ', before[5], tagText]); }
     }
-    var fcBefore = ['', ''], fcAfter = null;
-    if ('forecastMonth' in req || 'forecastAmount' in req) {
+    var fcBefore = ['', '', ''], fcAfter = null;
+    if ('forecastMonth' in req || 'forecastAmount' in req || 'mediationMonth' in req) {
       salesBoardEnsureForecastCols20261214_(sh);
-      if (idx >= 0) fcBefore = sh.getRange(idx + 2, 11, 1, 2).getValues()[0];
+      if (idx >= 0) fcBefore = sh.getRange(idx + 2, 11, 1, 3).getValues()[0];
       fcAfter = fcBefore.slice();
       if ('forecastMonth' in req) {
         var fm = String(req.forecastMonth || '').trim();
@@ -311,7 +313,13 @@ function salesBoardSave20261210(req) {
         var fa = req.forecastAmount === '' || req.forecastAmount == null ? '' : Math.round(Number(req.forecastAmount) * 10) / 10;
         if (fa !== '' && (!isFinite(fa) || fa < 0 || fa > 100000)) throw new Error('見込み額は0以上の数字（万円）で入力してください');
         var faB = fcBefore[1] === '' || fcBefore[1] == null ? '' : Number(fcBefore[1]);
-        if (String(fa) !== String(faB)) { fcAfter[1] = fa; changes.push(['見込み額（万円）', faB, fa === '' ? '（自動）' : fa]); }
+        if (String(fa) !== String(faB)) { fcAfter[1] = fa; changes.push(['見込み額（万円）', faB, fa === '' ? '（なし）' : fa]); }
+      }
+      if ('mediationMonth' in req) {
+        var mm = String(req.mediationMonth || '').trim();
+        if (mm && !/^\d{4}-(0[1-9]|1[0-2])$/.test(mm)) throw new Error('媒介見込み月が不正です（例：2027-01）');
+        var mmB = salesBoardYm20261214_(fcBefore[2]);
+        if (mm !== mmB) { fcAfter[2] = mm; changes.push(['媒介見込み月', mmB, mm || '（なし）']); }
       }
     }
     if (!changes.length) return { record: idx >= 0 ? salesBoardRecordFromRow20261210_(before.slice(0, 10).concat(fcBefore), idx + 2) : null, changed: 0 };
@@ -322,11 +330,11 @@ function salesBoardSave20261210(req) {
     var rowNo;
     if (idx >= 0) { rowNo = idx + 2; sh.getRange(rowNo, 1, 1, after.length).setValues([after]); }
     else { rowNo = Math.max(1, last) + 1; sh.getRange(rowNo, 1, 1, after.length).setValues([after]); }
-    if (fcAfter) sh.getRange(rowNo, 11, 1, 2).setValues([fcAfter]);
+    if (fcAfter) sh.getRange(rowNo, 11, 1, 3).setValues([fcAfter]);
     var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
     var logRows = changes.map(function (c) { return [now, by, after[0], after[8], String(req.name || ''), c[0], c[1] instanceof Date ? c[1] : String(c[1] == null ? '' : c[1]), String(c[2] == null ? '' : c[2]), '画面'] ; });
     logSh.getRange(logSh.getLastRow() + 1, 1, logRows.length, SB1210_LOG_HEADERS.length).setValues(logRows);
-    return { record: salesBoardRecordFromRow20261210_(after.slice(0, 10).concat(fcAfter || (idx >= 0 ? sh.getRange(rowNo, 11, 1, 2).getValues()[0] : ['', ''])), rowNo), changed: changes.length };
+    return { record: salesBoardRecordFromRow20261210_(after.slice(0, 10).concat(fcAfter || (idx >= 0 ? sh.getRange(rowNo, 11, 1, 3).getValues()[0] : ['', '', ''])), rowNo), changed: changes.length };
   } finally {
     lock.releaseLock();
   }
@@ -712,12 +720,14 @@ function salesBoardYm20261214_(v) {
 }
 /** 営業ボード_データ に K 見込み月 / L 見込み額（万円）の見出しを用意（既存の値には触らない） */
 function salesBoardEnsureForecastCols20261214_(sh) {
-  if (sh.getMaxColumns() < 12) sh.insertColumnsAfter(sh.getMaxColumns(), 12 - sh.getMaxColumns());
-  var h = sh.getRange(1, 11, 1, 2).getValues()[0];
+  if (sh.getMaxColumns() < 13) sh.insertColumnsAfter(sh.getMaxColumns(), 13 - sh.getMaxColumns());
+  var h = sh.getRange(1, 11, 1, 3).getValues()[0];
   if (!String(h[0] || '') && !String(h[1] || '')) {
     sh.getRange(1, 11, 1, 2).setValues([['見込み月', '見込み額（万円）']]).setFontWeight('bold').setBackground('#e8eef7');
   }
+  if (!String(h[2] || '')) sh.getRange(1, 13).setValue('媒介見込み月').setFontWeight('bold').setBackground('#e8eef7');
   sh.getRange(2, 11, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');   // 2027-01 が日付に化けないよう文字列で保存
+  sh.getRange(2, 13, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');
 }
 
 /*
@@ -878,8 +888,19 @@ function salesGoalFcSync20261214(req) {
     if (!ym || !isFinite(amt) || amt < 0) throw new Error('見込みの値が不正です');
     return { kind: '見込み', ym: ym, staff: String(it.staff || '').trim().slice(0, 40) || '未割当', amt: amt, n: n };
   });
+  // 【2026-12-15】月を問わない「売上見込（手入力の合計）」を担当者別に。もう片方のアプリの営業ボード上部（売＋買の合算）に出すため
+  var kinds = ['見込み'];
+  if (req && Array.isArray(req.total)) {
+    var asOf = Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM');
+    kinds.push('見込み合計');
+    req.total.slice(0, 500).forEach(function (it) {
+      var amt = Math.round(Number(it.amt) * 10) / 10, n = Math.round(Number(it.n) || 0);
+      if (!isFinite(amt) || amt < 0) throw new Error('見込みの値が不正です');
+      items.push({ kind: '見込み合計', ym: asOf, staff: String(it.staff || '').trim().slice(0, 40) || '未割当', amt: amt, n: n });
+    });
+  }
   var gb = salesGoalBook20261214_();
-  var changed = salesGoalSnapPut20261214_(gb, SB1214_SIDE, ['見込み'], items);
+  var changed = salesGoalSnapPut20261214_(gb, SB1214_SIDE, kinds, items);
   return { changed: changed ? 1 : 0, snap: salesGoalReadSnap20261214_(gb) };
 }
 /** 目標（共通）・実績（売り/買い）・メモを1か所だけ保存。変更前後は この側の 営業ボード_ログ へ */

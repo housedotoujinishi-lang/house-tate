@@ -170,7 +170,7 @@
 #sbDrawer .hx-ed .aud{font-size:12px;color:#64748b;white-space:pre-wrap}
 #sbDrawer .dw-rec textarea#sbRecMemo{height:auto;min-height:38px;max-height:240px;resize:vertical;overflow:auto}
 .sb-na-click{cursor:text;border-radius:4px}.sb-na-click:hover{background:#fef3c7;outline:1px dashed #d97706}
-/* 対応をその場で記録（カード・カレンダーの＋記録） */
+/* 対応をその場で記録（カードの＋対応内容更新・カレンダーの＋） */
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
@@ -251,14 +251,27 @@
 .sb-fcnow .hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%;background:none;border:none;font:inherit;text-align:left;padding:8px 12px;cursor:pointer;color:#14532d}
 .sb-fcnow .hd:hover{background:#dcfce7}.sb-fcnow .hd b{font-size:15px}.sb-fcnow .hd .n{font-size:15px;font-weight:bold;color:#15803d}
 .sb-fcnow .hd .dn{font-size:13px;color:#166534}.sb-fcnow .hd .lt{font-size:13px;color:#b91c1c;font-weight:bold}.sb-fcnow .hd .nx,.sb-fcnow .hd .sf{font-size:13px;color:#4b5b70}
+.sb-card .sb-na1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-all;text-overflow:clip}.sb-card .sb-na1 .nt{color:#334155}
+.sb-na-edit .hint{font-size:11.5px;color:#61728a}
+.sb-kpi.fc b{color:#15803d}
+.sb-fc.mm{border-color:#7c3aed;color:#6d28d9;background:#f5f3ff}.sb-fc.mm.late{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
+.sb-fcnow .hd select{font:inherit;font-size:13.5px;padding:2px 6px;border:1px solid #86efac;border-radius:6px;background:#fff;color:#14532d;cursor:pointer}
+.sb-fcnow .hd .mx{font-size:17px;font-weight:bold;color:#15803d}.sb-fcnow .hd .ld{font-size:14px;color:#14532d}
+.sb-fcnow b.ok,.sb-fcnow .ok b{color:#15803d}.sb-fcnow b.mid,.sb-fcnow .mid b{color:#b45309}.sb-fcnow b.ng,.sb-fcnow .ng b{color:#b91c1c}
+.sb-fcnow .sm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:8px 12px;background:#fff;border-top:1px solid #bbf7d0}
+.sb-fcnow .sm>div{border:1px solid #d1fae5;border-radius:8px;padding:6px 10px;background:#f8fffb;min-width:0}
+.sb-fcnow .sm small{display:block;font-size:12.5px;color:#4b5b70}.sb-fcnow .sm b{font-size:20px;color:#14532d}.sb-fcnow .sm .p{display:block;font-size:12.5px;color:#4b5b70}
+.sb-fcnow .sm .mx b{color:#15803d}
+.sb-fcnow .nt{font-size:12px;color:#61728a;padding:0 12px 8px;background:#fff}
+.sb-fcnow .sh.g{color:#166534;border-top:1px solid #eef1f5}.sb-fcnow .it .m{color:#b91c1c;font-weight:bold}
 .sb-fcnow .hd .tg{margin-left:auto;font-size:13px;color:#225d9c;border:1px solid #93b4d8;border-radius:6px;padding:1px 10px;background:#fff;white-space:nowrap}
-.sb-fcnow .bd{border-top:1px solid #bbf7d0;background:#fff;max-height:300px;overflow-y:auto}
+.sb-fcnow .bd{border-top:1px solid #bbf7d0;background:#fff;max-height:360px;overflow-y:auto}
 .sb-fcnow .it{display:grid;grid-template-columns:minmax(110px,1.4fr) 70px minmax(110px,1.2fr) 90px 110px auto;gap:8px;padding:6px 12px;border-bottom:1px solid #eef1f5;font-size:13.5px;align-items:center;cursor:pointer}
 .sb-fcnow .it:hover{background:#f5f9ff}.sb-fcnow .it:last-child{border-bottom:none}.sb-fcnow .it .a{text-align:right;font-weight:bold;color:#15803d}.sb-fcnow .it .fe{font:inherit;font-weight:bold;background:none;border:1px solid transparent;border-radius:6px;padding:1px 6px;cursor:pointer}.sb-fcnow .it .fe:hover{border-color:#86efac;background:#f0fdf4}
 .sb-fcnow .it.dn{color:#64748b}.sb-fcnow .it.dn .a{color:#64748b}.sb-fcnow .it .ok{color:#15803d;font-weight:bold}
 .sb-fcnow .it.lt{background:#fef2f2}.sb-fcnow .it.lt .m{color:#b91c1c;font-weight:bold}
 .sb-fcnow .sh{font-size:12.5px;font-weight:bold;color:#b91c1c;padding:6px 12px 2px;background:#fff}.sb-fcnow .em{font-size:13px;color:#61728a;padding:8px 12px}
-@media (max-width:760px){.sb-fcnow .it{grid-template-columns:1fr auto auto;}.sb-fcnow .it .x{display:none}}
+@media (max-width:760px){.sb-fcnow .it{grid-template-columns:1fr auto auto auto;}.sb-fcnow .it .x{display:none}.sb-fcnow .sm{grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px}.sb-fcnow .sm>div{padding:5px 8px}.sb-fcnow .sm b{font-size:17px}.sb-fcnow .sm small,.sb-fcnow .sm .p{font-size:11.5px}}
 .sb-na-edit{margin-top:4px;display:flex;flex-direction:column;gap:5px;cursor:default}
 .sb-na-edit .r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sb-na-edit input{font:inherit;font-size:13px;padding:5px 6px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box;max-width:100%}
@@ -374,8 +387,8 @@ function calc(c){
   score+=(w['放置日数']||0)*Math.min(1,idle/idleCap);
   score=Math.round(Math.max(0,Math.min(100,score)));
   const rank=rec&&rec.rank||'',bonus=rank?(SB.settings.ranks[rank]||0):0;
-  const fm=rec&&rec.fm||'',fa=rec&&rec.fa!=null?rec.fa:null,fcAmt=fa!=null?fa:(fee!=null?Math.round(fee/1000)/10:null);
-  return {c,rec,fm,fa,fcAmt,stage:s.stage,stageAt:s.at,manual:s.manual,auto:s.auto,miss:s.miss,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
+  const fm=rec&&rec.fm||'',fa=rec&&rec.fa!=null?rec.fa:null,fcAmt=fa,mm=rec&&rec.mm||''; /* 売上見込は各担当が手入力した金額だけ（自動では入れない） */
+  return {c,rec,fm,fa,fcAmt,mm,stage:s.stage,stageAt:s.at,manual:s.manual,auto:s.auto,miss:s.miss,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
 }
 function all(){return (data&&data.customers||[]).map(calc);}
 
@@ -383,13 +396,13 @@ function all(){return (data&&data.customers||[]).map(calc);}
 function loadBoard(force){
   if(SB.loading)return;SB.loading=true;const t0=performance.now();
   g('sbBoardMsg').textContent='営業ボードを読み込み中…';
-  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
+  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();loadGoalQuiet();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
   .withFailureHandler(e=>{SB.loading=false;g('sbBoardMsg').textContent='営業ボードを読み込めませんでした：'+(e.message||e)+'（顧客対応はそのまま使えます）';}).salesBoardLoad20261210(!!force);
 }
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
 function whenData(fn){if(hasData())fn();else setTimeout(()=>whenData(fn),200);}
 
-function refresh(){if(!SB.ready)return;try{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();if(SB.tab==='goal')renderGoal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
+function refresh(){if(!SB.ready)return;try{const ae=document.activeElement,typing=ae&&ae.closest&&ae.closest('#sbBoardView .sb-na-edit,#sbCalView .sb-na-edit');if(typing)SB.reRender=true;else{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();}if(SB.tab==='goal')renderGoal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
 /* 顧客対応画面（既存の一覧・顧客名）にタグを小さく添える。既存の描画が終わった後に足すだけ */
 function tagsOf(c){if(!SB.ready||!c)return [];const r=recOf(c);return r&&r.tags||[];}
 function tagSpans(tags){return tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}));}
@@ -485,25 +498,25 @@ function renderBoard(){
   const allRows=all(),rows=filtered(allRows);
   try{renderFcNow(allRows);}catch(e){console.error(e);}
   const live=rows.filter(x=>x.stage!=='見送り');
-  const sum=live.reduce((a,x)=>a+x.weighted,0);
+  const fcL=rows.filter(fcLive),sum=fcSum(fcL);
   const todayN=live.filter(x=>x.diff===0).length,overN=live.filter(x=>x.diff!=null&&x.diff<0).length;
   const now=new Date(Date.now()+JST),ym=now.getUTCFullYear()*12+now.getUTCMonth();
   const medN=rows.filter(x=>x.stage==='契約'&&x.stageAt&&(()=>{const d=new Date(x.stageAt+JST);return d.getUTCFullYear()*12+d.getUTCMonth()===ym;})()).length;
   const noPrice=live.filter(x=>x.price==null).length;
   if(SB.firstShown==null)SB.firstShown=performance.now()/1000;
-  g('sbBoardMsg').textContent='画面を開いてから表示まで '+SB.firstShown.toFixed(2)+'秒（ボードの読込 '+(SB.loadSec!=null?SB.loadSec.toFixed(2):'—')+'秒）｜ 価格未入力 '+noPrice+'件（加重見込みは想定価格が入った顧客だけで計算）';
-  g('sbKpis').replaceChildren(kpi('加重見込み売上（見送り除く）',yen(sum)),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('注力（優先度A）',live.filter(x=>prio(x.total)==='A').length+'件','warn'),kpi('優先度B',live.filter(x=>prio(x.total)==='B').length+'件','today'),kpi('今月の契約',medN+'件'));
-  const byStage=stages().filter(s=>s.name!=='見送り').map(s=>{const v=rows.filter(x=>x.stage===s.name).reduce((a,x)=>a+x.weighted,0);return el('span',{text:s.name+' '+yen(v)});});
-  const staffMap={};live.forEach(x=>{const k=x.c.staff||'未割当';staffMap[k]=(staffMap[k]||0)+x.weighted;});
-  g('sbSub').replaceChildren(el('div',null,[el('b',{text:'ステージ別 '}),...byStage]),el('div',null,[el('b',{text:'担当者別 '}),...Object.keys(staffMap).sort((a,b)=>staffMap[b]-staffMap[a]).map(k=>el('span',{text:k+' '+yen(staffMap[k])}))]));
+  g('sbBoardMsg').textContent='画面を開いてから表示まで '+SB.firstShown.toFixed(2)+'秒（ボードの読込 '+(SB.loadSec!=null?SB.loadSec.toFixed(2):'—')+'秒）｜ 売上見込が未入力 '+live.filter(x=>x.fa==null).length+'件（売上見込＝各担当が手入力した金額の合計。月は問わない／'+[...LOST_STAGES].join('・')+'・'+SALE_DONE+'済みは除く）';
+  g('sbKpis').replaceChildren(kpi('売上見込 MAX（手入力の合計・'+fcL.length+'件）',manV(sum),'fc'),kpi('今日かける',todayN+'件','today'),kpi('期限切れ',overN+'件','warn'),kpi('注力（優先度A）',live.filter(x=>prio(x.total)==='A').length+'件','warn'),kpi('優先度B',live.filter(x=>prio(x.total)==='B').length+'件','today'),kpi('今月の契約',medN+'件'));
+  const byStage=stages().filter(s=>!LOST_STAGES.has(s.name)).map(s=>{const l=rows.filter(x=>x.stage===s.name&&x.fa>0);return l.length?el('span',{text:s.name+' '+manV(fcSum(l))+'（'+l.length+'件）'}):null;}).filter(Boolean);
+  const staffMap={};fcL.forEach(x=>{const k=x.c.staff||'未割当';staffMap[k]=Math.round(((staffMap[k]||0)+x.fa)*10)/10;});
+  g('sbSub').replaceChildren(el('div',null,[el('b',{text:'売上見込（ステージ別） '}),...(byStage.length?byStage:[el('span',{text:'まだ入力がありません'})])]),el('div',null,[el('b',{text:'売上見込（担当者別） '}),...Object.keys(staffMap).sort((a,b)=>staffMap[b]-staffMap[a]).map(k=>el('span',{text:k+' '+manV(staffMap[k])}))]));
   g('sbCount').textContent='表示 '+rows.length+'件 ／ 顧客一覧 '+allRows.length+'件';
   const board=g('sbBoard');board.replaceChildren();
   let lg=g('sbPrioLegend');if(!lg){lg=el('div',{id:'sbPrioLegend',className:'sb-prio-legend'});board.before(lg);}
   lg.replaceChildren(el('b',{text:'カードの色＝対応優先度'}),el('span',null,[el('i',{style:'background:#fff1f1;border-color:#f3b2b2'}),'A 今すぐ注力']),el('span',null,[el('i',{style:'background:#fff7ec;border-color:#f6cf9c'}),'B 今週中に']),el('span',null,[el('i',{style:'background:#fff;border-color:#d9e1ea'}),'C 通常']),el('span',null,[el('i',{style:'background:#f7f9fb;border-color:#d9e1ea'}),'D 後回し可']),el('span',{text:'（期限切れ・見込み額・放置日数から自動計算。手動ランクAで加点）'}));
   stages().forEach(s=>{
     const list=rows.filter(x=>x.stage===s.name).sort((a,b)=>b.total-a.total||(a.nextDay??1e9)-(b.nextDay??1e9));
-    const amt=list.reduce((a,x)=>a+x.weighted,0);
-    const col=el('div',{className:'sb-col',style:'--c:'+s.color},[el('h3',null,[el('span',{text:s.name+'（'+list.length+'）'}),el('small',{text:'確度'+s.prob+'%\n'+yen(amt)})])]);
+    const fl=list.filter(x=>x.fa>0),amt=fcSum(fl);
+    const col=el('div',{className:'sb-col',style:'--c:'+s.color},[el('h3',null,[el('span',{text:s.name+'（'+list.length+'）'}),el('small',{text:fl.length?'売上見込 '+manV(amt)+'（'+fl.length+'件）':'売上見込 —',title:'この列で売上見込（手入力）が入っている客の合計'})])]);
     col.dataset.stage=s.name;
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
     col.addEventListener('dragleave',()=>col.classList.remove('over'));
@@ -517,100 +530,135 @@ function renderBoard(){
 /* ---------- 見込み月・見込み額をその場で入力（営業ボードのカード・今月の見込み客から） ---------- */
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');}
 function stopDrag(b){['mousedown','dragstart'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));return b;}
+function fcBtn(b,x){const open=e=>{e.stopPropagation();e.preventDefault();openFcPop(x.c.key,e.currentTarget);};b.classList.add('btn');b.setAttribute('role','button');b.tabIndex=0;b.title+=' ｜ 押すと変更';b.addEventListener('click',open);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e);});return stopDrag(b);}
 function fcChip(x){
-  const open=e=>{e.stopPropagation();e.preventDefault();openFcPop(x.c.key,e.currentTarget);};
-  if(x.fm){const b=fcBadge(x);b.classList.add('btn');b.setAttribute('role','button');b.tabIndex=0;b.title+=' ｜ 押すと見込みを変更';b.addEventListener('click',open);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e);});return stopDrag(b);}
+  const b=fcBadge(x);if(b)return fcBtn(b,x);
   if(LOST_STAGES.has(x.stage))return null;
-  return stopDrag(el('button',{type:'button',className:'sb-fc btn add',text:'＋見込み',title:x.c.name+'：見込み月・見込み額を入れる',onclick:open}));
+  return stopDrag(el('button',{type:'button',className:'sb-fc btn add',text:'＋売上見込',title:x.c.name+'：売上見込（金額）を入れる',onclick:e=>{e.stopPropagation();e.preventDefault();openFcPop(x.c.key,e.currentTarget);}}));
 }
+function mmChip(x){const b=mmBadge(x);return b?fcBtn(b,x):null;}
 function openFcPop(key,anchor){
-  const x=all().find(v=>v.c.key===key);if(!x)return;const c=x.c;
+  const x=all().find(v=>v.c.key===key);if(!x)return;const c=x.c,sell=GO_SIDE==='売り';
   closeQuickRec();
-  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'の見込みを入力'});
+  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'の売上見込を入力'});
   const mark=()=>{pop.dataset.dirty='1';};
-  const cur=curYm();
-  const fm=el('input',{type:'month','aria-label':'見込み月'});fm.value=x.fm||'';
-  const auto=x.fee!=null?Math.round(x.fee/1000)/10:null;
-  const fa=el('input',{type:'number',min:'0',step:'0.1','aria-label':'見込み額（万円）',placeholder:auto!=null?'空欄＝自動（'+auto+'）':'例：120'});fa.value=x.fa!=null?String(x.fa):'';
-  const qs=[['今月',0],['来月',1],['再来月',2],['3ヶ月後',3]].map(q=>{const v=ymAdd(cur,q[1]);return el('button',{type:'button',text:q[0]+'（'+Number(v.split('-')[1])+'月）',onclick:()=>{fm.value=v;mark();paint();fa.focus();}});});
-  const paint=()=>qs.forEach((b,i)=>b.classList.toggle('on',fm.value===ymAdd(cur,i)));
-  fm.addEventListener('input',()=>{mark();paint();});fa.addEventListener('input',mark);
+  const cur=curYm(),auto=x.fee!=null?Math.round(x.fee/1000)/10:null;
+  const fa=el('input',{type:'number',min:'0',step:'0.1','aria-label':'売上見込（万円）',placeholder:'例：120（空欄＝金額未定）'});fa.value=x.fa!=null?String(x.fa):'';fa.addEventListener('input',mark);
+  const monthPick=(val,label)=>{const inp=el('input',{type:'month','aria-label':label});inp.value=val||'';
+    const qs=[['今月',0],['来月',1],['再来月',2],['3ヶ月後',3]].map(q=>{const v=ymAdd(cur,q[1]);return el('button',{type:'button',text:q[0]+'（'+Number(v.split('-')[1])+'月）',onclick:()=>{inp.value=inp.value===v?'':v;mark();paint();}});});
+    const paint=()=>qs.forEach((b,i)=>b.classList.toggle('on',inp.value===ymAdd(cur,i)));
+    inp.addEventListener('input',()=>{mark();paint();});paint();
+    return {inp,box:el('div',null,[el('div',{className:'fcq'},qs),el('div',{style:'margin-top:6px'},[inp])])};};
+  const fm=monthPick(x.fm,'売上が立ちそうな月');
+  const mm=sell?monthPick(x.mm,'媒介見込み月'):null,mmDone=sell&&MAIN.indexOf(x.stage)>=MAIN.indexOf('媒介取得');
   const msg=el('span',{className:'sb-msg'});
   const send=(ch,label)=>{if(!Object.keys(ch).length){msg.className='sb-msg';msg.textContent='変更はありません';return;}
     go.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
     saveSb(c,ch,err=>{go.disabled=false;if(err){msg.className='sb-msg err';msg.textContent='保存できませんでした。入力は残しています';return;}closeQuickRec();},true);
     toast(c.name+'：'+label);};
   const go=el('button',{type:'button',className:'go',text:'保存',onclick:()=>{
-    const av=fa.value.trim();if(av!==''&&!(Number(av)>=0)){msg.className='sb-msg err';msg.textContent='見込み額は数字（万円）で入力してください';fa.focus();return;}
-    if(!fm.value&&av!==''){msg.className='sb-msg err';msg.textContent='見込み月を選んでください';fm.focus();return;}
-    const ch={};if(fm.value!==(x.fm||''))ch.forecastMonth=fm.value;if(av!==(x.fa!=null?String(x.fa):''))ch.forecastAmount=av;
-    send(ch,fm.value?'見込み '+Number(fm.value.split('-')[1])+'月／'+(av!==''?av+'万円':auto!=null?auto+'万円（自動）':'金額なし')+' を保存しています…':'見込みを消しています…');}});
-  const clr=x.fm||x.fa!=null?el('button',{type:'button',className:'clr',text:'見込みを消す',onclick:()=>send({forecastMonth:'',forecastAmount:''},'見込みを消しています…')}):null;
-  pop.append(
-    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　見込み'}),el('div',{className:'cur',text:(c.staff||'担当未割当')+' ｜ '+x.stage+(x.fm?' ｜ 今：'+x.fm.replace('-','/')+'・'+manV(x.fcAmt):' ｜ 今：未設定')})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
-    el('label',{text:GO_SIDE==='売り'?'見込み月（媒介が取れそうな月・売上が立つ月）':'見込み月（契約・売上が立ちそうな月）'}),el('div',{className:'fcq'},qs),el('div',{style:'margin-top:6px'},[fm]),
-    el('label',{text:'見込み額（万円）'}),fa,el('div',{className:'hint',text:auto!=null?'空欄なら想定価格からの見込み手数料（'+auto+'万円）で計算します':'想定価格が未入力です。金額を入れてください'}),
-    el('div',{className:'ft'},[go,clr,el('button',{type:'button',className:'sub',text:'詳細を開く',onclick:()=>{closeQuickRec();openDrawer(c.key);}}),msg]));
-  paint();
+    const av=fa.value.trim();if(av!==''&&!(Number(av)>=0)){msg.className='sb-msg err';msg.textContent='売上見込は数字（万円）で入力してください';fa.focus();return;}
+    const ch={};if(fm.inp.value!==(x.fm||''))ch.forecastMonth=fm.inp.value;if(av!==(x.fa!=null?String(x.fa):''))ch.forecastAmount=av;
+    if(mm&&mm.inp.value!==(x.mm||''))ch.mediationMonth=mm.inp.value;
+    const parts=[];if('forecastMonth' in ch||'forecastAmount' in ch)parts.push(av===''&&!fm.inp.value?'売上見込を消す':'売上見込 '+(av!==''?av+'万円':'金額未定')+(fm.inp.value?'（'+Number(fm.inp.value.split('-')[1])+'月）':''));
+    if(mm&&'mediationMonth' in ch)parts.push(mm.inp.value?'媒介見込 '+Number(mm.inp.value.split('-')[1])+'月':'媒介見込み月を消す');
+    send(ch,parts.join('・')+' を保存しています…');}});
+  const clr=x.fm||x.fa!=null?el('button',{type:'button',className:'clr',text:'売上見込を消す',onclick:()=>send({forecastMonth:'',forecastAmount:''},'売上見込を消しています…')}):null;
+  const now=(x.fa!=null||x.fm?'売上見込 '+(x.fa!=null?manV(x.fa):'金額未定')+(x.fm?'（'+x.fm.replace('-','/')+'）':''):'売上見込 未入力')+(sell&&x.mm?' ｜ 媒介見込 '+x.mm.replace('-','/'):'');
+  pop.append(...[
+    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　売上見込'}),el('div',{className:'cur',text:(c.staff||'担当未割当')+' ｜ '+x.stage+' ｜ 今：'+now})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
+    el('label',{text:'売上見込（万円）＝この客で立ちそうな売上（手数料）'}),fa,el('div',{className:'hint',text:auto!=null?'参考：想定価格からの見込み手数料は 約'+auto+'万円（自動では入りません）':'わかる範囲の金額で大丈夫です'}),
+    el('label',{text:'売上が立ちそうな月（わかれば・空欄でもOK）'}),fm.box,
+    sell?el('label',{text:mmDone?'媒介見込み月（すでに「'+x.stage+'」です）':'媒介見込み月（契約を預かれそうな月）'}):null,sell?mm.box:null,
+    el('div',{className:'ft'},[go,clr,el('button',{type:'button',className:'sub',text:'詳細を開く',onclick:()=>{closeQuickRec();openDrawer(c.key);}}),msg])].filter(Boolean));
   pop.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeQuickRec();if(e.key==='Enter'&&e.target.tagName==='INPUT')go.click();});
   ['click','dragstart'].forEach(ev=>pop.addEventListener(ev,e=>e.stopPropagation()));
   document.body.append(pop);
-  const W=Math.min(360,window.innerWidth-16);pop.style.width=W+'px';
+  const W=Math.min(380,window.innerWidth-16);pop.style.width=W+'px';
   if(window.innerWidth<=760)pop.classList.add('sheet');
   else if(!anchor||!anchor.isConnected)pop.classList.add('center');
   else{const r=anchor.getBoundingClientRect(),h=pop.offsetHeight;let top=r.bottom+6;if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-6);
     pop.style.top=top+'px';pop.style.left=Math.min(Math.max(8,r.left),window.innerWidth-W-8)+'px';}
-  setTimeout(()=>{document.addEventListener('mousedown',qrOutside,true);(x.fm?fa:qs[0]).focus();},0);
+  setTimeout(()=>{document.addEventListener('mousedown',qrOutside,true);fa.focus();},0);
 }
 
-/* ---------- 今月の見込み客（営業ボード上部・表示／非表示） ---------- */
-let FCN_OPEN=null;
+/* ---------- 売上見込（営業ボード上部・表示／非表示）：担当者で絞る・目標に対して何万／何％着地か（売＋買） ---------- */
+let FCN_OPEN=null,FCN_STAFF=null;
 function fcNowOpen(){if(FCN_OPEN!=null)return FCN_OPEN;try{return localStorage.getItem('sbFcNow')!=='0';}catch(e){return true;}}
+function fcNowStaff(){if(FCN_STAFF!=null)return FCN_STAFF;try{return localStorage.getItem('sbFcNowStaff')||'';}catch(e){return '';}}
+function fcNowGoal(){try{return GO.data&&!GO.data.err?goalModel():null;}catch(e){console.error(e);return null;}}
 function renderFcNow(allRows){
   const box=g('sbFcNow');if(!box)return;
-  const sell=GO_SIDE==='売り',DONE=sell?'媒介取得':'契約',title=sell?'媒介契約が結べそうな客':'お金になりそうな客（契約見込み）';
-  const cur=curYm(),[y,m]=cur.split('-').map(Number),nx=m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0');
-  const base=allRows.filter(x=>x.fm&&!LOST_STAGES.has(x.stage)&&staffOk(x));
-  const isDone=x=>x.stage===DONE;
-  const now=base.filter(x=>x.fm===cur).sort((a,b)=>isDone(a)-isDone(b)||(b.fcAmt||0)-(a.fcAmt||0));
-  const late=base.filter(x=>x.fm<cur&&!isDone(x)).sort((a,b)=>a.fm<b.fm?-1:a.fm>b.fm?1:(b.fcAmt||0)-(a.fcAmt||0));
-  const next=base.filter(x=>x.fm===nx);
-  const sum=l=>l.reduce((a,x)=>a+(x.fcAmt||0),0),done=now.filter(isDone);
-  const fsEl=g('sbFStaff'),fsLab=fsEl&&fsEl.value?(fsEl.selectedOptions[0]||{}).text||fsEl.value:'全員';
+  const sell=GO_SIDE==='売り',cur=curYm(),[Y,Mo]=cur.split('-').map(Number);
+  const M=fcNowGoal(),hide=new Set([...(SB.hide||[]),...(M?M.hide:[])]);
+  const vis=[...new Set([...allRows.map(x=>x.c.staff).filter(v=>v&&!hide.has(v)),...(M?M.staff:[])])].sort();
+  let fs=fcNowStaff();if(fs&&fs!==GO_ETC&&!vis.includes(fs))fs='';
+  const isMine=st=>!fs||(fs===GO_ETC?(!st||!vis.includes(st)):st===fs);
+  const mine=allRows.filter(x=>isMine(x.c.staff));
+  /* 売上見込（手入力の合計・月は問わない） */
+  const own=mine.filter(fcLive),ownSum=fcSum(own);
+  const oth=M?(GO.data.snap||[]).filter(v=>v.side===GO_OTHER&&v.kind==='見込み合計'&&isMine(v.staff)):[];
+  const othSum=Math.round(oth.reduce((a,v)=>a+(v.amt||0),0)*10)/10,othN=oth.reduce((a,v)=>a+(v.n||0),0),othAt=oth.map(v=>v.at).sort().pop();
+  const max=Math.round((ownSum+othSum)*10)/10;
+  /* 目標・実績（今月と今年）。全員＝店舗目標、担当者＝その人の目標 */
+  const yms=Array.from({length:12},(_,i)=>Y+'-'+String(i+1).padStart(2,'0'));
+  const tgtOf=ymL=>{if(!M)return null;let v=null;ymL.forEach(ym=>{let t=fs?gv(M,ym,fs,'target').v:gv(M,ym,GO_STORE,'target').v;if(!fs&&t==null)t=gsum(M,[ym],M.staff,'target').v;if(t!=null)v=(v||0)+t;});return v;};
+  const actOf=ymL=>M?gsum(M,ymL,fs?[fs]:[...M.staff,GO_ETC],'act').v:null;
+  const tM=tgtOf([cur]),aM=actOf([cur]),tY=tgtOf(yms),aY=actOf(yms);
+  const pct=(a,t)=>t?Math.round(((a||0)+max)/t*100):null;
+  const pM=pct(aM,tM),pY=pct(aY,tY);
+  const pc=p=>p==null?'':p>=100?'ok':p>=70?'mid':'ng';
   const open=fcNowOpen();
-  box.hidden=false;
-  const hd=el('button',{type:'button',className:'hd','aria-expanded':String(open),title:open?'押すと隠す':'押すと一覧を表示',onclick:()=>{FCN_OPEN=!open;try{localStorage.setItem('sbFcNow',open?'0':'1');}catch(e){}renderFcNow(all());}},[
-    el('b',{text:'🤝 今月（'+m+'月）'+title+'（'+GO_SIDE+'）'}),
-    el('span',{className:'n',text:now.length+'件・'+manV(Math.round(sum(now)*10)/10)}),
-    done.length?el('span',{className:'dn',text:'うち'+DONE+'済み '+done.length+'件'}):null,
-    late.length?el('span',{className:'lt',text:'見込み月を過ぎたまま '+late.length+'件'}):null,
-    el('span',{className:'nx',text:'来月 '+next.length+'件・'+manV(Math.round(sum(next)*10)/10)}),
-    el('span',{className:'sf',text:'担当：'+fsLab}),
+  const ss=el('select',{'aria-label':'売上見込の担当者',title:'担当者で絞る（ボードの絞り込みとは別）',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();FCN_STAFF=ss.value;try{localStorage.setItem('sbFcNowStaff',ss.value);}catch(er){}renderFcNow(all());}});
+  ss.add(new Option('全員（店舗）',''));vis.forEach(v=>ss.add(new Option(v,v)));ss.add(new Option(GO_ETC_L+'・未割当',GO_ETC));ss.value=fs;
+  const tog=()=>{FCN_OPEN=!open;try{localStorage.setItem('sbFcNow',open?'0':'1');}catch(e){}renderFcNow(all());};
+  const hd=el('div',{className:'hd',role:'button',tabIndex:0,'aria-expanded':String(open),title:open?'押すと隠す':'押すと中身を表示',onclick:tog,onkeydown:e=>{if(e.target===hd&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tog();}}},[
+    el('b',{text:'💰 売上見込（売＋買）'}),ss,
+    el('span',{className:'mx',text:'MAX '+manV(max)}),
+    el('span',{className:'n',text:'（売り '+manV(sell?ownSum:othSum)+'＋買い '+manV(sell?othSum:ownSum)+'）'}),
+    M?el('span',{className:'ld',title:'着地見込み＝今月の実績＋売上見込（MAX）'},[Mo+'月目標 '+manV(tM)+' → 着地見込み ',el('b',{className:pc(pM),text:pM==null?'目標未設定':pM+'%'})]):el('span',{className:'ld',text:GO.loading?'目標を読み込み中…':'目標は「売上目標」タブで確認'}),
     el('span',{className:'tg',text:open?'隠す ▲':'表示 ▼'})]);
+  box.hidden=false;
   if(!open){box.replaceChildren(hd);return;}
-  const row=(x,kind)=>el('div',{className:'it'+(kind?' '+kind:''),title:'押すと詳細を表示',onclick:()=>openDrawer(x.c.key)},[
+  const stat=(k,v,sub,cls)=>el('div',{className:cls||''},[el('small',{text:k}),el('b',{text:v}),sub?el('span',{className:'p',text:sub}):null]);
+  const who=fs?(fs===GO_ETC?GO_ETC_L:fs):'店舗';
+  const sm=el('div',{className:'sm'},[
+    stat('売上見込 MAX（売＋買・'+(own.length+othN)+'件）',manV(max),'売り '+manV(sell?ownSum:othSum)+' ／ 買い '+manV(sell?othSum:ownSum),'mx'),
+    stat(Mo+'月の目標（'+who+'）',M?manV(tM):'—',M?'実績 '+manV(aM):''),
+    stat(Mo+'月の着地見込み',M?manV(Math.round(((aM||0)+max)*10)/10):'—',pM==null?(M?'目標未設定':''):'目標の '+pM+'%','ld '+pc(pM)),
+    stat(Y+'年の着地見込み',M?manV(Math.round(((aY||0)+max)*10)/10):'—',pY==null?(M?'目標未設定':''):'年間目標 '+manV(tY)+' の '+pY+'%（実績 '+manV(aY)+'）','ld '+pc(pY))]);
+  const nt=el('div',{className:'nt',text:'売上見込＝各担当が手入力した金額の合計（月は問わない・'+[...LOST_STAGES].join('／')+'・'+SALE_DONE+'済みは除く）。着地見込み＝実績＋売上見込。'+GO_OTHER+'の数字は'+GO_OTHER+'の営業ボードを最後に開いた時点'+(othAt?'（'+othAt+'）':'（まだ届いていません）')+'。'});
+  const row=(x,kind,mon)=>el('div',{className:'it'+(kind?' '+kind:''),title:'押すと詳細を表示',onclick:()=>openDrawer(x.c.key)},[
     el('b',{text:x.c.name}),el('span',{className:'x',text:x.c.staff||'未割当'}),
-    el('span',{className:'x'+(isDone(x)?' ok':''),text:isDone(x)?'✓ '+x.stage:x.stage}),
-    el('span',{className:'x'+(kind==='lt'?' m':''),text:kind==='lt'?'見込 '+x.fm.replace('-','/'):(x.nextDay!=null?'NA '+dayStr(x.nextDay).slice(5):'NA —')}),
-    stopDrag(el('button',{type:'button',className:'a fe',text:manV(x.fcAmt)+' ✎',title:'押すと見込み月・額を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),qrBtn(x.c,'＋記録')]);
+    el('span',{className:'x'+(kind==='dn'?' ok':''),text:kind==='dn'?'✓ '+x.stage:x.stage}),
+    el('span',{className:kind==='lt'?'m':'',text:mon}),
+    stopDrag(el('button',{type:'button',className:'a fe',text:(x.fa!=null?manV(x.fa):'金額未定')+' ✎',title:'押すと売上見込を変更',onclick:e=>{e.stopPropagation();openFcPop(x.c.key,e.currentTarget);}})),qrBtn(x.c,'＋対応内容更新')]);
+  const mon=ym=>ym?(ym===cur?'今月':ym.replace('-','/'))+(ym<cur?'（過ぎた）':''):'月未定';
   const bd=el('div',{className:'bd'});
-  if(now.length)now.forEach(x=>bd.append(row(x,isDone(x)?'dn':'')));
-  else bd.append(el('div',{className:'em',text:'今月の見込み客はまだいません。顧客を開いて「見込み月」に今月を入れると、ここに出ます。'}));
-  if(late.length){bd.append(el('div',{className:'sh',text:'見込み月を過ぎたまま（月の見直しか、ステージの更新を）'}));late.forEach(x=>bd.append(row(x,'lt')));}
-  box.replaceChildren(hd,bd);
+  const list=own.slice().sort((a,b)=>(b.fa||0)-(a.fa||0));
+  bd.append(el('div',{className:'sh g',text:'売上見込が入っている'+GO_SIDE+'の客（'+list.length+'件・'+manV(ownSum)+'）'}));
+  if(list.length)list.forEach(x=>bd.append(row(x,x.fm&&x.fm<cur?'lt':'',mon(x.fm))));
+  else bd.append(el('div',{className:'em',text:'まだありません。カードの「＋売上見込」から金額を入れると、ここに出ます。'}));
+  if(sell){const MI=MAIN.indexOf('媒介取得'),med=mine.filter(x=>x.mm&&x.mm<=cur&&!LOST_STAGES.has(x.stage)&&(x.mm===cur||MAIN.indexOf(x.stage)<MI)).sort((a,b)=>(MAIN.indexOf(b.stage)>=MI)-(MAIN.indexOf(a.stage)>=MI)||(a.mm<b.mm?-1:a.mm>b.mm?1:0));
+    const got=med.filter(x=>MAIN.indexOf(x.stage)>=MI).length;
+    bd.append(el('div',{className:'sh g',text:'今月（'+Mo+'月）の媒介見込＝契約を預かれそうな客（'+med.length+'件'+(got?'・うち取得済み '+got+'件':'')+'）'}));
+    if(med.length)med.forEach(x=>{const done=MAIN.indexOf(x.stage)>=MI;bd.append(row(x,done?'dn':x.mm<cur?'lt':'','媒介 '+mon(x.mm)));});
+    else bd.append(el('div',{className:'em',text:'まだありません。「＋売上見込」の画面で「媒介見込み月」を入れると、ここに出ます。'}));}
+  box.replaceChildren(hd,sm,nt,bd);
 }
 function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
   saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
 function card(x,s){
-  const c=x.c;const naJob=naShort(c.nextContent);const next=x.nextDay==null?el('span',{text:'NA：—'+(naJob?'・'+naJob:'')}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',title:c.nextContent||'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(naJob?'・'+naJob:'')});
+  const c=x.c;const naTxt=String(c.nextContent||'').replace(/\s+/g,' ').trim();
+  const next=el('span',{title:naTxt?'NA：'+(c.next||'日付なし')+'　'+naTxt+'（押すと変更）':'押すとNAを入力'},[x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(x.diff<0?' '+(-x.diff)+'日経過':'')}),naTxt?el('span',{className:'nt',text:'・'+naTxt}):null]);
   const sel=el('select',{'aria-label':'ステージを変更',onclick:e=>e.stopPropagation(),onchange:e=>{e.stopPropagation();moveStage(x,sel.value);}});
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
   const d=el('div',{className:'sb-card p-'+prio(x.total),style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
-    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋記録'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
+    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[qrBtn(c,'＋対応内容更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     naSlot,
-    (showMedia(c)||x.tags.length||x.fm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
+    (showMedia(c)||x.tags.length||x.fm||x.fa!=null||x.mm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
     sel]);
   naSlot.replaceWith(naLine(c,d,next,'sb-na1'));
   d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';});
@@ -620,7 +668,7 @@ function card(x,s){
 /* ---------- カレンダー ---------- */
 const NA_SHORT=[[/^初回架電/,'初回架電'],[/内覧結果/,'内覧結果確認'],[/ヒアリング完了/,'ヒアリング・内覧打診'],[/^反応確認/,'反応確認・内覧打診'],[/新着物件/,'新着物件案内'],[/内覧日時/,'内覧日時確定'],[/^内覧実施/,'内覧実施'],[/再架電.*(SMS|メール)/,'再架電・メール'],[/追客メール/,'メール'],[/フォロー架電/,'フォロー架電'],[/内覧.*(日程|調整)|日程.*内覧/,'内覧調整'],[/内覧/,'内覧'],[/物件(提案|資料)|資料送付/,'物件提案'],[/ローン|事前審査/,'ローン審査'],[/申込|買付/,'申込'],[/ヒアリング/,'ヒアリング'],[/SMS/,'SMS確認'],[/メール内容|メール.*確認/,'メール確認'],[/連絡先/,'連絡先確認'],[/^再架電/,'再架電']];
 function naShort(t){t=String(t||'').replace(/\s+/g,'');const hd=t.split(/[／｜]/)[0];if(hd&&hd!==t&&hd.length<=10)return hd;for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
-function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-chip',style:'--c:'+stageObj(x.stage).color,title:x.c.name+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+(x.c.nextContent||''),onclick:e=>{e.stopPropagation();openDrawer(x.c.key);}},[el('span',{className:na?'nm':'',text:label||x.c.name,style:'overflow:hidden;text-overflow:ellipsis'}),na&&x.c.nextContent?el('span',{className:'na',text:'NA：'+naShort(x.c.nextContent)}):null,el('span',{className:'sb-pr sb-pr-'+p,text:p}),qrBtn(x.c,'＋')]);}
+function chip(x,label,na){const p=prio(x.total);return el('span',{className:'sb-chip',style:'--c:'+stageObj(x.stage).color,title:x.c.name+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+(x.c.nextContent||''),onclick:e=>{e.stopPropagation();openDrawer(x.c.key);}},[el('span',{className:na?'nm':'',text:label||x.c.name,style:'overflow:hidden;text-overflow:ellipsis'}),na&&x.c.nextContent?el('span',{className:'na',text:'NA：'+String(x.c.nextContent).replace(/\s+/g,' ').trim()}):null,el('span',{className:'sb-pr sb-pr-'+p,text:p}),qrBtn(x.c,'＋')]);}
 function renderCal(){
   const allR=all(),rows=allR.filter(x=>staffOk(x)&&(!SB.q||matchQ(x.c))),td=todayDay();calHits(allR);const fsv=g('sbFStaff').value;
   if(SB.cal.anchor==null)SB.cal.anchor=td;
@@ -676,7 +724,8 @@ function buildSales(body,c,after){
   price.value=x.price!=null?String(Math.round(x.price/10000*10)/10):'';
   const rankSel=el('select',{id:pre+'Rank',onchange:mark});[['','なし'],['A','A（+'+(SB.settings.ranks.A||0)+'）'],['B','B（'+(SB.settings.ranks.B||0)+'）'],['C','C（'+(SB.settings.ranks.C||0)+'）']].forEach(o=>rankSel.add(new Option(o[1],o[0])));rankSel.value=x.rank;
   const fcM=el('input',{type:'month',id:pre+'FcM',oninput:mark,'aria-label':'見込み月'});fcM.value=x.fm||'';
-  const fcA=el('input',{type:'number',id:pre+'FcA',min:'0',step:'0.1',placeholder:x.fee!=null?'空欄＝自動（'+(Math.round(x.fee/1000)/10)+'）':'例：120',oninput:mark});fcA.value=x.fa!=null?String(x.fa):'';
+  const fcA=el('input',{type:'number',id:pre+'FcA',min:'0',step:'0.1',placeholder:'例：120（空欄＝金額未定）',oninput:mark});fcA.value=x.fa!=null?String(x.fa):'';
+  const mmI=el('input',{type:'month',id:pre+'MmM',oninput:mark,'aria-label':'媒介見込み月'});mmI.value=x.mm||'';
   const names=[...new Set(SB.settings.tags.map(t=>t.name).concat(x.tags))];
   const chips=el('div',{className:'sb-tags'});
   const showChips=()=>{const on=[...body.querySelectorAll('.sbTagCb:checked')].map(e=>e.value);chips.replaceChildren(...(on.length?on.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t})):[el('span',{className:'sb-sub',text:'タグなし'})]));};
@@ -693,6 +742,7 @@ function buildSales(body,c,after){
     const fav=fcA.value.trim();if(fav!==''&&!(Number(fav)>=0)){msg.className='sb-msg err';msg.textContent='見込み額は数字（万円）で入力してください';return;}
     if(fcM.value!==(x.fm||''))ch.forecastMonth=fcM.value;
     if(fav!==(x.fa!=null?String(x.fa):''))ch.forecastAmount=fav;
+    if(GO_SIDE==='売り'&&mmI.value!==(x.mm||''))ch.mediationMonth=mmI.value;
     if(!Object.keys(ch).length){msg.className='sb-msg';msg.textContent='変更はありません';return;}
     btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
     saveSb(c,ch,err=>{btn.disabled=false;if(err){msg.className='sb-msg err';msg.textContent='保存できませんでした。入力は残しています';return;}body.dataset.dirty='';after();});
@@ -700,13 +750,13 @@ function buildSales(body,c,after){
   const lc=SB.settings.lowCost;
   body.replaceChildren(
     el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'Stage',text:'ステージ'}),stageSel]),el('div',null,[el('label',{htmlFor:pre+'Price',text:'想定価格（万円）'}),price]),el('div',null,[el('label',{htmlFor:pre+'Rank',text:'手動ランク'}),rankSel])]),
-    el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'FcM',text:'見込み月（売上が立つ月）'}),fcM]),el('div',null,[el('label',{htmlFor:pre+'FcA',text:'見込み額（万円）'}),fcA])]),
+    el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:pre+'FcA',text:'売上見込（万円・手入力）'}),fcA]),el('div',null,[el('label',{htmlFor:pre+'FcM',text:'売上が立ちそうな月（わかれば）'}),fcM]),GO_SIDE==='売り'?el('div',null,[el('label',{htmlFor:pre+'MmM',text:'媒介見込み月（契約を預かれそうな月）'}),mmI]):null]),
     el('label',{text:'タグ'}),chips,pick,
     el('div',{className:'sb-calc'},[
-      el('div',{text:'ステージ：'+x.stage+(x.manual?'（手動）':'（自動'+(x.auto?'：'+x.auto:'')+'）')+' ｜ 確度 '+Math.round(x.prob*100)+'%'}),
+      el('div',{text:'ステージ：'+x.stage+(x.manual?'（手動）':'（自動'+(x.auto?'：'+x.auto:'')+'）')}),
       el('div',{text:'想定価格：'+man(x.price)+'（根拠：'+x.priceBasis+'）'}),
-      el('div',{text:'見込み：'+(x.fm?x.fm.replace('-','年')+'月 ／ '+manV(x.fcAmt)+(x.fa==null?'（自動＝見込み手数料）':'（手入力）'):'未設定（見込み月を入れると「売上目標」タブに反映）')}),
-      el('div',{text:'見込み手数料（税別・片手）：'+yen(x.fee)+(lc.on?' ｜ 低廉特例ON':'')+' ｜ 加重見込み：'+yen(x.weighted)}),
+      el('div',{text:'売上見込：'+(x.fa!=null?manV(x.fa):'金額未定')+' ｜ '+(x.fm?x.fm.replace('-','年')+'月':'月未定（月を入れると「売上目標」タブにも出ます）')+(GO_SIDE==='売り'&&x.mm?' ｜ 媒介見込 '+x.mm.replace('-','年')+'月':'')}),
+      el('div',{text:'参考：想定価格からの見込み手数料（税別・片手）：'+yen(x.fee)+(lc.on?' ｜ 低廉特例ON':'')}),
       el('div',{text:'対応優先度：'+prio(x.total)+'（スコア'+x.total+'）｜ 内訳 '+x.score+(x.rank?' ＋ ランク'+x.rank+'（'+(SB.settings.ranks[x.rank]||0)+'）＝ '+x.total:'')+' ｜ 最終接触から '+x.idle+'日'})]),
     el('div',null,[btn,msg]));
   showChips();
@@ -775,9 +825,15 @@ function moMonth(body,{r,A,S,sIdx,keys},m){const V=S||A;const o=V[m]||moBlank(),
 /* ---------- 見込み（月・金額） ---------- */
 function manV(v){return v==null?'—':(Math.round(v*10)/10).toLocaleString('ja-JP')+'万円';}
 function curYm(){const d=new Date(Date.now()+JST);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');}
-function fcBadge(x){if(!x.fm)return null;const late=x.fm<curYm()&&!LOST_STAGES.has(x.stage);const m=x.fm.split('-');
-  return el('span',{className:'sb-fc'+(late?' late':''),title:'見込み：'+m[0]+'年'+Number(m[1])+'月 ／ '+manV(x.fcAmt)+(x.fa==null?'（自動）':'')+(late?' ｜ 見込み月を過ぎています':''),text:'見込 '+Number(m[1])+'月'+(x.fcAmt!=null?'/'+(Math.round(x.fcAmt*10)/10)+'万':'')});}
+function fcBadge(x){if(!x.fm&&x.fa==null)return null;const late=!!x.fm&&x.fm<curYm()&&!LOST_STAGES.has(x.stage)&&x.stage!==SALE_DONE;const m=x.fm?x.fm.split('-'):null;
+  return el('span',{className:'sb-fc'+(late?' late':''),title:'売上見込：'+(x.fa!=null?manV(x.fa):'金額未定')+' ｜ '+(m?m[0]+'年'+Number(m[1])+'月':'月未定')+(late?' ｜ 見込み月を過ぎています':''),text:'売上見込 '+(x.fa!=null?(Math.round(x.fa*10)/10)+'万':'金額未定')+(m?'/'+Number(m[1])+'月':'')});}
+/* 媒介見込み月（売り：契約を預かれそうな月）。媒介取得より前のステージだけ出す */
+function mmBadge(x){if(GO_SIDE!=='売り'||!x.mm||LOST_STAGES.has(x.stage)||MAIN.indexOf(x.stage)>=MAIN.indexOf('媒介取得'))return null;const late=x.mm<curYm(),m=x.mm.split('-');
+  return el('span',{className:'sb-fc mm'+(late?' late':''),title:'媒介見込み月（契約を預かれそうな月）：'+m[0]+'年'+Number(m[1])+'月'+(late?' ｜ 月を過ぎています':''),text:'媒介見込 '+Number(m[1])+'月'});}
 const LOST_STAGES=new Set(['失注','見送り']);
+const SALE_DONE=(typeof MAIN!=='undefined'&&MAIN.includes('成約'))?'成約':'契約'; /* 売上が立った（＝実績側）ステージ */
+function fcLive(x){return x.fa!=null&&x.fa>0&&!LOST_STAGES.has(x.stage)&&x.stage!==SALE_DONE;}
+function fcSum(l){return Math.round(l.reduce((a,x)=>a+(x.fa||0),0)*10)/10;}
 /* ---------- 売上目標（売り・買い共通：担当者×月の 目標・実績・見込み） ---------- */
 const GO_SIDE='買い',GO_OTHER=GO_SIDE==='売り'?'買い':'売り';
 const GO_STORE='店舗全体',GO_ETC='その他',GO_ETC_L='その他（退職者など）';
@@ -794,9 +850,18 @@ function loadGoal(force){
 function goOwnFc(){if(!(SB.ready&&hasData()))return null;const m={};
   all().forEach(x=>{if(!x.fm||LOST_STAGES.has(x.stage))return;const st=x.c.staff||'未割当',k=x.fm+'|'+st,o=m[k]||(m[k]={ym:x.fm,staff:st,amt:0,n:0});o.n++;o.amt+=x.fcAmt||0;});
   return Object.values(m).map(o=>({ym:o.ym,staff:o.staff,amt:Math.round(o.amt*10)/10,n:o.n})).sort((p,q)=>(p.ym+p.staff)<(q.ym+q.staff)?-1:1);}
-function goSyncFc(){const items=goOwnFc();if(!items)return;const k=JSON.stringify(items);if(k===GO.fcSent)return;
-  if(GO.data&&!GO.data.err){const cur=(GO.data.snap||[]).filter(v=>v.side===GO_SIDE&&v.kind==='見込み').map(v=>({ym:v.ym,staff:v.staff,amt:v.amt,n:v.n})).sort((p,q)=>(p.ym+p.staff)<(q.ym+q.staff)?-1:1);if(JSON.stringify(cur)===k){GO.fcSent=k;return;}}
-  GO.fcSent=k;google.script.run.withSuccessHandler(r=>{if(GO.data&&r&&r.snap){GO.data.snap=r.snap;if(SB.tab==='goal')renderGoal();}}).withFailureHandler(()=>{GO.fcSent='';}).salesGoalFcSync20261214({items});}
+function goOwnTotal(){if(!(SB.ready&&hasData()))return null;const m={};
+  all().forEach(x=>{if(!fcLive(x))return;const st=x.c.staff||'未割当',o=m[st]||(m[st]={staff:st,amt:0,n:0});o.n++;o.amt+=x.fa;});
+  return Object.values(m).map(o=>({staff:o.staff,amt:Math.round(o.amt*10)/10,n:o.n})).sort((p,q)=>p.staff<q.staff?-1:p.staff>q.staff?1:0);}
+function goSyncFc(){const items=goOwnFc();if(!items)return;const total=goOwnTotal()||[];const k=JSON.stringify([items,total]);if(k===GO.fcSent)return;
+  if(GO.data&&!GO.data.err){const sn=GO.data.snap||[];const cur=sn.filter(v=>v.side===GO_SIDE&&v.kind==='見込み').map(v=>({ym:v.ym,staff:v.staff,amt:v.amt,n:v.n})).sort((p,q)=>(p.ym+p.staff)<(q.ym+q.staff)?-1:1);
+    const tot=sn.filter(v=>v.side===GO_SIDE&&v.kind==='見込み合計'&&v.ym===curYm()).map(v=>({staff:v.staff,amt:v.amt,n:v.n})).sort((p,q)=>p.staff<q.staff?-1:p.staff>q.staff?1:0);
+    if(JSON.stringify([cur,tot])===k){GO.fcSent=k;return;}}
+  GO.fcSent=k;google.script.run.withSuccessHandler(r=>{if(GO.data&&r&&r.snap){GO.data.snap=r.snap;if(SB.tab==='goal')renderGoal();}}).withFailureHandler(()=>{GO.fcSent='';}).salesGoalFcSync20261214({items,total});}
+/* 営業ボードを開いたら売上目標も裏で読む（上部の「売上見込」に目標・実績・もう片方の見込みを出すため） */
+function loadGoalQuiet(){if(GO.data||GO.loading)return;GO.loading=true;
+  google.script.run.withSuccessHandler(r=>{GO.loading=false;GO.data=r;goSyncFc();if(SB.tab==='goal')renderGoal();else if(SB.tab==='board'){try{renderFcNow(all());}catch(e){console.error(e);}}})
+    .withFailureHandler(()=>{GO.loading=false;}).salesGoalLoad20261214();}
 function goSyncSoon(){clearTimeout(GO.t);GO.t=setTimeout(goSyncFc,2500);}
 function goalModel(){
   const r=GO.data,man={},snap={},hide=new Set(r.hide||[]),own={},late=[],hidden=[],cur=curYm();
@@ -914,7 +979,7 @@ function renderGoal(){
   box.replaceChildren(
     storeBox(Y+'年'+GO.month+'月（店舗）',[selYm]),storeBox(Y+'年 通年（店舗）',yms),
     el('h3',{text:Y+'年'+GO.month+'月のまとめ'+(GO.staff?'（'+GO.staff+'）':'')}),el('div',{className:'wrap'},[sumT]),
-    el('p',{className:'note',text:'見込み＝営業ボードで「見込み月」を入れた顧客の合計（'+[...LOST_STAGES].join('・')+'は除く。見込み額が空欄なら想定価格からの見込み手数料）。'+GO_OTHER+'の見込みは'+GO_OTHER+'の営業ボードを開いた時点の数字です。'}),
+    el('p',{className:'note',text:'見込み＝営業ボードで「見込み月」を入れた顧客の合計（'+[...LOST_STAGES].join('・')+'は除く。金額は各担当が手入力した売上見込だけ）。'+GO_OTHER+'の見込みは'+GO_OTHER+'の営業ボードを開いた時点の数字です。'}),
     el('h3',{text:Y+'年 担当者別（目標・実績は押すと入力／月の見出しを押すとその月を表示）'}),el('div',{className:'wrap'},[yearT]),
     el('h3',{text:Y+'年'+GO.month+'月の見込み客（'+GO_SIDE+' '+selList.length+'件'+(ob.n?' ／ '+GO_OTHER+' '+ob.n+'件・'+mv(ob.v)+'万は'+GO_OTHER+'の営業ボードで確認':'')+'）'}),fcItems(selList),
     ...(lateList.length?[el('h3',{text:'見込み月を過ぎている見込み客（'+lateList.length+'件）：月の見直しか、ステージの更新を'}),fcItems(lateList)]:[]),
@@ -942,7 +1007,7 @@ function saveNa(c,next,content,done){
   if(after.next===String(before.next||'')&&after.nextContent===String(before.nextContent||'').replace(/\s+/g,' ').trim()){done(null);toast(c.name+'：NAに変更はありません');return;}
   /* 先に画面へ反映（待たせない）→ 裏で保存 */
   Object.assign(c,after);c._naPending=(c._naPending||0)+1;done(null);
-  try{if(SB.drawerKey===c.key)buildNaBox(c);refresh();}catch(e){console.error(e);}
+  try{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.sb-na-edit'))ae.blur();SB.reRender=false;if(SB.drawerKey===c.key)buildNaBox(c);refresh();if(typeof list==='function')list();}catch(e){console.error(e);}
   toast(c.name+'：NAを保存中…');
   const q=SB.naQueue||(SB.naQueue={});
   q[c.key]=(q[c.key]||Promise.resolve()).then(()=>new Promise(res=>{
@@ -961,16 +1026,27 @@ function saveNa(c,next,content,done){
 }
 function naEditor(c,onClose){
   const d=el('input',{type:'date','aria-label':'次回対応日'});d.value=naIso(c.next);
-  const t=el('input',{type:'text',maxLength:200,placeholder:'次回対応内容（NA）','aria-label':'次回対応内容'});t.value=c.nextContent||'';
+  const t=el('input',{type:'text',maxLength:200,placeholder:'次回対応内容（NA）を入力','aria-label':'次回対応内容'});t.value=c.nextContent||'';
   const msg=el('span',{className:'sb-msg'});
+  const norm=v=>String(v||'').replace(/\s+/g,' ').trim();
+  const changed=()=>d.value!==naIso(c.next)||norm(t.value)!==norm(c.nextContent);
   const quick=[['今日',0],['明日',1],['3日後',3],['1週間後',7],['1ヶ月後',30]].map(q=>el('button',{type:'button',text:q[0],onclick:e=>{e.stopPropagation();d.value=dayStr(todayDay()+q[1]).replace(/\//g,'-');}}));
-  const ok=el('button',{type:'button',className:'go',text:'NAを保存',onclick:e=>{e.stopPropagation();
-    if(!d.value){msg.className='sb-msg err';msg.textContent='次回対応日を入れてください';return;}
+  let fin=false;
+  /* 保存：ボタン・Enter・ほかの場所を押したとき（自動） */
+  const save=auto=>{if(fin||ok.disabled)return;if(auto&&!changed())return;
+    if(!d.value){msg.className='sb-msg err';msg.textContent='次回対応日を入れてください'+(auto?'（まだ保存していません）':'');return;}
     ok.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
-    saveNa(c,d.value,t.value.trim(),err=>{if(err){ok.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+err;return;}if(onClose)onClose(true);});}});
-  const cancel=onClose?el('button',{type:'button',text:'閉じる',onclick:e=>{e.stopPropagation();onClose(false);}}):null;
-  const box=el('div',{className:'sb-na-edit',onclick:e=>e.stopPropagation()},[el('div',{className:'r'},[d,...quick]),t,el('div',{className:'r'},[ok,cancel,msg].filter(Boolean))]);
-  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target===t)ok.click();if(e.key==='Escape'&&onClose)onClose(false);});
+    saveNa(c,d.value,t.value.trim(),err=>{if(err){ok.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+err;return;}fin=true;stop();if(onClose)onClose(true);});};
+  const ok=el('button',{type:'button',className:'go',text:'NAを保存',onclick:e=>{e.stopPropagation();save(false);}});
+  const quit=()=>{fin=true;stop();onClose(false);};
+  const cancel=onClose?el('button',{type:'button',text:'やめる（保存しない）',onclick:e=>{e.stopPropagation();quit();}}):null;
+  const hint=el('span',{className:'hint',text:'Enter か、ほかの場所を押すと自動で保存'});
+  const box=el('div',{className:'sb-na-edit',onclick:e=>e.stopPropagation()},[el('div',{className:'r'},[d,...quick]),t,el('div',{className:'r'},[ok,cancel,hint,msg].filter(Boolean))]);
+  const outside=e=>{if(!box.isConnected){stop();return;}if(!box.contains(e.target))save(true);};
+  function stop(){document.removeEventListener('mousedown',outside,true);if(SB.reRender){SB.reRender=false;setTimeout(refresh,0);}}
+  box.addEventListener('focusin',()=>{if(!fin){document.removeEventListener('mousedown',outside,true);document.addEventListener('mousedown',outside,true);}});
+  box.addEventListener('focusout',e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))save(true);});
+  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&(e.target===t||e.target===d)){e.preventDefault();save(false);}if(e.key==='Escape'&&onClose)quit();});
   ['mousedown','dragstart'].forEach(ev=>box.addEventListener(ev,e=>e.stopPropagation()));
   return box;
 }
@@ -1052,7 +1128,7 @@ function autoGrow(t){const f=()=>{t.style.height='auto';t.style.height=Math.min(
 function recApply(c,r,action){
   Object.assign(c,r.customer);(data.history[c.key]||(data.history[c.key]=[])).unshift(r.log);
   SB.serverNow=Math.min(SB.serverNow,parseMs(r.log.time)-1);
-  toast(c.name+'：対応を記録しました（'+action+'）');
+  toast(c.name+'：対応内容を更新しました（'+action+'）');
   try{if(typeof selected!=='undefined'&&selected&&selected.key===c.key&&typeof dirty!=='undefined'&&!dirty&&typeof render==='function')render();if(typeof list==='function')list();}catch(e){console.error(e);}
 }
 const REC_CHECKS=[];
@@ -1070,7 +1146,7 @@ function sendRecord(c,v,ok,ng){
   }));
 }
 /* ---------- ボード・カレンダーからその場で対応を記録（画面移動なし） ---------- */
-function qrBtn(c,label){const b=el('button',{type:'button',className:'sb-qrb',text:label,title:c.name+'：対応を記録（その場で入力）','aria-label':c.name+'の対応を記録'});
+function qrBtn(c,label){const b=el('button',{type:'button',className:'sb-qrb',text:label,title:c.name+'：対応内容を更新（その場で入力）','aria-label':c.name+'の対応内容を更新'});
   b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openQuickRec(c,b);});
   ['mousedown','dragstart'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));return b;}
 function qrOutside(e){const p=g('sbQr');if(p&&!p.contains(e.target)&&p.dataset.dirty!=='1')closeQuickRec();}
@@ -1078,7 +1154,7 @@ function closeQuickRec(){const p=g('sbQr');if(p)p.remove();document.removeEventL
 function openQuickRec(c,anchor,keep,err){
   const cur=g('sbQr');if(cur&&keep&&cur.dataset.dirty==='1')return; /* 入力中の別フォームは消さない */
   closeQuickRec();keep=keep||{};
-  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'の対応を記録'});
+  const pop=el('div',{id:'sbQr',className:'sb-qr',role:'dialog','aria-label':c.name+'の対応内容を更新'});
   const mark=()=>{pop.dataset.dirty='1';};
   const act=el('select',{'aria-label':'対応結果'});act.add(new Option('対応結果を選択',''));actionOptions(act);
   const staff=el('select',{'aria-label':'担当者',onchange:mark});staff.add(new Option('担当者を選択',''));(data.staff||[]).forEach(v=>staff.add(new Option(v,v)));
@@ -1092,7 +1168,7 @@ function openQuickRec(c,anchor,keep,err){
   const showHint=()=>{const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nc.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄＝自動';};
   act.addEventListener('change',()=>{mark();showHint();});
   const msg=el('span',{className:'sb-msg'+(err?' err':''),text:err||''});
-  const go=el('button',{type:'button',className:'go',text:'記録する',onclick:()=>{
+  const go=el('button',{type:'button',className:'go',text:'更新する',onclick:()=>{
     if(!staff.value||!act.value){msg.className='sb-msg err';msg.textContent='担当者と対応結果を選んでください';(act.value?staff:act).focus();return;}
     const v={staff:staff.value,action:act.value,memo:memo.value,next:nd.value,nextContent:nc.value.trim(),performed:chks.map(l=>l.firstChild).filter(i=>i.checked).map(i=>i.value)};
     closeQuickRec();toast(c.name+'：記録中…（'+v.action+'）');
@@ -1100,7 +1176,7 @@ function openQuickRec(c,anchor,keep,err){
   }});
   const naTxt=(c.next||'—')+(c.nextContent?' ・ '+c.nextContent:'');
   pop.append(
-    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　対応を記録'}),el('div',{className:'cur',text:'今のNA：'+naTxt})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
+    el('div',{className:'hd'},[el('div',{style:'flex:1;min-width:0'},[el('b',{text:c.name+'　対応内容を更新'}),el('div',{className:'cur',text:'今のNA：'+naTxt})]),el('button',{type:'button',className:'x',text:'×',title:'閉じる','aria-label':'閉じる',onclick:closeQuickRec})]),
     el('div',{className:'r2'},[el('div',null,[el('label',{text:'対応結果'}),act]),el('div',null,[el('label',{text:'担当者'}),staff])]),hint,
     ...(chks.length?[el('div',{className:'chk'},chks)]:[]),
     el('label',{text:'対応メモ'}),memo,
@@ -1131,7 +1207,7 @@ function buildRecord(c){
   const memo=el('textarea',{id:'sbRecMemo',rows:1,placeholder:'今回の対応内容（つながった／不通、話した内容など）',oninput:mark});autoGrow(memo);
   act.addEventListener('change',()=>{mark();const r=data.rules&&data.rules[act.value];hint.textContent=r?'自動の次回対応：'+(r.Q||'指定なし')+' ｜ '+(r.nextDays==null?'日付指定なし':r.nextDays+'日後'):'';nextC.placeholder=r&&r.Q?'空欄なら「'+r.Q+'」':'空欄なら対応結果に応じて自動';});
   const msg=el('span',{className:'sb-msg'});
-  const btn=el('button',{type:'button',className:'go',text:'対応を記録',onclick:()=>{
+  const btn=el('button',{type:'button',className:'go',text:'対応内容を更新',onclick:()=>{
     if(!staff.value||!act.value){msg.className='sb-msg err';msg.textContent='担当者と対応結果を選んでください';return;}
     const req={key:c.key,row:c.row,revision:c.revision,requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)),staff:staff.value,action:act.value,memo:memo.value,next:nextD.value,nextContent:nextC.value.trim(),hangup:false,performed:[]};
     btn.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
@@ -1139,7 +1215,7 @@ function buildRecord(c){
     sendRecord(c,v,()=>{box.dataset.dirty='';if(SB.drawerKey===c.key)buildRecord(c);},
       m=>{btn.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+m+'（入力は残しています）';});
   }});
-  box.replaceChildren(el('h3',{text:'対応を記録'}),
+  box.replaceChildren(el('h3',{text:'対応内容を更新'}),
     el('div',{className:'sb-row'},[el('div',null,[el('label',{htmlFor:'sbRecStaff',text:'担当者'}),staff]),el('div',null,[el('label',{htmlFor:'sbRecAct',text:'対応結果'}),act])]),hint,
     el('label',{htmlFor:'sbRecMemo',text:'対応メモ'}),memo,
     el('div',{className:'sb-row',style:'margin-top:8px'},[el('div',null,[el('label',{htmlFor:'sbRecNext',text:'次回対応日（空欄＝自動）'}),nextD]),el('div',null,[el('label',{htmlFor:'sbRecNextC',text:'次回対応内容（NA）'}),nextC])]),
