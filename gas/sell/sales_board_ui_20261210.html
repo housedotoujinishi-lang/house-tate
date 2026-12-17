@@ -60,7 +60,7 @@
 .sb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .sb-cal .dow{font-size:15px;text-align:center;color:#61728a}
 .sb-day{background:#fff;border:1px solid #d9e1ea;border-radius:8px;min-height:92px;padding:4px;overflow:hidden}
-.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
+.sb-day.over{outline:3px dashed #b7791f;outline-offset:-3px;background:#fff8e6}.sb-chip.dragging{opacity:.4}.sb-caldrag .sb-day{transition:background .1s}.sb-chip[draggable=true]{cursor:grab}.sb-calb{padding:0 3px;font-size:12px;line-height:1.2}.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
 .sb-day .dh{display:flex;justify-content:space-between;font-size:15px;color:#61728a}
 .sb-day .dh b{color:#203047}
 .sb-day .sb-chip{display:flex;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -794,13 +794,32 @@ const NA_SHORT=[[/再架電.*メール/,'再架電・メール'],[/追客メー�
 function naShort(t){t=String(t||'').replace(/\s+/g,'');for(const [re,v] of NA_SHORT)if(re.test(t))return v;t=t.replace(/[（(].*?[）)]/g,'').replace(/＋/g,'・');return t.length>10?t.slice(0,10):t;}
 /* カレンダーの1件：1行目＝名前・優先度・☎・＋／2行目＝電話番号／3行目＝NA（押すとその場で変更） */
 function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||'').replace(/\s+/g,' ').trim();
-  const base={className:'sb-chip'+(na?' two':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT,onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
-  const btns=[el('span',{className:'sb-pr sb-pr-'+p,text:p}),telBtn(c),qrBtn(c,'＋')];
-  if(!na)return el('span',base,[el('span',{text:label||c.name,style:'overflow:hidden;text-overflow:ellipsis'}),c.phone?phoneEl(c):null,...btns]);
+  const base={className:'sb-chip'+(na?' two':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT+'\n（別の日へドラッグするとNAの日付を変更）',onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
+  let naL=null;
+  /* 📅：NAの日付をすぐ選ぶ（NAの行を開いて日付欄にカーソル） */
+  const calB=el('button',{type:'button',className:'sb-qrb sb-calb',text:'📅',title:c.name+'：NAの日付を変更（別の日へドラッグしても変更できます）','aria-label':c.name+'のNAの日付を変更',onclick:e=>{e.stopPropagation();e.preventDefault();
+    if(naL&&naL.isConnected)naL.click();const d=ch.querySelector('.sb-na-edit input[type=date]');if(d){d.focus();try{if(d.showPicker)d.showPicker();}catch(_){}}}});
+  ['mousedown','dragstart'].forEach(ev=>calB.addEventListener(ev,e=>e.stopPropagation()));
+  const btns=[el('span',{className:'sb-pr sb-pr-'+p,text:p}),...(na?[calB]:[]),telBtn(c),qrBtn(c,'＋')];
+  if(!na)return calDrag(el('span',base,[el('span',{text:label||c.name,style:'overflow:hidden;text-overflow:ellipsis'}),c.phone?phoneEl(c):null,...btns]),c);
   const ch=el('span',base,[el('span',{className:'r1'},[el('span',{className:'nm',text:label||c.name}),...btns]),c.phone?el('span',{className:'r2'},[phoneEl(c)]):null]);
   /* NAの行を押すと、営業ボードと同じようにその場で日付・内容を変更（Enter かほかの場所を押すと自動保存） */
-  ch.append(naLine(c,ch,el('span',{className:'na'+(naT?'':' none'),text:'NA：'+(naT||'内容なし（押して入力）')}),'r2'));
+  naL=naLine(c,ch,el('span',{className:'na'+(naT?'':' none'),text:'NA：'+(naT||'内容なし（押して入力）')}),'r2');ch.append(naL);
+  return calDrag(ch,c);}
+/* カレンダーのカードを別の日へドラッグ → NAの日付だけ変更（内容はそのまま。営業ボード_ログに変更前後を残す） */
+function calDrag(ch,c){ch.draggable=true;
+  ch.addEventListener('dragstart',e=>{if(ch.querySelector('.sb-na-edit')){e.preventDefault();return;}e.dataTransfer.setData('text/sb-cal',c.key);e.dataTransfer.effectAllowed='move';ch.classList.add('dragging');document.body.classList.add('sb-caldrag');});
+  ch.addEventListener('dragend',()=>{ch.classList.remove('dragging');document.body.classList.remove('sb-caldrag');document.querySelectorAll('#sbCal .sb-day.over').forEach(d=>d.classList.remove('over'));});
   return ch;}
+function calDrop(cell,day){
+  const isCal=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('text/sb-cal');
+  ['dragenter','dragover'].forEach(ev=>cell.addEventListener(ev,e=>{if(!isCal(e))return;e.preventDefault();e.dataTransfer.dropEffect='move';cell.classList.add('over');}));
+  cell.addEventListener('dragleave',e=>{if(!cell.contains(e.relatedTarget))cell.classList.remove('over');});
+  cell.addEventListener('drop',e=>{if(!isCal(e))return;e.preventDefault();cell.classList.remove('over');
+    const key=e.dataTransfer.getData('text/sb-cal'),c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;
+    const iso=dayStr(day).replace(/\//g,'-');if(naIso(c.next)===iso)return;
+    if(day<todayDay()&&!confirm(c.name+' のNAを過去の日付（'+dayStr(day)+'）にしますか？'))return;
+    saveNa(c,iso,c.nextContent||'',err=>{if(err)toast(c.name+'：NAの日付を変更できませんでした：'+err,true);else toast('📅 '+c.name+' のNAを '+dayStr(day).slice(5)+' に移動しました');});});}
 /* 電話番号：見やすく区切って表示。PCは押すとコピー、スマホは押すと発信。押しても詳細パネルは開かない */
 function fmtPhone(v){const s=String(v||'').normalize('NFKC').trim();if(!s||/[^\d+]/.test(s))return s;const d=s;
   if(d.length===11&&/^0[5789]0/.test(d))return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
@@ -834,6 +853,7 @@ function renderCal(){
     const cell=el('div',{className:'sb-day'+(month!=null&&dt.getUTCMonth()!==month?' out':'')+(d===td?' today':'')+(d<td?' past':'')},[
       el('div',{className:'dh'},[el('b',{text:SB.cal.mode==='week'?dayStr(d).slice(5)+'（'+'日月火水木金土'[dt.getUTCDay()]+'）':String(dt.getUTCDate())}),el('span',{text:list.length?list.length+'件':''})]),
       el('span',{className:'cnt',text:list.length?list.length+'件':''})]);
+    calDrop(cell,d);
     const max=SB.cal.mode==='week'?999:4;
     list.slice(0,max).forEach(x=>cell.append(chip(x,null,true)));
     if(list.length>max)cell.append(el('button',{type:'button',className:'sb-more',text:'他'+(list.length-max)+'件',onclick:()=>{SB.cal.mode='week';SB.cal.anchor=d;renderCal();}}));
