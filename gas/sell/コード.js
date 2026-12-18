@@ -9539,7 +9539,7 @@ function crmFastReceived20261129_(day, timestamp){
   if(typeof day==='number'&&Number.isFinite(day)&&day>0)return Utilities.formatDate(new Date(Math.round((day-25569)*86400000)),'UTC','yyyy/MM/dd');
   return crmFastString20261020_(day).split(' ')[0];
 }
-function crmFastCustomer20261020_(r){const s=crmFastString20261020_;return {key:s(r[31]),staff:s(r[7]),name:s(r[2])||'（名前未登録）',noName:!s(r[2]),id:s(r[30]),media:s(r[1]),received:crmFastReceived20261129_(r[0],r[37]),phone:s(r[3]),email:s(r[4]),address:s(r[5]),call:s(r[9]),reason:s(r[8]),status:s(r[13]),next:(typeof r[15]==='number'?serialToStr_(r[15]):s(r[15])),nextContent:s(r[16]),notice:s(r[26]),note:s(r[29]),...(r.length>97?{billing:s(r[97])}:{}),revision:crmFastRevision20261020_(r)};}
+function crmFastCustomer20261020_(r){const s=crmFastString20261020_;return {key:s(r[31]),staff:s(r[7]),name:s(r[2])||'（名前未登録）',noName:!s(r[2]),id:s(r[30]),media:s(r[1]),received:crmFastReceived20261129_(r[0],r[37]),phone:s(r[3]),email:s(r[4]),address:s(r[5]),call:s(r[9]),reason:s(r[8]),status:s(r[13]),next:(typeof r[15]==='number'?serialToStr_(r[15]):s(r[15])),nextContent:s(r[16]),notice:s(r[26]),note:s(r[29]),...(r.length>97?{billing:s(r[97])}:{}),...(r.length>93?{kana:s(r[93])}:{}),revision:crmFastRevision20261020_(r)};}
 function crmFastDisplayMemo20261129_(memo){return String(memo||'').trim().replace(/(?:^| \/ )架電速度\s*[:：]\s*(?:[0-9０-９]+\s*分(?:以内|超)?|不明)\s*$/,'').trim();}
 function crmFastMemoText20261129_(memo){return crmFastDisplayMemo20261129_(memo).replace(/^実施: (?:電話|SMS|メール|留守電|査定書送付|着信拒否)(?:\/(?:電話|SMS|メール|留守電|査定書送付|着信拒否))*(?: \/ |$)/,'').trim();}
 function crmFastOperatorNoContactIds20261129_(ss){
