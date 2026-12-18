@@ -502,7 +502,8 @@ function salesBoardInject20261210_(html) {
   try {
     var add = HtmlService.createHtmlOutputFromFile('sales_board_ui_buy_20261211').getContent();
     try {
-      var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+      /* 「再読み込み」の行き先は本番の公開URLに固定（getUrl() はテスト用URLを返すことがあり、開けない画面になるため） */
+      var url = 'https://script.google.com/macros/s/AKfycbz7scXqbh7Wbs9O_6uDCOAnnwtW8me4t1GHfPUoKSbqpBTe3vd5Cd1q-JWMGNet8R9prQ/exec';
       add = add.replace("'__SB_BUILD__'", JSON.stringify(SB1215_BUILD)).replace("'__SB_URL__'", JSON.stringify(url));
     } catch (e) {}
     var i = html.lastIndexOf('</body>');
