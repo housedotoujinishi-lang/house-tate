@@ -9539,7 +9539,17 @@ function crmFastReceived20261129_(day, timestamp){
   if(typeof day==='number'&&Number.isFinite(day)&&day>0)return Utilities.formatDate(new Date(Math.round((day-25569)*86400000)),'UTC','yyyy/MM/dd');
   return crmFastString20261020_(day).split(' ')[0];
 }
-function crmFastCustomer20261020_(r){const s=crmFastString20261020_;return {key:s(r[31]),staff:s(r[7]),name:s(r[2])||'（名前未登録）',noName:!s(r[2]),id:s(r[30]),media:s(r[1]),received:crmFastReceived20261129_(r[0],r[37]),phone:s(r[3]),email:s(r[4]),address:s(r[5]),call:s(r[9]),reason:s(r[8]),status:s(r[13]),next:(typeof r[15]==='number'?serialToStr_(r[15]):s(r[15])),nextContent:s(r[16]),notice:s(r[26]),note:s(r[29]),...(r.length>97?{billing:s(r[97])}:{}),...(r.length>93?{kana:s(r[93])}:{}),revision:crmFastRevision20261020_(r)};}
+function crmFastCustomer20261020_(r){const s=crmFastString20261020_;return {key:s(r[31]),staff:s(r[7]),name:s(r[2])||'（名前未登録）',noName:!s(r[2]),id:s(r[30]),media:s(r[1]),received:crmFastReceived20261129_(r[0],r[37]),phone:s(r[3]),email:s(r[4]),address:s(r[5]),call:s(r[9]),reason:s(r[8]),status:s(r[13]),next:(typeof r[15]==='number'?serialToStr_(r[15]):s(r[15])),nextContent:s(r[16]),notice:s(r[26]),note:s(r[29]),...(r.length>97?{billing:s(r[97])}:{}),...(r.length>93?{kana:s(r[93])}:{}),...crmFastPref20261219_(r),revision:crmFastRevision20261020_(r)};}
+/* 【2026-12-19】希望の連絡時間：注意点の「電話可:土日祝 08時〜22時」→ 備考・取込メモの「希望時間帯=…」の順で拾う（表示だけ・シートは変えない） */
+function crmFastPref20261219_(r){try{
+  const clean=v=>String(v||'').replace(/[\s　]+/g,' ').trim();
+  const bad=v=>!v||/^(?:未確認|不明|未登録|未入力|なし|無し|未設定|指定なし|[―—\-])$/.test(v);
+  const m=String(r[26]||'').match(/電話可\s*[:：]\s*([^/／\n\r]+)/);let v=m?clean(m[1]):'';
+  if(bad(v)){v='';const labels='連絡が取れやすい時間帯|連絡可能時間帯|希望連絡時間帯|連絡希望時間帯|希望連絡時間|連絡希望時間|イエウール希望時間|希望時間帯|希望時間';
+    const re=new RegExp('(?:^|[^ぁ-んァ-ヶ一-龥A-Za-z0-9])(?:'+labels+')\\s*[=:：＝]\\s*([^/／\\n\\r|｜;；]+)');
+    for(const t of [r[29],r[36]]){const x=String(t||'').match(re);if(x&&!bad(clean(x[1]))){v=clean(x[1]);break;}}}
+  return v?{pref:v.slice(0,40)}:{};
+}catch(e){return {};}}
 function crmFastDisplayMemo20261129_(memo){return String(memo||'').trim().replace(/(?:^| \/ )架電速度\s*[:：]\s*(?:[0-9０-９]+\s*分(?:以内|超)?|不明)\s*$/,'').trim();}
 function crmFastMemoText20261129_(memo){return crmFastDisplayMemo20261129_(memo).replace(/^実施: (?:電話|SMS|メール|留守電|査定書送付|着信拒否)(?:\/(?:電話|SMS|メール|留守電|査定書送付|着信拒否))*(?: \/ |$)/,'').trim();}
 function crmFastOperatorNoContactIds20261129_(ss){

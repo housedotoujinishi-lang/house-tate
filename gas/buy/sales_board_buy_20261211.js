@@ -186,8 +186,10 @@ function salesBoardLoad20261210(force) {
     heavy = salesBoardReadEvents20261210_(ss);
     salesBoardCachePut20261210_(heavy);
   }
+  var docs = [];
+  try { docs = salesBoardDocsRead20261214_(ss); } catch (e) { Logger.log('docs ' + e); }
   Logger.log(JSON.stringify({ salesBoardLoadMs: Date.now() - started, cached: cached }));
-  return { settings: settings, records: records, events: heavy.events, dict: heavy.dict, hide: salesGoalHideCached20261214_(), now: Date.now(), ms: Date.now() - started, cached: cached };
+  return { settings: settings, records: records, events: heavy.events, dict: heavy.dict, docs: docs, hide: salesGoalHideCached20261214_(), now: Date.now(), ms: Date.now() - started, cached: cached };
 }
 
 /** 01（T/U/W）と 05（A〜H）を一括で読み、顧客ごとのステータス履歴を作る（読むだけ） */
@@ -1153,7 +1155,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261218-1';
+var SB1215_BUILD = '20261219-1';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
@@ -1202,3 +1204,95 @@ var SB1215_LIVE_HOOK = {};
     return { kind: /売上目標/.test(sh) ? 'goal' : 'sheet', what: 'シート直接編集' + (sh ? '（' + sh + '）' : '') };
   });
 })();
+
+/* ---------------- 提案書・資料の保存（ドロップで保存 → Drive の専用フォルダ）【2026-12-19 売りから移植】
+ * 買いの Web アプリは「開いた人のアカウント」で動くため、保存先フォルダは最初に作った人が
+ * 買いのスプレッドシートの編集者全員と共有する。2人目以降はそのフォルダへ保存する（各自で別フォルダを作らない）。
+ * ---------------------------------------------------------------------------------- */
+var SB1214_DOC_SHEET = '営業ボード_資料';
+var SB1214_DOC_HEADERS = ['登録日時', '問合せ番号', '顧客ID', '顧客名', 'ファイル名', 'ファイルID', '種類', 'サイズ', '登録者', '状態'];
+var SB1214_DOC_ROOT = '営業ボード_提案書・資料（買い・自動保存）';
+var SB1214_DOC_MAX = 15 * 1024 * 1024;
+function salesBoardDocRoot20261214_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('SB1214_DOC_FOLDER_ID');
+  if (id) {
+    var f = null;
+    try { f = DriveApp.getFolderById(id); } catch (e) { f = null; }
+    if (f && !f.isTrashed()) return f;
+    if (!f) throw new Error('資料の保存先フォルダ「' + SB1214_DOC_ROOT + '」を開けません。フォルダを作った人に共有を頼んでください');
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var again = props.getProperty('SB1214_DOC_FOLDER_ID');
+    if (again && again !== id) return DriveApp.getFolderById(again);
+    var folder = DriveApp.getRootFolder().createFolder(SB1214_DOC_ROOT);
+    try {
+      var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+      var eds = salesBoardBook20261210_().getEditors().map(function (u) { return String(u.getEmail() || ''); })
+        .filter(function (m) { return m && m.toLowerCase() !== me; });
+      if (eds.length) folder.addEditors(eds);
+    } catch (e) { Logger.log('doc share ' + e); }
+    props.setProperty('SB1214_DOC_FOLDER_ID', folder.getId());
+    return folder;
+  } finally { lock.releaseLock(); }
+}
+function salesBoardDocFromRow20261214_(r, row) {
+  return { row: row, time: r[0] instanceof Date ? Utilities.formatDate(r[0], SB1210_TZ, 'yyyy/MM/dd HH:mm') : String(r[0] || ''), id: String(r[1] || '').trim(), key: String(r[2] || '').trim(),
+    file: String(r[4] || ''), fileId: String(r[5] || ''), mime: String(r[6] || ''), size: Number(r[7]) || 0, by: String(r[8] || '') };
+}
+/** 顧客ごとの資料一覧（読むだけ・非表示は除く） */
+function salesBoardDocsRead20261214_(ss) {
+  var sh = ss.getSheetByName(SB1214_DOC_SHEET), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, SB1214_DOC_HEADERS.length).getValues().forEach(function (r, i) {
+    if (String(r[9] || '').trim() === '非表示' || !r[5]) return;
+    out.push(salesBoardDocFromRow20261214_(r, i + 2));
+  });
+  return out;
+}
+function salesBoardDocList20261214() { return salesBoardDocsRead20261214_(salesBoardBook20261210_()); }
+/** ドロップされたファイルを Drive の「営業ボード_提案書・資料（買い・自動保存）／顧客」フォルダへ保存し、一覧シートに1行追加 */
+function salesBoardDocUpload20261214(req) {
+  var r = salesBoardDocUpload20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: '資料' });
+  return r;
+}
+function salesBoardDocUpload20261214__impl_(req) {
+  if (!req || (!req.id && !req.key)) throw new Error('顧客が特定できません');
+  var name = String(req.file || '').replace(/[\\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 120) || '資料';
+  var mime = String(req.mime || 'application/octet-stream');
+  if (!/^(application\/pdf|image\/|application\/vnd\.openxmlformats|application\/vnd\.ms-excel|application\/msword)/.test(mime)) throw new Error('PDF・画像・Excel・Word のファイルだけ保存できます');
+  var bytes = Utilities.base64Decode(String(req.b64 || ''));
+  if (!bytes.length) throw new Error('ファイルが空です');
+  if (bytes.length > SB1214_DOC_MAX) throw new Error('ファイルが大きすぎます（15MBまで）');
+  var root = salesBoardDocRoot20261214_();
+  var label = (String(req.key || '').trim() || String(req.id || '').trim() || 'ID無し') + '_' + String(req.name || '').replace(/[\\\/:*?"<>|\r\n]+/g, '_').trim().slice(0, 40);
+  var it = root.getFoldersByName(label), sub = it.hasNext() ? it.next() : root.createFolder(label);
+  var file = sub.createFile(Utilities.newBlob(bytes, mime, name));
+  var now = new Date(), by = salesBoardWho20261210_(req.by);
+  var ss = salesBoardBook20261210_();
+  var sh = salesBoardEnsureSheet20261210_(ss, SB1214_DOC_SHEET, SB1214_DOC_HEADERS);
+  var row = [now, String(req.id || '').trim(), String(req.key || '').trim(), String(req.name || ''), name, file.getId(), mime, bytes.length, by, ''];
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var rowNo;
+  try { rowNo = sh.getLastRow() + 1; sh.getRange(rowNo, 1, 1, row.length).setValues([row]); } finally { lock.releaseLock(); }
+  var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+  logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[now, by, row[1], row[2], row[3], '資料', '', name, '営業ボード']]);
+  return salesBoardDocFromRow20261214_(row, rowNo);
+}
+/** 一覧から外す（Drive のファイルは消さない。状態に「非表示」と入れるだけ） */
+function salesBoardDocHide20261214(req) {
+  var r = salesBoardDocHide20261214__impl_(req);
+  if (!r || r.changed !== 0) liveTouch20261215_({ kind: 'board', key: req && req.key, name: req && req.name, by: req && req.by, what: '資料' });
+  return r;
+}
+function salesBoardDocHide20261214__impl_(req) {
+  var ss = salesBoardBook20261210_(), sh = ss.getSheetByName(SB1214_DOC_SHEET), row = Number(req && req.row) || 0;
+  if (!sh || row < 2 || row > sh.getLastRow()) throw new Error('対象が見つかりません。再読込してください');
+  var r = sh.getRange(row, 1, 1, SB1214_DOC_HEADERS.length).getValues()[0];
+  if (String(r[5]) !== String(req.fileId || '')) throw new Error('対象が見つかりません。再読込してください');
+  sh.getRange(row, 10).setValue('非表示');
+  var logSh = salesBoardEnsureSheet20261210_(ss, SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+  logSh.getRange(logSh.getLastRow() + 1, 1, 1, SB1210_LOG_HEADERS.length).setValues([[new Date(), salesBoardWho20261210_(req.by), r[1], r[2], r[3], '資料（一覧から外す）', r[4], '非表示（Driveのファイルは残す）', '営業ボード']]);
+  return { row: row, hidden: 1 };
+}

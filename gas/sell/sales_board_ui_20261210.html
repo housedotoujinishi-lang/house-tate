@@ -60,7 +60,7 @@
 .sb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .sb-cal .dow{font-size:15px;text-align:center;color:#61728a}
 .sb-day{background:#fff;border:1px solid #d9e1ea;border-radius:8px;min-height:92px;padding:4px;overflow:hidden}
-.sb-chip.new{background:#fff1b8}.sb-chip.new:hover{background:#ffe892}.sb-legend .lg-new i{background:#fff1b8;border:1px solid #e0b93c}.sb-chip.two .kp .kn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.sb-chip.two .kp{gap:8px}.sb-chip.two .r2.ad{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#475569}.sb-day.over{outline:3px dashed #b7791f;outline-offset:-3px;background:#fff8e6}.sb-chip.dragging{opacity:.4}.sb-caldrag .sb-day{transition:background .1s}.sb-chip[draggable=true]{cursor:grab}.sb-calb{padding:0 5px;font-size:11px;line-height:1.3;white-space:nowrap;flex:none}.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
+.sb-chip.new{background:#fff1b8}.sb-chip.new:hover{background:#ffe892}.sb-legend .lg-new i{background:#fff1b8;border:1px solid #e0b93c}.sb-legend .lg-ng s{text-decoration-color:#dc2626;text-decoration-thickness:2px;color:#94a3b8}.sb-chip.two .kp .kn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.sb-chip.two .kp{gap:8px}.sb-chip.two .r2.ad{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#475569}.sb-day.over{outline:3px dashed #b7791f;outline-offset:-3px;background:#fff8e6}.sb-chip.dragging{opacity:.4}.sb-caldrag .sb-day{transition:background .1s}.sb-chip[draggable=true]{cursor:grab}.sb-calb{padding:0 5px;font-size:11px;line-height:1.3;white-space:nowrap;flex:none}.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
 .sb-day .dh{display:flex;justify-content:space-between;font-size:15px;color:#61728a}
 .sb-day .dh b{color:#203047}
 .sb-day .sb-chip{display:flex;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -200,7 +200,9 @@
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
-.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-chip.two{flex-direction:column;align-items:stretch;gap:0;padding:1px 6px 2px}.sb-day .sb-chip.two{margin:1px 0}.sb-chip.two .r1{line-height:1.3}.sb-chip.two .r1{display:flex;align-items:center;gap:4px;min-width:0}.sb-chip.two .r1 .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-chip.two .r2{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35}.sb-chip.two .r2 .na{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4}.sb-ph{font-variant-numeric:tabular-nums;font-weight:normal;color:#334155;text-decoration:none;white-space:nowrap;flex:none;font-size:13px;border-radius:4px;padding:0 2px;cursor:copy}.sb-ph:hover{background:#e0ecff;text-decoration:underline}.sb-chip.two .na.none{color:#94a3b8;font-weight:normal}.sb-chip.two .sb-na-edit{white-space:normal;margin:2px 0 3px;font-size:13px}.sb-chip.two:has(.sb-na-edit){cursor:default;overflow:visible;box-shadow:0 0 0 2px #f6d58e}.sb-card .ph{font-size:13px;line-height:1.5;margin:1px 0}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
+.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-chip.two{flex-direction:column;align-items:stretch;gap:0;padding:1px 6px 2px}.sb-day .sb-chip.two{margin:1px 0}.sb-chip.two .r1{line-height:1.3}.sb-chip.two .r1{display:flex;align-items:center;gap:4px;min-width:0}.sb-chip.two .r1 .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-chip.two .r2{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35}.sb-chip.two .r2 .na{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4}.sb-ph{font-variant-numeric:tabular-nums;font-weight:normal;color:#334155;text-decoration:none;white-space:nowrap;flex:none;font-size:13px;border-radius:4px;padding:0 2px;cursor:copy}.sb-ph:hover{background:#e0ecff;text-decoration:underline}
+.sb-ph.ng,.sb-ph.ng:hover{text-decoration:line-through;text-decoration-color:#dc2626;text-decoration-thickness:2px;color:#94a3b8}
+.sb-chip.two .r2.pt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#0f766e;font-weight:600}.sb-chip.two .na.none{color:#94a3b8;font-weight:normal}.sb-chip.two .sb-na-edit{white-space:normal;margin:2px 0 3px;font-size:13px}.sb-chip.two:has(.sb-na-edit){cursor:default;overflow:visible;box-shadow:0 0 0 2px #f6d58e}.sb-card .ph{font-size:13px;line-height:1.5;margin:1px 0}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
 .sb-chip .sb-qrb{padding:0 4px;font-size:11px;line-height:14px;margin-left:2px}
 .sb-qr{position:fixed;z-index:60;background:#fff;border:2px solid #225d9c;border-radius:10px;box-shadow:0 10px 30px rgba(20,40,70,.25);padding:10px 12px;font-size:14px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box}
 .sb-qr.center{left:50%!important;top:10vh!important;transform:translateX(-50%)}
@@ -609,7 +611,7 @@ function fillFilters(){
   ft.replaceChildren(new Option('タグ：すべて',''));SB.settings.tags.forEach(t=>ft.add(new Option(t.name,t.name)));
   fs.value=cs;ft.value=ct;
   urlApplyFilters();copyCalStaff();
-  g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])),el('span',{className:'lg-new'},[el('i'),'受付から1週間以内（背景が黄色）']));
+  g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])),el('span',{className:'lg-new'},[el('i'),'受付から1週間以内（背景が黄色）']),el('span',{className:'lg-ng'},[el('s',{text:'075-000'}),' 番号に斜線＝電話番号誤り']));
 }
 function copyCalStaff(){const fs=g('sbFStaff'),cs=g('sbCalStaff');if(!fs||!cs)return;cs.replaceChildren(...[...fs.options].map(o=>new Option(o.text,o.value)));cs.value=fs.value;cs.classList.toggle('on',!!fs.value);}
 function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:fs==='__hidden'?(SB.hide||[]).includes(x.c.staff):x.c.staff===fs);}
@@ -795,7 +797,7 @@ function naShort(t){t=String(t||'').replace(/\s+/g,'');for(const [re,v] of NA_SH
 /* カレンダーの1件：1行目＝名前・優先度・☎・＋／2行目＝電話番号／3行目＝NA（押すとその場で変更） */
 function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||'').replace(/\s+/g,' ').trim();
   const isNew=newCust(c);
-  const base={className:'sb-chip'+(na?' two':'')+(isNew?' new':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT+(isNew?'\n★受付から1週間以内（受付 '+String(c.received||'').slice(0,10)+'）':'')+'\n（別の日へドラッグするとNAの日付を変更）',onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
+  const base={className:'sb-chip'+(na?' two':'')+(isNew?' new':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT+(isNew?'\n★受付から1週間以内（受付 '+String(c.received||'').slice(0,10)+'）':'')+(c.pref?'\n⏰ 希望の連絡時間：'+c.pref:'')+(wrongNum(c)?'\n⚠ 電話番号誤り':'')+'\n（別の日へドラッグするとNAの日付を変更）',onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
   let naL=null;
   /* 📅：NAの日付をすぐ選ぶ（NAの行を開いて日付欄にカーソル） */
   const calB=el('button',{type:'button',className:'sb-qrb sb-calb',text:'NA日程入力',title:c.name+'：NAの日付を変更（別の日へドラッグしても変更できます）','aria-label':c.name+'のNAの日付を変更',onclick:e=>{e.stopPropagation();e.preventDefault();
@@ -806,7 +808,8 @@ function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||
   const kana=String(c.kana||'').trim(),adr=shortAdr(c.address);
   const ch=el('span',base,[el('span',{className:'r1'},[el('span',{className:'nm',text:label||c.name}),...btns]),
     (kana||c.phone)?el('span',{className:'r2 kp'},[kana?el('span',{className:'kn',text:kana}):null,c.phone?phoneEl(c):null]):null,
-    adr?el('span',{className:'r2 ad',text:'📍 '+adr,title:String(c.address||'')}):null]);
+    adr?el('span',{className:'r2 ad',text:'📍 '+adr,title:String(c.address||'')}):null,
+    c.pref?el('span',{className:'r2 pt',text:'⏰ 希望 '+c.pref,title:'希望の連絡時間：'+c.pref}):null]);
   /* NAの行を押すと、営業ボードと同じようにその場で日付・内容を変更（Enter かほかの場所を押すと自動保存） */
   naL=naLine(c,ch,el('span',{className:'na'+(naT?'':' none'),text:'NA：'+(naT||'内容なし（押して入力）')}),'r2');ch.append(naL);
   return calDrag(ch,c);}
@@ -835,9 +838,12 @@ function fmtPhone(v){const s=String(v||'').normalize('NFKC').trim();if(!s||/[^\d
   if(d.length===10&&/^0\d/.test(d))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);return s;}
 function copyText(s,ok,ng){const fb=()=>{try{const t=el('textarea',{value:s,style:'position:fixed;top:-99px;opacity:0'});t.value=s;document.body.append(t);t.select();const r=document.execCommand('copy');t.remove();r?ok():ng();}catch(e){ng();}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb();}catch(e){fb();}}
+/* 対応結果「電話番号誤り」を入れた顧客（通電状況・ステータスが番号誤り）→ 番号に斜線 */
+function wrongNum(c){return !!c&&(/番号誤り/.test(String(c.call||''))||/(?:^|・)(?:電話)?番号誤り(?:$|・)/.test(String(c.status||'').trim()));}
 function phoneEl(c){const raw=String(c.phone||'').normalize('NFKC'),t=fmtPhone(raw);
   const first=((raw.match(/\+?\d[\d\- ()]{8,}\d/)||[raw])[0]).replace(/[^\d+]/g,''),show=fmtPhone(first)||t;
-  const a=el('a',{className:'sb-ph',href:'tel:'+first,text:t,title:c.name+'：押すと番号をコピー（スマホは押すと発信）','aria-label':c.name+'の電話番号 '+t});
+  const ng=wrongNum(c);
+  const a=el('a',{className:'sb-ph'+(ng?' ng':''),href:'tel:'+first,text:t,title:(ng?'⚠ 対応結果が「電話番号誤り」の顧客です（番号が違う可能性）\n':'')+c.name+'：押すと番号をコピー（スマホは押すと発信）','aria-label':c.name+'の電話番号 '+t+(ng?'（電話番号誤り）':'')});
   a.addEventListener('click',e=>{e.stopPropagation();if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return;e.preventDefault();
     copyText(show,()=>toast('📋 '+c.name+' の番号をコピーしました：'+show),()=>toast('コピーできませんでした。番号を選んでコピーしてください',true));});
   ['mousedown','dragstart','dblclick'].forEach(ev=>a.addEventListener(ev,e=>e.stopPropagation()));return a;}

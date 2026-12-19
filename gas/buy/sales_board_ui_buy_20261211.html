@@ -67,7 +67,7 @@
 .sb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .sb-cal .dow{font-size:15px;text-align:center;color:#61728a}
 .sb-day{background:#fff;border:1px solid #d9e1ea;border-radius:8px;min-height:92px;padding:4px;overflow:hidden}
-.sb-chip.new{background:#fff1b8}.sb-chip.new:hover{background:#ffe892}.sb-legend .lg-new i{background:#fff1b8;border:1px solid #e0b93c}.sb-chip.two .kp .kn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.sb-chip.two .kp{gap:8px}.sb-chip.two .r2.ad{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#475569}.sb-day.over{outline:3px dashed #b7791f;outline-offset:-3px;background:#fff8e6}.sb-chip.dragging{opacity:.4}.sb-caldrag .sb-day{transition:background .1s}.sb-chip[draggable=true]{cursor:grab}.sb-calb{padding:0 5px;font-size:11px;line-height:1.3;white-space:nowrap;flex:none}.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
+.sb-chip.new{background:#fff1b8}.sb-chip.new:hover{background:#ffe892}.sb-legend .lg-new i{background:#fff1b8;border:1px solid #e0b93c}.sb-legend .lg-ng s{text-decoration-color:#dc2626;text-decoration-thickness:2px;color:#94a3b8}.sb-chip.two .kp .kn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.sb-chip.two .kp{gap:8px}.sb-chip.two .r2.ad{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#475569}.sb-day.over{outline:3px dashed #b7791f;outline-offset:-3px;background:#fff8e6}.sb-chip.dragging{opacity:.4}.sb-caldrag .sb-day{transition:background .1s}.sb-chip[draggable=true]{cursor:grab}.sb-calb{padding:0 5px;font-size:11px;line-height:1.3;white-space:nowrap;flex:none}.sb-day.out{opacity:.45}.sb-day.today{border:2px solid #b7791f}.sb-day.past{background:#fbf3f3}
 .sb-day .dh{display:flex;justify-content:space-between;font-size:15px;color:#61728a}
 .sb-day .dh b{color:#203047}
 .sb-day .sb-chip{display:flex;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -172,6 +172,20 @@
 .sb-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#203047;color:#fff;padding:9px 16px;border-radius:8px;z-index:50;font-size:16px;max-width:90vw}
 .sb-toast.err{background:#c62828}
 .sb-toast.undo{display:flex;align-items:center;gap:14px}.sb-toast.undo button{font:inherit;font-weight:bold;color:#fff;background:#3b82f6;border:none;border-radius:6px;padding:5px 12px;cursor:pointer}
+/* 提案書・資料 */
+.dw-docs{border:1px solid #d9e1ea;border-radius:8px;padding:10px 12px;margin:14px 0;background:#fff}
+.dw-docs h3{margin:0 0 8px;font-size:16px;color:#203047}
+.dw-docs .dz{border:2px dashed #9db4cf;border-radius:8px;padding:14px;text-align:center;color:#225d9c;background:#f8fbff;cursor:pointer;font-size:14px;line-height:1.6}
+.dw-docs .dz span{display:block;font-size:12px;color:#61728a}
+.dw-docs .dz.over{background:#e3efff;border-color:#225d9c}
+.dw-docs .dz-prog{font-size:13px;color:#61728a;margin-top:4px}.dw-docs .dz-prog .err{color:#c62828}
+.dw-docs .di{display:flex;align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #eef1f5;font-size:14px}
+.dw-docs .di .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dw-docs .di .tm{font-size:12px;color:#61728a;white-space:nowrap}
+.dw-docs .di button,.dw-docs .di a,.dw-docs .dv-h button,.dw-docs .dv-h a{font:inherit;font-size:12px;padding:3px 8px;border:1px solid #c5d0dc;border-radius:6px;background:#fff;cursor:pointer;color:#203047;text-decoration:none;white-space:nowrap}
+.dw-docs .di button.on{background:#225d9c;color:#fff;border-color:#225d9c}
+.dw-docs .dv-h{display:flex;gap:6px;align-items:center;margin:10px 0 4px}.dw-docs .dv-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.dw-docs iframe{width:100%;height:72vh;border:1px solid #c5d0dc;border-radius:6px;background:#f5f7fa}
 #sbDrawer .dw-rec{border:2px solid #225d9c;border-radius:8px;padding:10px 12px;margin:4px 0 14px;background:#f8fbff}
 #sbDrawer .dw-rec h3{margin:0 0 8px;font-size:16px;color:#225d9c}
 #sbDrawer .dw-na{border:2px solid #b7791f;border-radius:8px;padding:10px 12px;margin:4px 0 10px;background:#fffbeb}
@@ -207,7 +221,9 @@
 .sb-qrb{font:inherit;font-size:11px;line-height:16px;padding:0 6px;border:1px solid #b9c9dc;border-radius:8px;background:#f3f7fc;color:#225d9c;font-weight:bold;cursor:pointer;flex:none;white-space:nowrap}
 .sb-qrb:hover{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-card .nm .r{display:flex;gap:4px;align-items:center;flex:none}
-.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-chip.two{flex-direction:column;align-items:stretch;gap:0;padding:1px 6px 2px}.sb-day .sb-chip.two{margin:1px 0}.sb-chip.two .r1{line-height:1.3}.sb-chip.two .r1{display:flex;align-items:center;gap:4px;min-width:0}.sb-chip.two .r1 .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-chip.two .r2{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35}.sb-chip.two .r2 .na{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4}.sb-ph{font-variant-numeric:tabular-nums;font-weight:normal;color:#334155;text-decoration:none;white-space:nowrap;flex:none;font-size:13px;border-radius:4px;padding:0 2px;cursor:copy}.sb-ph:hover{background:#e0ecff;text-decoration:underline}.sb-chip.two .na.none{color:#94a3b8;font-weight:normal}.sb-chip.two .sb-na-edit{white-space:normal;margin:2px 0 3px;font-size:13px}.sb-chip.two:has(.sb-na-edit){cursor:default;overflow:visible;box-shadow:0 0 0 2px #f6d58e}.sb-card .ph{font-size:13px;line-height:1.5;margin:1px 0}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
+.sb-newver{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff7d6;border:1px solid #e3c35a;border-radius:10px;padding:9px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);display:flex;gap:10px;align-items:center;font-size:13.5px;max-width:calc(100vw - 32px);flex-wrap:wrap}.sb-newver a.go{background:#225d9c;color:#fff;border-radius:7px;padding:5px 12px;text-decoration:none;font-weight:700}.sb-newver button{padding:4px 10px}.sb-rec-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-rec-h small{font-weight:400;font-size:12px;color:#65758a}.sb-chip.two{flex-direction:column;align-items:stretch;gap:0;padding:1px 6px 2px}.sb-day .sb-chip.two{margin:1px 0}.sb-chip.two .r1{line-height:1.3}.sb-chip.two .r1{display:flex;align-items:center;gap:4px;min-width:0}.sb-chip.two .r1 .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb-chip.two .r2{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35}.sb-chip.two .r2 .na{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4}.sb-ph{font-variant-numeric:tabular-nums;font-weight:normal;color:#334155;text-decoration:none;white-space:nowrap;flex:none;font-size:13px;border-radius:4px;padding:0 2px;cursor:copy}.sb-ph:hover{background:#e0ecff;text-decoration:underline}
+.sb-ph.ng,.sb-ph.ng:hover{text-decoration:line-through;text-decoration-color:#dc2626;text-decoration-thickness:2px;color:#94a3b8}
+.sb-chip.two .r2.pt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#0f766e;font-weight:600}.sb-chip.two .na.none{color:#94a3b8;font-weight:normal}.sb-chip.two .sb-na-edit{white-space:normal;margin:2px 0 3px;font-size:13px}.sb-chip.two:has(.sb-na-edit){cursor:default;overflow:visible;box-shadow:0 0 0 2px #f6d58e}.sb-card .ph{font-size:13px;line-height:1.5;margin:1px 0}.sb-tel{padding:0 5px;color:#166534;border-color:#a7d3b5;background:#f0faf3}.sb-tel.done{background:#dcfce7}.sb-tel:disabled{opacity:.6;cursor:wait}
 .sb-chip .sb-qrb{padding:0 4px;font-size:11px;line-height:14px;margin-left:2px}
 .sb-qr{position:fixed;z-index:60;background:#fff;border:2px solid #225d9c;border-radius:10px;box-shadow:0 10px 30px rgba(20,40,70,.25);padding:10px 12px;font-size:14px;max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box}
 .sb-qr.center{left:50%!important;top:10vh!important;transform:translateX(-50%)}
@@ -525,7 +541,7 @@ function liveGoal(){LIVE.goalAt=Date.now();
 function loadBoard(force){
   if(SB.loading)return;SB.loading=true;const t0=performance.now();
   g('sbBoardMsg').textContent='営業ボードを読み込み中…';
-  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();loadGoalQuiet();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
+  google.script.run.withSuccessHandler(r=>{SB.loading=false;try{SB.settings=r.settings;SB.records=r.records;SB.hide=r.hide||[];SB.docs=r.docs||[];SB.events=r.events;SB.dict=r.dict;SB.serverNow=r.now;SB.ready=true;SB.loadSec=(performance.now()-t0)/1000;SB.serverMs=r.ms;whenData(()=>{fillFilters();refresh();goSyncSoon();loadGoalQuiet();});}catch(e){console.error(e);g('sbBoardMsg').textContent='営業ボードの表示に失敗しました：'+e.message;}})
   .withFailureHandler(e=>{SB.loading=false;g('sbBoardMsg').textContent='営業ボードを読み込めませんでした：'+(e.message||e)+'（顧客対応はそのまま使えます）';}).salesBoardLoad20261210(!!force);
 }
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
@@ -615,7 +631,7 @@ function fillFilters(){
   ft.replaceChildren(new Option('タグ：すべて',''));SB.settings.tags.forEach(t=>ft.add(new Option(t.name,t.name)));
   fs.value=cs;ft.value=ct;
   urlApplyFilters();copyCalStaff();
-  g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])),el('span',{className:'lg-new'},[el('i'),'受付から1週間以内（背景が黄色）']));
+  g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])),el('span',{className:'lg-new'},[el('i'),'受付から1週間以内（背景が黄色）']),el('span',{className:'lg-ng'},[el('s',{text:'075-000'}),' 番号に斜線＝電話番号誤り']));
 }
 function copyCalStaff(){const fs=g('sbFStaff'),cs=g('sbCalStaff');if(!fs||!cs)return;cs.replaceChildren(...[...fs.options].map(o=>new Option(o.text,o.value)));cs.value=fs.value;cs.classList.toggle('on',!!fs.value);}
 function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:fs==='__hidden'?(SB.hide||[]).includes(x.c.staff):x.c.staff===fs);}
@@ -802,7 +818,7 @@ function naShort(t){t=String(t||'').replace(/\s+/g,'');const hd=t.split(/[／｜
 /* カレンダーの1件：1行目＝名前・優先度・☎・＋／2行目＝電話番号／3行目＝NA（押すとその場で変更） */
 function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||'').replace(/\s+/g,' ').trim();
   const isNew=newCust(c);
-  const base={className:'sb-chip'+(na?' two':'')+(isNew?' new':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT+(isNew?'\n★受付から1週間以内（受付 '+String(c.received||'').slice(0,10)+'）':'')+'\n（別の日へドラッグするとNAの日付を変更）',onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
+  const base={className:'sb-chip'+(na?' two':'')+(isNew?' new':''),style:'--c:'+stageObj(x.stage).color,title:c.name+(c.phone?' ｜ '+c.phone:'')+' ｜ 優先度'+p+' ｜ '+x.stage+' ｜ '+naT+(isNew?'\n★受付から1週間以内（受付 '+String(c.received||'').slice(0,10)+'）':'')+(c.pref?'\n⏰ 希望の連絡時間：'+c.pref:'')+(wrongNum(c)?'\n⚠ 電話番号誤り':'')+'\n（別の日へドラッグするとNAの日付を変更）',onclick:e=>{e.stopPropagation();openDrawer(c.key);}};
   let naL=null;
   /* 📅：NAの日付をすぐ選ぶ（NAの行を開いて日付欄にカーソル） */
   const calB=el('button',{type:'button',className:'sb-qrb sb-calb',text:'NA日程入力',title:c.name+'：NAの日付を変更（別の日へドラッグしても変更できます）','aria-label':c.name+'のNAの日付を変更',onclick:e=>{e.stopPropagation();e.preventDefault();
@@ -813,7 +829,8 @@ function chip(x,label,na){const p=prio(x.total),c=x.c,naT=String(c.nextContent||
   const kana=String(c.kana||'').trim(),adr=shortAdr(c.address);
   const ch=el('span',base,[el('span',{className:'r1'},[el('span',{className:'nm',text:label||c.name}),...btns]),
     (kana||c.phone)?el('span',{className:'r2 kp'},[kana?el('span',{className:'kn',text:kana}):null,c.phone?phoneEl(c):null]):null,
-    adr?el('span',{className:'r2 ad',text:'📍 '+adr,title:String(c.address||'')}):null]);
+    adr?el('span',{className:'r2 ad',text:'📍 '+adr,title:String(c.address||'')}):null,
+    c.pref?el('span',{className:'r2 pt',text:'⏰ 希望 '+c.pref,title:'希望の連絡時間：'+c.pref}):null]);
   /* NAの行を押すと、営業ボードと同じようにその場で日付・内容を変更（Enter かほかの場所を押すと自動保存） */
   naL=naLine(c,ch,el('span',{className:'na'+(naT?'':' none'),text:'NA：'+(naT||'内容なし（押して入力）')}),'r2');ch.append(naL);
   return calDrag(ch,c);}
@@ -842,9 +859,12 @@ function fmtPhone(v){const s=String(v||'').normalize('NFKC').trim();if(!s||/[^\d
   if(d.length===10&&/^0\d/.test(d))return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);return s;}
 function copyText(s,ok,ng){const fb=()=>{try{const t=el('textarea',{value:s,style:'position:fixed;top:-99px;opacity:0'});t.value=s;document.body.append(t);t.select();const r=document.execCommand('copy');t.remove();r?ok():ng();}catch(e){ng();}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb();}catch(e){fb();}}
+/* 対応結果「電話番号誤り」を入れた顧客（通電状況・ステータスが番号誤り）→ 番号に斜線 */
+function wrongNum(c){return !!c&&(/番号誤り/.test(String(c.call||''))||/(?:^|・)(?:電話)?番号誤り(?:$|・)/.test(String(c.status||'').trim()));}
 function phoneEl(c){const raw=String(c.phone||'').normalize('NFKC'),t=fmtPhone(raw);
   const first=((raw.match(/\+?\d[\d\- ()]{8,}\d/)||[raw])[0]).replace(/[^\d+]/g,''),show=fmtPhone(first)||t;
-  const a=el('a',{className:'sb-ph',href:'tel:'+first,text:t,title:c.name+'：押すと番号をコピー（スマホは押すと発信）','aria-label':c.name+'の電話番号 '+t});
+  const ng=wrongNum(c);
+  const a=el('a',{className:'sb-ph'+(ng?' ng':''),href:'tel:'+first,text:t,title:(ng?'⚠ 対応結果が「電話番号誤り」の顧客です（番号が違う可能性）\n':'')+c.name+'：押すと番号をコピー（スマホは押すと発信）','aria-label':c.name+'の電話番号 '+t+(ng?'（電話番号誤り）':'')});
   a.addEventListener('click',e=>{e.stopPropagation();if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return;e.preventDefault();
     copyText(show,()=>toast('📋 '+c.name+' の番号をコピーしました：'+show),()=>toast('コピーできませんでした。番号を選んでコピーしてください',true));});
   ['mousedown','dragstart','dblclick'].forEach(ev=>a.addEventListener(ev,e=>e.stopPropagation()));return a;}
@@ -889,7 +909,7 @@ function renderPanel(){
   p.style.display='';
   const body=g('sbPanelBody');
   if(!SB.ready){body.replaceChildren(el('p',{className:'sb-sub',text:SB.loading?'営業情報を読み込み中…':'営業情報を読み込めていません。営業ボードタブで再読込してください。'}));return;}
-  buildSales(body,selected,()=>renderPanel());
+  buildSales(body,selected,()=>renderPanel());buildDocs(g('sbPanelDocs'),selected);
 }
 function buildSales(body,c,after){
   const x=calc(c);
@@ -1167,6 +1187,47 @@ function renderGoal(){
     el('p',{className:'note',text:M.hide.length?'表示しない担当者：'+M.hide.join('、')+'（下の設定で変更できます）':''}),
     setBox);
 }
+/* ---------- 提案書・資料（ドロップで保存／電話しながら見る）：Drive「営業ボード_提案書・資料（買い・自動保存）」へ ---------- */
+const DOC_MIME={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',heic:'image/heic',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword'};
+function docsOf(c){const id=cid(c);return (SB.docs||[]).filter(d=>(id&&d.id===id)||(d.key&&d.key===c.key)).sort((a,b)=>b.row-a.row);}
+function refreshDocs(){try{if(SB.drawerKey){const c=data.customers.find(v=>v.key===SB.drawerKey);if(c)buildDocs(g('sbDrawerDocs'),c);}if(typeof selected!=='undefined'&&selected)buildDocs(g('sbPanelDocs'),selected);}catch(e){console.error(e);}}
+function buildDocs(box,c){
+  if(!box||!c)return;
+  const list=docsOf(c),sig=c.key+'|'+list.map(d=>d.row).join(',');
+  if(box.dataset.sig===sig)return; /* 表示中の資料を作り直さない */
+  box.dataset.sig=sig;
+  const input=el('input',{type:'file',multiple:true,accept:'.pdf,image/*,.xlsx,.xls,.docx,.doc',style:'display:none'});
+  const zone=el('div',{className:'dz',tabIndex:0,role:'button','aria-label':'提案書・資料を保存（ドラッグ＆ドロップ、またはクリックして選択）'},[el('b',{text:'📄 ここに提案書・資料をドラッグ＆ドロップ'}),el('span',{text:'またはクリックして選択（PDF・画像・Excel・Word／15MBまで）'})]);
+  const prog=el('div',{className:'dz-prog'}),lst=el('div',{className:'dl'}),view=el('div',{className:'dv'});
+  const show=(d,btn)=>{lst.querySelectorAll('button.on').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');
+    view.replaceChildren(el('div',{className:'dv-h'},[el('b',{text:d.file}),el('a',{href:'https://drive.google.com/file/d/'+d.fileId+'/view',target:'_blank',rel:'noopener',text:'別タブで大きく'}),el('button',{type:'button',text:'閉じる',onclick:()=>{view.replaceChildren();lst.querySelectorAll('button.on').forEach(b=>b.classList.remove('on'));}})]),
+      el('iframe',{src:'https://drive.google.com/file/d/'+d.fileId+'/preview',title:d.file,loading:'lazy'}));};
+  list.forEach((d,i)=>{const sb=el('button',{type:'button',text:'表示',onclick:()=>show(d,sb)});
+    lst.append(el('div',{className:'di'},[el('span',{text:/pdf/.test(d.mime)?'📄':/image/.test(d.mime)?'🖼':'📎'}),el('span',{className:'nm',title:d.file,text:d.file}),el('span',{className:'tm',text:d.time.slice(5)}),sb,
+      el('a',{href:'https://drive.google.com/file/d/'+d.fileId+'/view',target:'_blank',rel:'noopener',text:'別タブ'}),
+      el('button',{type:'button',text:'外す',title:'一覧から外す（Driveのファイルは残ります）',onclick:()=>{if(!confirm('「'+d.file+'」を一覧から外しますか？（Driveのファイルは残ります）'))return;
+        google.script.run.withSuccessHandler(()=>{SB.docs=(SB.docs||[]).filter(v=>v.row!==d.row);toast('一覧から外しました');refreshDocs();}).withFailureHandler(e=>toast('外せませんでした：'+(e.message||e),true)).salesBoardDocHide20261214({row:d.row,fileId:d.fileId,by:(g('staff')&&g('staff').value)||''});}})]));
+    if(i===0)setTimeout(()=>{if(box.isConnected&&!view.childNodes.length)show(d,sb);},0);});
+  const upload=files=>{[...files].forEach(f=>{
+    const ext=(f.name.split('.').pop()||'').toLowerCase(),mime=f.type||DOC_MIME[ext]||'';
+    const line=el('div',{text:'保存中… '+f.name});prog.append(line);
+    if(!mime||!/^(application\/pdf|image\/|application\/vnd\.openxmlformats|application\/vnd\.ms-excel|application\/msword)/.test(mime)){line.replaceChildren(el('span',{className:'err',text:'保存できません（PDF・画像・Excel・Wordだけ）：'+f.name}));return;}
+    if(f.size>15*1024*1024){line.replaceChildren(el('span',{className:'err',text:'15MBを超えています：'+f.name}));return;}
+    const rd=new FileReader();rd.onerror=()=>line.replaceChildren(el('span',{className:'err',text:'読み込めませんでした：'+f.name}));
+    rd.onload=()=>{const b64=String(rd.result).split(',')[1]||'';
+      google.script.run.withSuccessHandler(d=>{(SB.docs||(SB.docs=[])).push(d);toast(c.name+'：資料を保存しました（'+d.file+'）');line.remove();refreshDocs();})
+        .withFailureHandler(e=>{line.replaceChildren(el('span',{className:'err',text:'保存できませんでした：'+f.name+'（'+(e.message||e)+'）'}));})
+        .salesBoardDocUpload20261214({id:cid(c),key:c.key,name:c.name,file:f.name,mime,b64,by:(g('staff')&&g('staff').value)||''});};
+    rd.readAsDataURL(f);});};
+  zone.addEventListener('click',()=>input.click());zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+  input.addEventListener('change',()=>{upload(input.files);input.value='';});
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();zone.classList.add('over');}));
+  ['dragleave','dragend'].forEach(ev=>zone.addEventListener(ev,()=>zone.classList.remove('over')));
+  zone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();zone.classList.remove('over');if(e.dataTransfer&&e.dataTransfer.files.length)upload(e.dataTransfer.files);});
+  box.replaceChildren(el('h3',{text:'提案書・資料（'+list.length+'件）'}),zone,input,prog,lst,view);
+}
+/* ドロップ欄の外に落としたファイルで画面が切り替わらないようにする */
+['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')&&!(e.target.closest&&e.target.closest('.dz')))e.preventDefault();}));
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
@@ -1175,7 +1236,7 @@ function renderDrawer(){if(!SB.drawerKey)return;const c=(data&&data.customers||[
   g('sbDrawerTitle').replaceChildren(...[el('span',{text:c.name}),el('span',{className:'sb-pr sb-pr-'+p,title:'対応優先度（スコア'+x.total+'）',text:p}),showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,...tagSpans(x.tags)].filter(Boolean));
   const sales=g('sbDrawerBody');
   if(!(sales.dataset.key===c.key&&sales.dataset.dirty==='1'))buildSales(sales,c,()=>renderDrawer());
-  if(CE.open&&CE.open.key===c.key&&CE.open.box.isConnected)CE.defer=true;else g('sbDrawerInfo').replaceChildren(ceInfo(c,x));renderHist(c);
+  if(CE.open&&CE.open.key===c.key&&CE.open.box.isConnected)CE.defer=true;else g('sbDrawerInfo').replaceChildren(ceInfo(c,x));renderHist(c);buildDocs(g('sbDrawerDocs'),c);
 }
 /* ---------- 詳細パネルの項目をその場で書き換え（担当者はプルダウン・変更前後は営業ボード_ログへ） ---------- */
 const CE_BUY=true;
@@ -1573,10 +1634,10 @@ function init(){
   const save=g('save'),sec=save&&save.closest('section');
   document.body.append(el('div',{id:'sbDrawerBg',onclick:()=>closeDrawer()}),el('aside',{id:'sbDrawer','aria-label':'顧客の詳細','aria-hidden':'true'},[
     el('div',{className:'dw-h'},[el('h2',{id:'sbDrawerTitle'}),el('button',{type:'button',id:'sbDrawerClose',className:'dw-x','aria-label':'閉じる',text:'×',onclick:()=>closeDrawer()})]),
-    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerHist'}),el('div',{id:'sbDrawerNa',className:'dw-na'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),
+    el('div',{className:'dw-b'},[el('div',{id:'sbDrawerInfo'}),el('div',{id:'sbDrawerHist'}),el('div',{id:'sbDrawerNa',className:'dw-na'}),el('div',{id:'sbDrawerRec',className:'dw-rec'}),el('h3',{text:'営業情報',style:'font-size:14px;margin:14px 0 8px'}),el('div',{id:'sbDrawerBody'}),el('div',{id:'sbDrawerDocs',className:'dw-docs'}),
       el('button',{type:'button',className:'dw-open',text:'顧客対応画面で開く（履歴の訂正など）',onclick:()=>{const k=SB.drawerKey;closeDrawer();openCustomer(k);}})])]));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SB.drawerKey)closeDrawer();});
-  if(sec){sec.after(el('section',{className:'card',id:'sbPanel',style:'display:none'},[el('h3',{text:'営業情報（営業ボード）'}),el('div',{id:'sbPanelBody'})]));}
+  if(sec){sec.after(el('section',{className:'card',id:'sbPanel',style:'display:none'},[el('h3',{text:'営業情報（営業ボード）'}),el('div',{id:'sbPanelBody'}),el('div',{id:'sbPanelDocs',className:'dw-docs'})]));}
   if(typeof render==='function'){const orig=render;window.render=function(){const r=orig.apply(this,arguments);try{const b=g('sbPanelBody');if(b&&selected&&b.dataset.key!==selected.key)b.dataset.dirty='';renderPanel();decorateHeader();}catch(e){console.error(e);}return r;};}
   if(typeof list==='function'){const origList=list;window.list=function(){const r=origList.apply(this,arguments);try{decorateList();}catch(e){console.error(e);}return r;};}
   loadBoard();
