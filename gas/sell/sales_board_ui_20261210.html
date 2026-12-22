@@ -65,6 +65,7 @@
 .sb-day .dh b{color:#203047}
 .sb-day .sb-chip{display:flex;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-week .sb-day{min-height:260px}
+@media (min-width:761px){.sb-cal.sb-three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sb-mo-kpis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .sb-mo{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9e1ea;border-radius:10px;overflow:hidden;font-size:16px}
 .sb-mo th,.sb-mo td{padding:7px 8px;border-bottom:1px solid #eef2f6;text-align:right;white-space:nowrap}
@@ -372,7 +373,7 @@
 <div id="sbRoot" hidden>
 <nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="yoshimura">芳村対応顧客</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button><button type="button" data-tab="goal">売上目標</button><button type="button" data-tab="day">日別目標</button></nav>
 <section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbFcNow" class="sb-fcnow" hidden></div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><input type="search" id="sbQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="顧客検索" autocomplete="off"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><button type="button" id="sbNaClean" title="NAの日付が60日以上前の顧客を一覧にして、まとめてNA未記載にできます">🧹 古いNAを整理</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
-<section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><select id="sbCalStaff" aria-label="カレンダーを担当者で絞り込み"></select><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
+<section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><select id="sbCalStaff" aria-label="カレンダーを担当者で絞り込み"></select><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" data-cal="three">3日間</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
 <section id="sbMoView" class="sb-view" aria-label="月別進捗"><div id="sbMoMsg" class="sb-sub">月別進捗を読み込み中…</div><div class="sb-filters"><select id="sbMoStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbMoReload">再読込</button><span class="sb-sub" style="margin:0">担当者を選ぶと「全体のうち何件か」が出ます</span></div><nav id="sbMoTabs" class="sb-mo-tabs" aria-label="月の切り替え"></nav><div id="sbMoBody"></div></section>
 <section id="sbGoalView" class="sb-view sb-goal" aria-label="売上目標"><div class="sb-filters"><button type="button" id="sbGoalPrev" aria-label="前の年">‹</button><b id="sbGoalYear"></b><button type="button" id="sbGoalNext" aria-label="次の年">›</button><select id="sbGoalStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbGoalReload">再読込</button></div><div id="sbGoalMsg" class="sb-sub">売上目標を読み込み中…</div><div id="sbGoalBody"></div></section>
 <section id="sbDayView" class="sb-view sb-dg" aria-label="日別目標"><div id="sbDayMsg" class="sb-sub">日別目標を読み込み中…</div><div id="sbDayBody"></div></section>
@@ -867,7 +868,7 @@ function fmtPhone(v){const s=String(v||'').normalize('NFKC').trim();if(!s||/[^\d
 function copyText(s,ok,ng){const fb=()=>{try{const t=el('textarea',{value:s,style:'position:fixed;top:-99px;opacity:0'});t.value=s;document.body.append(t);t.select();const r=document.execCommand('copy');t.remove();r?ok():ng();}catch(e){ng();}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb();}catch(e){fb();}}
 /* 対応結果「電話番号誤り」を入れた顧客（通電状況・ステータスが番号誤り）→ 番号に斜線 */
-function wrongNum(c){return !!c&&(/番号誤り/.test(String(c.call||''))||/(?:^|・)(?:電話)?番号誤り(?:$|・)/.test(String(c.status||'').trim()));}
+function wrongNum(c){return !!c&&((data&&data.history[c.key]||[]).some(entry=>entry.wrongNumber||crmFastWrongNumberAction_(entry.action))||/番号誤り/.test(String(c.call||''))||/(?:^|・)(?:電話)?番号誤り(?:$|・)/.test(String(c.status||'').trim()));}
 function phoneEl(c){const raw=String(c.phone||'').normalize('NFKC'),t=fmtPhone(raw);
   const first=((raw.match(/\+?\d[\d\- ()]{8,}\d/)||[raw])[0]).replace(/[^\d+]/g,''),show=fmtPhone(first)||t;
   const ng=wrongNum(c);
@@ -884,19 +885,33 @@ function renderCal(){
   g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'未割当':fsv==='__hidden'?'退職者など':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（うち期限切れ '+over.length+'件は表示していません）／ 顧客一覧 '+rows.length+'件';
   const byDay={};dated.forEach(x=>(byDay[x.nextDay]||(byDay[x.nextDay]=[])).push(x));
   Object.values(byDay).forEach(l=>l.sort((a,b)=>b.total-a.total));
-  const cal=g('sbCal');cal.replaceChildren();cal.classList.toggle('sb-week',SB.cal.mode==='week');
+  const isThreeDays=SB.cal.mode==='three';
+  const isMonthly=SB.cal.mode==='month';
+  const cal=g('sbCal');cal.replaceChildren();
+  cal.classList.toggle('sb-week',!isMonthly);
+  cal.classList.toggle('sb-three',isThreeDays);
   document.querySelectorAll('[data-cal]').forEach(b=>b.classList.toggle('on',b.dataset.cal===SB.cal.mode));
-  ['日','月','火','水','木','金','土'].forEach(w=>cal.append(el('div',{className:'dow',text:w})));
+
   const a=new Date(SB.cal.anchor*DAY);let start,end,month=null;
   if(SB.cal.mode==='month'){month=a.getUTCMonth();const first=Math.floor(Date.UTC(a.getUTCFullYear(),month,1)/DAY);const last=Math.floor(Date.UTC(a.getUTCFullYear(),month+1,0)/DAY);start=first-new Date(first*DAY).getUTCDay();end=last+(6-new Date(last*DAY).getUTCDay());g('sbCalTitle').textContent=a.getUTCFullYear()+'年'+(month+1)+'月';}
-  else{start=SB.cal.anchor-new Date(SB.cal.anchor*DAY).getUTCDay();end=start+6;g('sbCalTitle').textContent=dayStr(start)+' 〜 '+dayStr(end).slice(5);}
+  else{
+    start=isThreeDays?SB.cal.anchor:SB.cal.anchor-a.getUTCDay();
+    end=start+(isThreeDays?2:6);
+    const from=dayStr(start),to=dayStr(end);
+    g('sbCalTitle').textContent=from+' 〜 '+(from.slice(0,4)===to.slice(0,4)?to.slice(5):to);
+  }
+  const weekdays=['日','月','火','水','木','金','土'];
+  const firstWeekday=new Date(start*DAY).getUTCDay();
+  for(let i=0;i<(isThreeDays?3:7);i++){
+    cal.append(el('div',{className:'dow',text:weekdays[(firstWeekday+i)%7]}));
+  }
   for(let d=start;d<=end;d++){
     const dt=new Date(d*DAY),list=byDay[d]||[];
     const cell=el('div',{className:'sb-day'+(month!=null&&dt.getUTCMonth()!==month?' out':'')+(d===td?' today':'')+(d<td?' past':'')},[
-      el('div',{className:'dh'},[el('b',{text:SB.cal.mode==='week'?dayStr(d).slice(5)+'（'+'日月火水木金土'[dt.getUTCDay()]+'）':String(dt.getUTCDate())}),el('span',{text:list.length?list.length+'件':''})]),
+      el('div',{className:'dh'},[el('b',{text:isMonthly?String(dt.getUTCDate()):dayStr(d).slice(5)+'（'+weekdays[dt.getUTCDay()]+'）'}),el('span',{text:list.length?list.length+'件':''})]),
       el('span',{className:'cnt',text:list.length?list.length+'件':''})]);
     calDrop(cell,d);
-    const max=SB.cal.mode==='week'?999:4;
+    const max=isThreeDays?list.length:isMonthly?4:999;
     list.slice(0,max).forEach(x=>cell.append(chip(x,null,true)));
     if(list.length>max)cell.append(el('button',{type:'button',className:'sb-more',text:'他'+(list.length-max)+'件',onclick:()=>{SB.cal.mode='week';SB.cal.anchor=d;renderCal();}}));
     if(SB.cal.mode==='month')cell.addEventListener('click',e=>{if(window.innerWidth<=760&&list.length&&!e.target.closest('.sb-chip,.sb-more')){SB.cal.mode='week';SB.cal.anchor=d;renderCal();}});
@@ -907,7 +922,7 @@ function renderCal(){
 /* カレンダー：日ごとに名前の幅をいちばん長い名前にそろえて、NAの開始位置を合わせる */
 function alignNa(){document.querySelectorAll('#sbCal .sb-day').forEach(d=>{const ns=[...d.querySelectorAll('.sb-chip:not(.two) .nm')],as=[...d.querySelectorAll('.sb-chip:not(.two) .na')];if(!ns.length)return;const fit=(nf,af)=>{ns.forEach(n=>{n.style.fontSize=nf+'px';n.style.width='';});as.forEach(x=>{x.style.fontSize=af+'px';});let w=0;ns.forEach(n=>{w=Math.max(w,n.getBoundingClientRect().width);});w=Math.ceil(w)+1;ns.forEach(n=>{n.style.width=w+'px';});return as.every(x=>x.scrollWidth<=x.clientWidth+1);};/* 収まらない日だけ、NA→名前の順に少しずつ文字を小さくする */for(const [nf,af] of [[15,11],[15,10],[14,10],[13,10],[13,9],[12,9],[11,8]]){if(fit(nf,af))break;}});}
 window.addEventListener('resize',()=>{clearTimeout(alignNa.t);alignNa.t=setTimeout(alignNa,150);});
-function shiftCal(n){const a=new Date(SB.cal.anchor*DAY);if(SB.cal.mode==='month')SB.cal.anchor=Math.floor(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+n,1)/DAY);else SB.cal.anchor+=7*n;renderCal();}
+function shiftCal(n){const a=new Date(SB.cal.anchor*DAY);if(SB.cal.mode==='month')SB.cal.anchor=Math.floor(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+n,1)/DAY);else SB.cal.anchor+=(SB.cal.mode==='three'?3:7)*n;renderCal();}
 
 /* ---------- 顧客詳細：営業情報 ---------- */
 function renderPanel(){
@@ -1532,7 +1547,7 @@ function naEditor(c,onClose){
   const msg=el('span',{className:'sb-msg'});
   const norm=v=>String(v||'').replace(/\s+/g,' ').trim();
   const changed=()=>d.value!==naIso(c.next)||norm(t.value)!==norm(c.nextContent);
-  const quick=[['今日',0],['明日',1],['3日後',3],['1週間後',7],['1ヶ月後',30]].map(q=>el('button',{type:'button',text:q[0],onclick:e=>{e.stopPropagation();d.value=dayStr(todayDay()+q[1]).replace(/\//g,'-');}}));
+  const quick=[['今日',0],['明日',1],['3日後',3],['6日後',6],['1週間後',7],['1ヶ月後',30]].map(q=>el('button',{type:'button',text:q[0],onclick:e=>{e.stopPropagation();d.value=dayStr(todayDay()+q[1]).replace(/\//g,'-');}}));
   let fin=false;
   /* 保存：ボタン・Enter・ほかの場所を押したとき（自動） */
   const save=auto=>{if(fin||ok.disabled)return;if(auto&&!changed())return;
