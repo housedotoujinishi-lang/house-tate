@@ -1240,7 +1240,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261219-1';
+var SB1215_BUILD = '20261222-1';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
@@ -1289,3 +1289,215 @@ var SB1215_LIVE_HOOK = {};
     return { kind: /売上目標/.test(sh) ? 'goal' : 'sheet', what: 'シート直接編集' + (sh ? '（' + sh + '）' : '') };
   });
 })();
+
+
+/* =====================================================================
+ * 【2026-12-22】日別目標（朝礼で目標・夕礼で結果）売り・買い共通
+ *  目標（手入力）   … 買いのスプレッドシート「日別目標」（日付×区分×担当者×項目）
+ *  実績（自動集計） … 買いのスプレッドシート「日別実績_自動集計」
+ *     架電・アポ・媒介/買付 … それぞれのアプリが自分の対応ログ（＋営業ボードのステージ変更）から数えて書く
+ *     チラシ             … 日報報告「日別入力…」シート（チラシ管理）の配布枚数。査定チラシ・売却募集＝売り、それ以外＝買い
+ *  シートの顧客データは書き換えない（読むだけ）。目標の変更前後は この側の 営業ボード_ログ へ。
+ * ===================================================================== */
+var SB1222_GOAL_SHEET = '日別目標';
+var SB1222_GOAL_HEADERS = ['日付', '区分', '担当者', '項目', '目標', '更新者', '更新日時'];
+var SB1222_ACT_SHEET = '日別実績_自動集計';
+var SB1222_ACT_HEADERS = ['区分', '日付', '担当者', '項目', '件数', '更新日時'];
+var SB1222_FLYER_BOOK = '10ZQUrlsCgvpcXybcZg-vV76jlpMaUVFiAQUWT-oa83w';   // 日報報告（チラシ管理）
+var SB1222_FLYER_SELL = /査定|売却/;                                     // チラシ種類がこれなら売り。ほかは買い
+var SB1222_ITEMS = { '売り': ['チラシ', '架電', 'アポ', '媒介'], '買い': ['チラシ', '架電', 'アポ', '買付'] };
+function dailyCfg20261222_() {
+  if (SB1214_SIDE === '売り') return {
+    log: '06_対応ログ', head: 1, width: 9, cStaff: 1, cCust: 2, cAct: 5, cRes: 6, cMemo: 8,
+    apo: /訪問査定(予定|アポ)/, win: /媒介取得/, winNot: null, apoStage: '訪問査定アポ', winStage: '媒介取得', call: /^電話番号誤り$/, boardCust: 4
+  };
+  return {
+    log: '05_対応ログ', head: 3, width: 10, cStaff: 1, cCust: 2, cAct: 6, cRes: 7, cMemo: 9,
+    apo: /内覧(予定|確定|日程確定)/, win: /申込|買付/, winNot: /検討/, apoStage: '内覧', winStage: '申込・ローン', call: null, boardCust: 3
+  };
+}
+function dailyDay20261222_(v) {
+  var ms = salesBoardMs20261210_(v);
+  return ms ? Utilities.formatDate(new Date(ms), SB1210_TZ, 'yyyy-MM-dd') : '';
+}
+function dailyYm20261222_(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})$/); return m ? m[0] : ''; }
+/** 実施: 電話/SMS … の「電話」（☎ワンクリックの記録もここに入る） */
+function dailyPhoned20261222_(memo) {
+  var m = String(memo || '').normalize('NFKC').match(/^実施\s*:\s*([^\r\n]*?)(?:\s+\/\s+|$)/);
+  return !!(m && m[1].split('/').some(function (t) { return t.trim() === '電話'; }));
+}
+/** この側の 架電・アポ・媒介/買付 を 日付×担当者 で数える（媒介・買付は同じ顧客の最初の1回だけ） */
+function dailyOwnActuals20261222_(ss, ym) {
+  var C = dailyCfg20261222_(), items = SB1222_ITEMS[SB1214_SIDE], out = {}, evs = [];
+  var add = function (d, staff, item) { var k = d + '|' + staff + '|' + item; out[k] = (out[k] || 0) + 1; };
+  var log = ss.getSheetByName(C.log);
+  if (log && log.getLastRow() > C.head) {
+    var vals = log.getRange(C.head + 1, 1, log.getLastRow() - C.head, C.width).getValues();
+    vals.forEach(function (r) {
+      var ms = salesBoardMs20261210_(r[0]); if (!ms) return;
+      var act = String(r[C.cAct] || '').trim(); if (!act) return;
+      var staff = String(r[C.cStaff] || '').trim() || '未入力', cust = String(r[C.cCust] || '').trim();
+      var cat = salesBoardMonthlyCat20261210_(act, r[C.cRes]);
+      if (cat === 0 || cat === 1 || (C.call && C.call.test(act)) || dailyPhoned20261222_(r[C.cMemo])) evs.push([ms, staff, '架電', '']);
+      if (C.apo.test(act)) evs.push([ms, staff, 'アポ', cust]);
+      if (C.win.test(act) && !(C.winNot && C.winNot.test(act))) evs.push([ms, staff, items[3], cust]);
+    });
+  }
+  var bl = ss.getSheetByName(SB1210_SHEET_LOG);
+  if (bl && bl.getLastRow() > 1) {
+    bl.getRange(2, 1, bl.getLastRow() - 1, 8).getValues().forEach(function (r) {
+      if (String(r[5]).trim() !== 'ステージ') return;
+      var ms = salesBoardMs20261210_(r[0]); if (!ms) return;
+      var to = String(r[7] || '').trim(), staff = String(r[1] || '').trim() || '未入力', cust = String(r[C.boardCust] || '').trim();
+      if (to === C.apoStage) evs.push([ms, staff, 'アポ', cust]);
+      if (to === C.winStage) evs.push([ms, staff, items[3], cust]);
+    });
+  }
+  evs.sort(function (a, b) { return a[0] - b[0]; });
+  var winSeen = {}, apoSeen = {};
+  evs.forEach(function (e) {
+    var d = Utilities.formatDate(new Date(e[0]), SB1210_TZ, 'yyyy-MM-dd');
+    if (e[2] === items[3]) { if (e[3]) { if (winSeen[e[3]]) return; winSeen[e[3]] = 1; } }
+    else if (e[2] === 'アポ' && e[3]) { var k = d + '|' + e[3]; if (apoSeen[k]) return; apoSeen[k] = 1; }   // 同じ日・同じ顧客のアポは1件
+    if (d.slice(0, 7) === ym) add(d, e[1], e[2]);
+  });
+  return out;
+}
+/** チラシ管理（日報報告の「日別入力…」シート）の配布枚数を 区分×日付×担当者 で（読むだけ） */
+function dailyFlyers20261222_(ym) {
+  var book = SpreadsheetApp.openById(SB1222_FLYER_BOOK), out = {}, used = 0;
+  book.getSheets().forEach(function (sh) {
+    if (!/^日別入力/.test(sh.getName()) || sh.getLastRow() < 2) return;
+    var vals = sh.getRange(1, 1, sh.getLastRow(), Math.min(sh.getLastColumn(), 20)).getValues(), hr = -1, col = {};
+    for (var i = 0; i < Math.min(5, vals.length) && hr < 0; i++) {
+      var h = vals[i].map(function (x) { return String(x || '').replace(/\s+/g, ''); });
+      if (h.indexOf('日付') >= 0 && h.indexOf('配布枚数') >= 0) { hr = i; col = { d: h.indexOf('日付'), s: h.indexOf('担当者'), k: h.indexOf('チラシ種類'), n: h.indexOf('配布枚数') }; }
+    }
+    if (hr < 0) return;
+    for (var j = hr + 1; j < vals.length; j++) {
+      var r = vals[j], d = dailyDay20261222_(r[col.d]); if (!d || d.slice(0, 7) !== ym) continue;
+      var n = Number(String(r[col.n] == null ? '' : r[col.n]).replace(/[,，枚\s]/g, '')); if (!isFinite(n) || n <= 0) continue;
+      var side = col.k >= 0 && SB1222_FLYER_SELL.test(String(r[col.k] || '')) ? '売り' : '買い';
+      var staff = (col.s >= 0 ? String(r[col.s] || '').trim() : '') || '未入力', key = side + '|' + d + '|' + staff;
+      out[key] = (out[key] || 0) + Math.round(n); used++;
+    }
+  });
+  return { rows: out, used: used };
+}
+/** 自動集計シートのうち「この側の 架電・アポ・媒介/買付（その月）」と「チラシ（その月・取れた時だけ）」を入れ替える。同じなら書かない */
+function dailyActPut20261222_(gb, ym, own, fly) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return false;
+  try {
+    var sh = salesBoardEnsureSheet20261210_(gb, SB1222_ACT_SHEET, SB1222_ACT_HEADERS), last = sh.getLastRow();
+    var rows = last >= 2 ? sh.getRange(2, 1, last - 1, SB1222_ACT_HEADERS.length).getValues() : [];
+    var ownItems = SB1222_ITEMS[SB1214_SIDE].slice(1);
+    var mine = function (r) {
+      var d = dailyDay20261222_(r[1]); if (d.slice(0, 7) !== ym) return false;
+      var it = String(r[3]).trim();
+      return (String(r[0]).trim() === SB1214_SIDE && ownItems.indexOf(it) >= 0) || (fly && it === 'チラシ');
+    };
+    var now = new Date(), next = [];
+    Object.keys(own).forEach(function (k) { var p = k.split('|'); next.push([SB1214_SIDE, p[0], p[1], p[2], own[k], now]); });
+    if (fly) Object.keys(fly).forEach(function (k) { var p = k.split('|'); next.push([p[0], p[1], p[2], 'チラシ', fly[k], now]); });
+    var sig = function (list) { return list.map(function (r) { return [String(r[0]).trim(), dailyDay20261222_(r[1]), String(r[2]).trim(), String(r[3]).trim(), Number(r[4]) || 0].join('|'); }).sort().join('\n'); };
+    var old = rows.filter(mine);
+    if (sig(old) === sig(next)) return false;
+    var keep = rows.filter(function (r) { return !mine(r) && String(r[0]).trim(); });
+    var all = keep.concat(next);
+    if (last >= 2) sh.getRange(2, 1, last - 1, SB1222_ACT_HEADERS.length).clearContent();
+    if (all.length) { sh.getRange(2, 2, all.length, 1).setNumberFormat('@'); sh.getRange(2, 1, all.length, SB1222_ACT_HEADERS.length).setValues(all); }
+    return true;
+  } finally { lock.releaseLock(); }
+}
+/** 実績の時点（区分ごと）を覚えておく：変わらず書かなかった時も「何時に確認したか」を出す */
+function dailyStamp20261222_(gb, keys) {
+  try {
+    var p = PropertiesService.getScriptProperties(), now = Utilities.formatDate(new Date(), SB1210_TZ, 'MM/dd HH:mm');
+    var sh = salesBoardEnsureSheet20261210_(gb, SB1214_GSET_SHEET, SB1214_GSET_HEADERS), last = sh.getLastRow();
+    var labels = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+    keys.forEach(function (k) {
+      var lab = '日別実績の確認時刻：' + k, i = labels.indexOf(lab), row = i >= 0 ? i + 2 : sh.getLastRow() + 1;
+      if (i < 0) labels.push(lab);
+      sh.getRange(row, 1, 1, 3).setValues([[lab, now, '日別目標タブの「実績がいつ時点か」の表示用（自動）']]);
+    });
+  } catch (e) { Logger.log('dailyStamp ' + e); }
+}
+function dailyStamps20261222_(gb) {
+  var out = {}, sh = gb.getSheetByName(SB1214_GSET_SHEET);
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
+    var m = String(r[0]).match(/^日別実績の確認時刻：(.+)$/); if (m) out[m[1]] = String(r[1]);
+  });
+  return out;
+}
+/** この側の実績（＋取れればチラシ）を集計して共通シートへ。画面を開いていなくても数分おきに呼ばれる */
+function dailyGoalSync20261222(req) {
+  var ym = dailyYm20261222_(req && req.ym) || Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM');
+  var c = CacheService.getScriptCache(), ck = 'sb1222_sync_' + ym;
+  if (req && req.quiet && c.get(ck)) return { skipped: 1 };
+  var gb = salesGoalBook20261214_(), own = dailyOwnActuals20261222_(salesBoardBook20261210_(), ym), fly = null, flyErr = '';
+  try { fly = dailyFlyers20261222_(ym).rows; } catch (e) { flyErr = e.message || String(e); }
+  var changed = dailyActPut20261222_(gb, ym, own, fly);
+  dailyStamp20261222_(gb, fly ? [SB1214_SIDE, 'チラシ'] : [SB1214_SIDE]);
+  try { c.put(ck, '1', 240); } catch (e) {}
+  return { changed: changed ? 1 : 0, flyErr: flyErr };
+}
+/** 日別目標タブ：その月の 目標・実績（売り・買いとも）を返す */
+function dailyGoalLoad20261222(req) {
+  var ym = dailyYm20261222_(req && req.ym) || Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM');
+  var sync = { flyErr: '' };
+  try { sync = dailyGoalSync20261222({ ym: ym }); } catch (e) { sync = { flyErr: '', err: e.message || String(e) }; }
+  var gb = salesGoalBook20261214_(), goals = [], acts = [];
+  var gs = gb.getSheetByName(SB1222_GOAL_SHEET);
+  if (gs && gs.getLastRow() >= 2) gs.getRange(2, 1, gs.getLastRow() - 1, 5).getValues().forEach(function (r) {
+    var d = dailyDay20261222_(r[0]); if (d.slice(0, 7) !== ym || r[4] === '' || r[4] == null) return;
+    goals.push({ d: d, side: String(r[1]).trim(), staff: String(r[2]).trim(), item: String(r[3]).trim(), v: Number(r[4]) || 0 });
+  });
+  var as = gb.getSheetByName(SB1222_ACT_SHEET);
+  if (as && as.getLastRow() >= 2) as.getRange(2, 1, as.getLastRow() - 1, 5).getValues().forEach(function (r) {
+    var d = dailyDay20261222_(r[1]); if (d.slice(0, 7) !== ym) return;
+    acts.push({ d: d, side: String(r[0]).trim(), staff: String(r[2]).trim(), item: String(r[3]).trim(), n: Number(r[4]) || 0 });
+  });
+  return { side: SB1214_SIDE, ym: ym, items: SB1222_ITEMS, goals: goals, acts: acts, at: dailyStamps20261222_(gb), hide: salesGoalHide20261214_(gb),
+    flyErr: sync.flyErr || '', err: sync.err || '', today: Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM-dd') };
+}
+/** 目標を保存（1件でも、前日のコピーなど複数でも）。同じ値なら書かない。変更前後は 営業ボード_ログ へ */
+function dailyGoalSave20261222(req) {
+  var r = dailyGoalSave20261222__impl_(req);
+  if (r && r.changed) liveTouch20261215_({ kind: 'dgoal', by: req && req.by, what: '日別目標' });
+  return r;
+}
+function dailyGoalSave20261222__impl_(req) {
+  var list = (req && Array.isArray(req.items) ? req.items : [req]).slice(0, 400).map(function (it) {
+    var d = String(it && it.d || '').trim(), side = String(it && it.side || '').trim(), staff = String(it && it.staff || '').trim().slice(0, 40), item = String(it && it.item || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('日付が不正です');
+    if (!SB1222_ITEMS[side] || SB1222_ITEMS[side].indexOf(item) < 0) throw new Error('項目が不正です');
+    if (!staff) throw new Error('担当者が必要です');
+    var v = it.v === '' || it.v == null ? '' : Math.round(Number(it.v));
+    if (v !== '' && (!isFinite(v) || v < 0 || v > 1000000)) throw new Error('目標は0以上の数字で入力してください');
+    return { d: d, side: side, staff: staff, item: item, v: v };
+  });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('他の保存が実行中です。少し待って再試行してください');
+  try {
+    var gb = salesGoalBook20261214_(), sh = salesBoardEnsureSheet20261210_(gb, SB1222_GOAL_SHEET, SB1222_GOAL_HEADERS), last = sh.getLastRow();
+    var keys = last >= 2 ? sh.getRange(2, 1, last - 1, 5).getValues() : [], idx = {};
+    keys.forEach(function (r, i) { idx[[dailyDay20261222_(r[0]), String(r[1]).trim(), String(r[2]).trim(), String(r[3]).trim()].join('|')] = { row: i + 2, v: r[4] }; });
+    var by = salesBoardWho20261210_(req && req.by), now = new Date(), logs = [], changed = 0, out = [];
+    list.forEach(function (it) {
+      var k = [it.d, it.side, it.staff, it.item].join('|'), cur = idx[k], before = cur ? cur.v : '';
+      out.push(it);
+      if (String(before) === String(it.v)) return;
+      if (!cur) { if (it.v === '') return; var row = sh.getLastRow() + 1; sh.getRange(row, 1).setNumberFormat('@'); sh.getRange(row, 1, 1, 7).setValues([[it.d, it.side, it.staff, it.item, it.v, by, now]]); idx[k] = { row: row, v: it.v }; }
+      else { sh.getRange(cur.row, 5, 1, 3).setValues([[it.v, by, now]]); cur.v = it.v; }
+      changed++;
+      logs.push([now, by, '', '', it.staff, '日別目標（' + it.side + '・' + it.item + '・' + it.d + '）', String(before), String(it.v), '日別目標タブ']);
+    });
+    if (logs.length) {
+      var logSh = salesBoardEnsureSheet20261210_(salesBoardBook20261210_(), SB1210_SHEET_LOG, SB1210_LOG_HEADERS);
+      logSh.getRange(logSh.getLastRow() + 1, 1, logs.length, SB1210_LOG_HEADERS.length).setValues(logs);
+    }
+    return { changed: changed, items: out };
+  } finally { lock.releaseLock(); }
+}

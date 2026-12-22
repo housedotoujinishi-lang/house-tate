@@ -254,6 +254,32 @@
 .sb-fc.late{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
 #sbPanel input[type=month],#sbDrawer input[type=month]{width:100%;font:inherit;padding:6px;border:1px solid #c5d0dc;border-radius:6px;box-sizing:border-box}
 #sbGoalView .sb-filters b{font-size:18px;min-width:70px;text-align:center}
+/* 日別目標 */
+.sb-dg h3{font-size:17px;margin:14px 0 6px;color:#203047}
+.sb-dg .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.sb-dg .bar button,.sb-dg .bar select{font:inherit;font-size:14px;padding:4px 10px;border:1px solid #c5d0dc;border-radius:6px;background:#fff;cursor:pointer;color:#203047}
+.sb-dg .bar .dt{font-size:17px;min-width:110px;text-align:center}
+.sb-dg .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px}
+.sb-dg table{border-collapse:collapse;background:#fff;font-size:14px}
+.sb-dg th,.sb-dg td{border:1px solid #e3e9f0;padding:4px 6px;text-align:center;white-space:nowrap}
+.sb-dg th{background:#f5f7fa;color:#203047;font-weight:600}
+.sb-dg th.s-sell{background:#fff1e8;color:#c2410c}.sb-dg th.s-buy{background:#e8f0ff;color:#1d4ed8}
+.sb-dg td.ok{background:#e3f5e9}.sb-dg td.ng{background:#fde8e8}.sb-dg td.run{background:#fff8db}
+.sb-dg table.day td{min-width:82px}
+.sb-dg .a{font-size:20px;font-weight:700;color:#203047;line-height:1.15}
+.sb-dg .gl{font-size:12px;color:#64748b;display:flex;align-items:center;justify-content:center;gap:3px}
+.sb-dg input.dg{width:58px;font:inherit;font-size:14px;padding:2px 4px;text-align:right;border:1px solid #c5d0dc;border-radius:5px;background:#fff}
+.sb-dg input.dg.sm{width:46px;font-size:13px}
+.sb-dg input.dg:focus{outline:2px solid #225d9c;border-color:#225d9c}
+.sb-dg tr.tot td{background:#f3f6fa;font-weight:700}.sb-dg tr.tot td.ok{background:#d3efdd}.sb-dg tr.tot td.ng{background:#fbd9d9}.sb-dg tr.tot td.run{background:#fdf0c4}
+.sb-dg .nm{text-align:left;font-weight:600;position:sticky;left:0;background:#fff;z-index:1}
+.sb-dg tr.tot .nm{background:#f3f6fa}.sb-dg thead .nm{background:#f5f7fa}
+.sb-dg table.mo td.k{font-size:12px;color:#64748b;background:#fafbfc}
+.sb-dg table.mo tr.r td{font-weight:600}
+.sb-dg table.mo td.sum{font-weight:700;background:#f3f6fa}
+.sb-dg table.mo .today{box-shadow:inset 0 0 0 2px #b7791f}
+.sb-dg th.we{color:#b91c1c}
+.sb-dg .note{font-size:12.5px;color:#61728a;line-height:1.6;max-width:1100px}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -350,11 +376,12 @@
 @media (min-width:761px){.sb-day .cnt{display:none}}
 </style>
 <div id="sbRoot" hidden>
-<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button><button type="button" data-tab="goal">売上目標</button></nav>
+<nav id="sbTabs" aria-label="画面の切り替え"><button type="button" data-tab="crm" class="on">顧客対応</button><button type="button" data-tab="board">営業ボード</button><button type="button" data-tab="cal">カレンダー</button><button type="button" data-tab="mo">月別進捗</button><button type="button" data-tab="goal">売上目標</button><button type="button" data-tab="day">日別目標</button></nav>
 <section id="sbBoardView" class="sb-view" aria-label="営業ボード"><div id="sbBoardMsg" class="sb-sub">営業ボードを読み込み中…</div><div id="sbFcNow" class="sb-fcnow" hidden></div><div id="sbKpis" class="sb-kpis"></div><div id="sbSub" class="sb-sub"></div><div class="sb-filters"><input type="search" id="sbQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="顧客検索" autocomplete="off"><select id="sbFStaff" aria-label="担当者で絞り込み"></select><select id="sbFTag" aria-label="タグで絞り込み"></select><label><input type="checkbox" id="sbFOver"> 期限切れのみ</label><button type="button" id="sbReload">ボードを再読込</button><button type="button" id="sbNaClean" title="NAの日付が60日以上前の顧客を一覧にして、まとめてNA未記載にできます">🧹 古いNAを整理</button><span id="sbCount" class="sb-sub" style="margin:0"></span></div><div id="sbBoard" class="sb-board"></div></section>
 <section id="sbCalView" class="sb-view" aria-label="カレンダー"><div class="sb-calsearch"><input type="search" id="sbCalQ" class="sb-q" placeholder="🔍 顧客検索（名前・ふりがな・電話・ID・住所・NA）" aria-label="カレンダーで顧客検索" autocomplete="off"><select id="sbCalStaff" aria-label="カレンダーを担当者で絞り込み"></select><span id="sbCalQMsg" class="sb-sub"></span></div><div id="sbCalHits" class="sb-hits"></div><div id="sbOverdue" class="sb-overdue"></div><div class="sb-calnav"><button type="button" data-cal="week" class="on">週</button><button type="button" data-cal="month">月</button><button type="button" id="sbPrev" aria-label="前へ">‹</button><b id="sbCalTitle"></b><button type="button" id="sbNext" aria-label="次へ">›</button><button type="button" id="sbToday">今日</button><span id="sbCalCount" class="sb-sub" style="margin:0"></span></div><div id="sbLegend" class="sb-legend"></div><div id="sbCal" class="sb-cal"></div></section>
 <section id="sbMoView" class="sb-view" aria-label="月別進捗"><div id="sbMoMsg" class="sb-sub">月別進捗を読み込み中…</div><div class="sb-filters"><select id="sbMoStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbMoReload">再読込</button><span class="sb-sub" style="margin:0">担当者を選ぶと「全体のうち何件か」が出ます</span></div><nav id="sbMoTabs" class="sb-mo-tabs" aria-label="月の切り替え"></nav><div id="sbMoBody"></div></section>
 <section id="sbGoalView" class="sb-view sb-goal" aria-label="売上目標"><div class="sb-filters"><button type="button" id="sbGoalPrev" aria-label="前の年">‹</button><b id="sbGoalYear"></b><button type="button" id="sbGoalNext" aria-label="次の年">›</button><select id="sbGoalStaff" aria-label="担当者で絞り込み"></select><button type="button" id="sbGoalReload">再読込</button></div><div id="sbGoalMsg" class="sb-sub">売上目標を読み込み中…</div><div id="sbGoalBody"></div></section>
+<section id="sbDayView" class="sb-view sb-dg" aria-label="日別目標"><div id="sbDayMsg" class="sb-sub">日別目標を読み込み中…</div><div id="sbDayBody"></div></section>
 </div>
 <script>
 'use strict';
@@ -484,6 +511,7 @@ function liveReload(ev,changed){
   google.script.run.withSuccessHandler(d=>{try{liveMerge(d,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>{LIVE.pend=true;LIVE.pev=ev.slice(-60);done();}).crmFastLoad20261020();
   if(SB.ready)google.script.run.withSuccessHandler(r=>{try{liveBoard(r,ev);}catch(e){console.error(e);}done();}).withFailureHandler(()=>done()).salesBoardLoad20261210(false);
   if(GO.data&&(changed||ev.some(e=>e.kind==='goal')))liveGoal();
+  if(DG.data&&SB.tab==='day'&&ev.some(e=>e.kind==='dgoal')&&!dgEditing())loadDaily(true,true);
 }
 /* 顧客（01）と対応履歴：変わった顧客だけ差し替える。入力中（未保存）の顧客は差し替えず、知らせるだけ */
 function liveMerge(d,ev){
@@ -566,7 +594,7 @@ function setTab(t){
   if(t!=='crm'&&!SB.ready&&!SB.loading)loadBoard();
   SB.tab=t;document.querySelectorAll('#sbTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   const main=document.querySelector('main');if(main)main.style.display=t==='crm'?'':'none';
-  g('sbBoardView').classList.toggle('on',t==='board');g('sbCalView').classList.toggle('on',t==='cal');if(t==='cal')requestAnimationFrame(alignNa);g('sbMoView').classList.toggle('on',t==='mo');if(t==='mo')loadMonthly(false);g('sbGoalView').classList.toggle('on',t==='goal');if(t==='goal')loadGoal(false);
+  g('sbBoardView').classList.toggle('on',t==='board');g('sbCalView').classList.toggle('on',t==='cal');if(t==='cal')requestAnimationFrame(alignNa);g('sbMoView').classList.toggle('on',t==='mo');if(t==='mo')loadMonthly(false);g('sbGoalView').classList.toggle('on',t==='goal');if(t==='goal')loadGoal(false);g('sbDayView').classList.toggle('on',t==='day');if(t==='day')loadDaily(false);
   try{localStorage.setItem('sbTab',t);}catch(e){}
   refresh();window.scrollTo(0,0);syncUrl();
 }
@@ -1228,6 +1256,119 @@ function buildDocs(box,c){
 }
 /* ドロップ欄の外に落としたファイルで画面が切り替わらないようにする */
 ['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')&&!(e.target.closest&&e.target.closest('.dz')))e.preventDefault();}));
+/* ---------- 日別目標（朝礼で目標を見て行動確認・夕礼で結果を見て次の日の目標）売り・買い共通 ----------
+   目標＝手入力（担当者×日×項目）。実績＝自動（架電・アポ・媒介/買付は対応ログ、チラシはチラシ管理）。 */
+const DG={data:null,loading:false,ym:null,date:null,staff:'',err:'',stale:false};
+const DG_LABEL={'チラシ':'チラシ枚数','架電':'架電回数','アポ':'アポ獲得','媒介':'媒介獲得','買付':'買付'};
+const DG_TOTAL='店舗合計';
+function dgJst(ms){return new Date(ms+9*3600e3).toISOString().slice(0,10);}
+function dgAdd(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);}
+function dgWd(d){return '日月火水木金土'[new Date(d+'T00:00:00Z').getUTCDay()];}
+function dgMd(d){return (+d.slice(5,7))+'/'+(+d.slice(8,10))+'（'+dgWd(d)+'）';}
+function dgEditing(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('#sbDayView input.dg'));}
+function loadDaily(force,quiet){
+  if(DG.loading)return;if(DG.data&&!force&&DG.data.ym===DG.ym)return renderDaily();
+  if(!DG.date)DG.date=dgJst(Date.now());if(!DG.ym)DG.ym=DG.date.slice(0,7);
+  DG.loading=true;if(!quiet){DG.err='';const m=g('sbDayMsg');if(m)m.textContent='日別目標を読み込み中…（実績を集計しています）';}
+  google.script.run.withSuccessHandler(r=>{DG.loading=false;DG.data=r;DG.err='';if(SB.tab==='day'){if(dgEditing())DG.stale=true;else renderDaily();}})
+    .withFailureHandler(e=>{DG.loading=false;DG.err='日別目標を読み込めませんでした：'+(e.message||e);if(SB.tab==='day')renderDaily();}).dailyGoalLoad20261222({ym:DG.ym});
+}
+/* 画面を開いていなくても、この側の実績を数分おきに共通シートへ（もう片方のアプリの日別目標タブに出すため） */
+function dgBgSync(){if(document.visibilityState&&document.visibilityState!=='visible')return;
+  if(SB.tab==='day'){if(!dgEditing())loadDaily(true,true);return;}
+  try{google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>{}).dailyGoalSync20261222({quiet:true});}catch(e){}}
+setTimeout(dgBgSync,45000);setInterval(dgBgSync,5*60000);
+function dgIdx(){const D=DG.data,G={},A={};
+  (D.goals||[]).forEach(x=>{G[x.d+'|'+x.side+'|'+x.staff+'|'+x.item]=x.v;});
+  (D.acts||[]).forEach(x=>{const k=x.d+'|'+x.side+'|'+x.staff+'|'+x.item;A[k]=(A[k]||0)+x.n;});return {G,A};}
+function dgStaff(){const D=DG.data,hide=new Set((D.hide||[]).concat(['未入力',DG_TOTAL,'店舗全体'])),s=[];
+  const push=n=>{n=String(n||'').trim();if(n&&!hide.has(n)&&!s.includes(n))s.push(n);};
+  (typeof data!=='undefined'&&data&&data.staff||[]).forEach(push);(D.goals||[]).forEach(x=>push(x.staff));
+  (D.acts||[]).forEach(x=>{if(x.n>0)push(x.staff);});return s;}
+/* 店舗合計：全担当者（表示しない担当者も含む）の合計 */
+function dgSum(M,d,side,item){let t=0,has=false;Object.keys(M).forEach(k=>{const p=k.split('|');if(p[0]===d&&p[1]===side&&p[3]===item){t+=M[k];has=true;}});return has?t:null;}
+function dgVal(M,d,side,staff,item){return staff===DG_TOTAL?dgSum(M,d,side,item):(M[d+'|'+side+'|'+staff+'|'+item]);}
+function dgCls(a,goal,d,today){if(goal==null||goal===''||d>today)return '';return a>=goal?'ok':d<today?'ng':'run';}
+function dgSave(items,done){const by=(g('staff')&&g('staff').value)||'';
+  const D=DG.data,undo=[];
+  items.forEach(it=>{const i=D.goals.findIndex(x=>x.d===it.d&&x.side===it.side&&x.staff===it.staff&&x.item===it.item);undo.push(i>=0?Object.assign({},D.goals[i]):null);
+    if(i>=0){if(it.v==='')D.goals.splice(i,1);else D.goals[i].v=it.v;}else if(it.v!=='')D.goals.push({d:it.d,side:it.side,staff:it.staff,item:it.item,v:it.v});});
+  google.script.run.withSuccessHandler(r=>{if(done)done(r);})
+    .withFailureHandler(e=>{toast('目標を保存できませんでした：'+(e.message||e),true);loadDaily(true,true);})
+    .dailyGoalSave20261222({items,by});}
+function dgInput(d,side,staff,item,v,small){
+  const k=[d,side,staff,item].join('|');
+  const inp=el('input',{type:'number',min:0,step:1,inputMode:'numeric',className:'dg'+(small?' sm':''),value:v==null?'':String(v),placeholder:'—',title:staff+'：'+dgMd(d)+'の'+side+'「'+DG_LABEL[item]+'」の目標','aria-label':staff+' '+dgMd(d)+' '+side+' '+DG_LABEL[item]+'の目標','data-k':k});
+  const commit=()=>{const t=inp.value.trim();const nv=t===''?'':Math.max(0,Math.round(Number(t)));if(t!==''&&!isFinite(Number(t)))return;
+    const cur=dgVal(dgIdx().G,d,side,staff,item);if(String(cur==null?'':cur)===String(nv))return;
+    dgSave([{d,side,staff,item,v:nv}],()=>{});renderDaily(true);};
+  inp.addEventListener('change',commit);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();inp.blur();}else if(e.key==='Escape'){inp.value=v==null?'':String(v);inp.blur();}});
+  inp.addEventListener('blur',()=>{if(DG.stale&&!dgEditing()){DG.stale=false;setTimeout(()=>{if(!dgEditing())renderDaily();},0);}});
+  return inp;}
+function renderDaily(keep){
+  const body=g('sbDayBody'),msg=g('sbDayMsg');if(!body)return;
+  const D=DG.data;
+  if(!D){msg.textContent=DG.err||'日別目標を読み込み中…';body.replaceChildren();return;}
+  const fk=keep&&document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
+  const {G,A}=dgIdx(),staff=dgStaff(),today=dgJst(Date.now()),d=DG.date,sides=['売り','買い'];
+  const at=D.at||{};
+  msg.textContent=(DG.err?DG.err+' ／ ':'')+'実績の時点：'+sides.map(s=>s+' '+(at[s]||'未集計')).join('・')+'・チラシ '+(at['チラシ']||'未集計')+'（開いている間は5分ごとに更新）'+(D.flyErr&&!at['チラシ']?' ／ チラシ管理（日報報告）を読めませんでした。売りの画面で日別目標を開くとチラシも集計されます':'');
+  /* --- 1日分（朝礼・夕礼） --- */
+  const nav=el('div',{className:'bar'},[
+    el('button',{type:'button',text:'‹',title:'前の日','aria-label':'前の日',onclick:()=>dgGo(dgAdd(d,-1))}),
+    el('b',{className:'dt',text:dgMd(d)+(d===today?' 今日':d===dgAdd(today,1)?' 明日':'')}),
+    el('button',{type:'button',text:'›',title:'次の日','aria-label':'次の日',onclick:()=>dgGo(dgAdd(d,1))}),
+    el('button',{type:'button',text:'今日（朝礼）',onclick:()=>dgGo(today)}),
+    el('button',{type:'button',text:'明日の目標（夕礼）',onclick:()=>dgGo(dgAdd(today,1))}),
+    el('button',{type:'button',text:'前の日の目標をコピー',title:'前の日に入れた目標を、この日の空欄にだけ入れます（入力済みの欄は変えません）',onclick:()=>dgCopyPrev()}),
+    el('button',{type:'button',text:'再読込',onclick:()=>loadDaily(true)})]);
+  const head1=el('tr',null,[el('th',{rowSpan:2,className:'nm',text:'担当者'}),...sides.map(s=>el('th',{colSpan:D.items[s].length,className:s==='売り'?'s-sell':'s-buy',text:'【'+s+'】'}))]);
+  const head2=el('tr',null,sides.flatMap(s=>D.items[s].map(it=>el('th',{className:s==='売り'?'s-sell':'s-buy',text:DG_LABEL[it]}))));
+  const fut=d>today;
+  const row=(name,tot)=>el('tr',{className:tot?'tot':''},[el('td',{className:'nm',text:name}),...sides.flatMap(s=>D.items[s].map(it=>{
+    const gv=dgVal(G,d,s,name,it),a=dgVal(A,d,s,name,it)||0;
+    return el('td',{className:dgCls(a,gv,d,today)},[fut?null:el('div',{className:'a',text:String(a)}),
+      el('div',{className:'gl'},tot?[(fut?'目標 ':'目標 ')+(gv==null?'—':gv)]:['目標 ',dgInput(d,s,name,it,gv)])]);}))]);
+  const tb=el('tbody',null,[...staff.map(n=>row(n,false)),row(DG_TOTAL,true)]);
+  const dayT=el('table',{className:'day'},[el('thead',null,[head1,head2]),tb]);
+  /* --- 月の表（1日1列） --- */
+  const [Y,M]=DG.ym.split('-').map(Number),last=new Date(Date.UTC(Y,M,0)).getUTCDate();
+  const days=[...Array(last)].map((_,i)=>DG.ym+'-'+String(i+1).padStart(2,'0'));
+  if(DG.staff&&DG.staff!==DG_TOTAL&&!staff.includes(DG.staff))DG.staff='';
+  const who=DG.staff||DG_TOTAL;
+  const sel=el('select',{'aria-label':'月の表の担当者',onchange:e=>{DG.staff=e.target.value;renderDaily();}},[el('option',{value:'',text:DG_TOTAL+'（全員の合計）'}),...staff.map(n=>el('option',{value:n,text:n}))]);sel.value=DG.staff||'';
+  const moNav=el('div',{className:'bar'},[el('button',{type:'button',text:'‹',title:'前の月','aria-label':'前の月',onclick:()=>dgMonth(-1)}),el('b',{className:'dt',text:Y+'年'+M+'月'}),el('button',{type:'button',text:'›',title:'次の月','aria-label':'次の月',onclick:()=>dgMonth(1)}),sel,
+    el('span',{className:'sb-sub',style:'margin:0',text:who===DG_TOTAL?'担当者を選ぶと、その人の目標を月の表でも入力できます':'目標の欄に数字を入れると保存されます'})]);
+  const moTables=sides.map(s=>{
+    const th=el('tr',null,[el('th',{className:'nm '+(s==='売り'?'s-sell':'s-buy'),text:'【'+s+'】'+who}),el('th',{text:''}),...days.map(x=>{const w=dgWd(x);return el('th',{className:(w==='土'||w==='日'?'we ':'')+(x===today?'today':''),text:(+x.slice(8))+' '+w});}),el('th',{text:'月計'})]);
+    const rows=[];
+    D.items[s].forEach(it=>{
+      let gs=0,as=0,gh=false;
+      const gr=el('tr',{className:'g'},[el('td',{className:'nm',rowSpan:2,text:DG_LABEL[it]}),el('td',{className:'k',text:'目標'}),...days.map(x=>{const gv=dgVal(G,x,s,who,it);if(gv!=null){gs+=gv;gh=true;}
+        return el('td',{className:x===today?'today':''},[who===DG_TOTAL?(gv==null?'':String(gv)):dgInput(x,s,who,it,gv,true)]);})]);
+      const ar=el('tr',{className:'r'},[el('td',{className:'k',text:'実績'}),...days.map(x=>{const gv=dgVal(G,x,s,who,it),a=dgVal(A,x,s,who,it)||0;as+=x<=today?a:0;
+        return el('td',{className:dgCls(a,gv,x,today)+(x===today?' today':''),text:x>today?'':String(a)});})]);
+      const pct=gh&&gs>0?Math.round(as/gs*100):null;
+      gr.append(el('td',{className:'sum',text:gh?String(gs):'—'}));ar.append(el('td',{className:'sum '+(pct==null?'':pct>=100?'ok':'run'),text:String(as)+(pct==null?'':'（'+pct+'%）')}));
+      rows.push(gr,ar);});
+    return el('div',{className:'wrap'},[el('table',{className:'mo'},[el('thead',null,[th]),el('tbody',null,rows)])]);});
+  const note=el('p',{className:'note',text:'実績の数え方（自動）：架電＝対応結果の架電・不通／架電・通電（売りは電話番号誤りも）と、「実施：電話」付きの記録（☎ワンクリックを含む）。アポ＝売りは対応結果「訪問査定予定」かステージを「訪問査定アポ」にした時、買いは「内覧予定」かステージを「内覧」にした時（同じ日・同じ顧客は1件）。媒介獲得・買付＝売りは「媒介取得」、買いは「申込・買付」かステージ「申込・ローン」（同じ顧客は最初の1回だけ）。チラシ＝チラシ管理（日報報告の日別入力）の配布枚数。チラシ種類が「査定チラシ」「売却募集」は売り、それ以外は買い。担当者は記録した人。'});
+  body.replaceChildren(el('h3',{text:'1日の目標と実績（朝礼：今日の目標を確認／夕礼：結果を見て明日の目標を入力）'}),nav,el('div',{className:'wrap'},[dayT]),
+    el('h3',{text:'月の表（1日ごと）'}),moNav,...moTables,note);
+  const sx=DG.moScroll||{};body.querySelectorAll('table.mo').forEach((t,i)=>{const w=t.parentNode,c=t.querySelector('th.today');if(sx[i]!=null)w.scrollLeft=sx[i];else if(c)w.scrollLeft=Math.max(0,c.offsetLeft-260);w.addEventListener('scroll',()=>{(DG.moScroll||(DG.moScroll={}))[i]=w.scrollLeft;});});
+  if(fk){const x=body.querySelector('input.dg[data-k="'+CSS.escape(fk)+'"]');if(x){x.focus();try{x.select();}catch(e){}}}
+}
+function dgGo(d){DG.date=d;if(d.slice(0,7)!==DG.ym){DG.ym=d.slice(0,7);loadDaily(true);}else renderDaily();}
+function dgMonth(n){DG.moScroll=null;const [Y,M]=DG.ym.split('-').map(Number),t=new Date(Date.UTC(Y,M-1+n,1));DG.ym=t.toISOString().slice(0,7);
+  if(DG.date.slice(0,7)!==DG.ym)DG.date=DG.ym===dgJst(Date.now()).slice(0,7)?dgJst(Date.now()):DG.ym+'-01';loadDaily(true);}
+function dgCopyPrev(){const d=DG.date,p=dgAdd(d,-1),D=DG.data;
+  if(p.slice(0,7)!==DG.ym){toast('前の月の目標は、前の月を開いてコピーしてください',true);return;}
+  const {G}=dgIdx(),items=[];
+  dgStaff().forEach(n=>['売り','買い'].forEach(s=>D.items[s].forEach(it=>{const pv=G[p+'|'+s+'|'+n+'|'+it],cv=G[d+'|'+s+'|'+n+'|'+it];if(pv!=null&&cv==null)items.push({d,side:s,staff:n,item:it,v:pv});})));
+  if(!items.length){toast(dgMd(p)+'の目標で、'+dgMd(d)+'の空欄に入れられるものはありません');return;}
+  if(!confirm(dgMd(p)+'の目標を'+dgMd(d)+'へコピーします（'+items.length+'件・入力済みの欄はそのまま）'))return;
+  dgSave(items,()=>toast(dgMd(d)+'に目標を'+items.length+'件入れました'));renderDaily();}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
@@ -1621,7 +1762,7 @@ function autoOnly(c){const rec=recOf(c);if(!rec)return calc(c).stage;const keep=
 function init(){
   const root=g('sbRoot'),header=document.querySelector('header'),main=document.querySelector('main');
   if(!header||!main)return;
-  header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));g('sbMoView').after(g('sbGoalView'));
+  header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));g('sbMoView').after(g('sbGoalView'));g('sbGoalView').after(g('sbDayView'));
   g('sbMoReload').addEventListener('click',()=>loadMonthly(true));g('sbGoalReload').addEventListener('click',()=>loadGoal(true));g('sbGoalPrev').addEventListener('click',()=>{GO.year--;renderGoal();});g('sbGoalNext').addEventListener('click',()=>{GO.year++;renderGoal();});g('sbGoalStaff').addEventListener('change',()=>{GO.staff=g('sbGoalStaff').value;renderGoal();});g('sbMoStaff').addEventListener('change',()=>renderMonthly());root.remove();
   document.querySelectorAll('#sbTabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
   ['sbFStaff','sbFTag','sbFOver'].forEach(id=>g(id).addEventListener('change',()=>{copyCalStaff();renderBoard();syncUrl();}));
