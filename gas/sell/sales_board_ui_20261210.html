@@ -260,7 +260,7 @@
 .sb-dg table.mo .today{box-shadow:inset 0 0 0 2px #b7791f}
 .sb-dg th.we{color:#b91c1c}
 .sb-dg .note{font-size:12.5px;color:#61728a;line-height:1.6;max-width:1100px}
-/* イエウール査定書の当日送付チェック */
+/* 反響の査定書 当日送付チェック */
 #sbSatei{margin:8px 20px 0;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.5}
 #sbSatei.ok{background:#ecfdf3;border:1px solid #a7e3bf;color:#166534}
 #sbSatei.ng{background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d}
@@ -1389,10 +1389,10 @@ function dgCopyPrev(){const d=DG.date,p=dgAdd(d,-1),D=DG.data;
   if(!items.length){toast(dgMd(p)+'の目標で、'+dgMd(d)+'の空欄に入れられるものはありません');return;}
   if(!confirm(dgMd(p)+'の目標を'+dgMd(d)+'へコピーします（'+items.length+'件・入力済みの欄はそのまま）'))return;
   dgSave(items,()=>toast(dgMd(d)+'に目標を'+items.length+'件入れました'));renderDaily();}
-/* ---------- イエウール査定書の当日送付チェック（売りのみ） ----------
-   対象：媒体イエウールの反響（開始日以降）。完了＝対応結果「査定書送付／査定書投函」（または「実施：査定書送付」）か、
+/* ---------- 反響の査定書 当日送付チェック（売りのみ） ----------
+   対象：手動登録以外のすべての媒体（イエウール・住まいステップ・おうちクラベルなど）の反響（開始日以降）。完了＝対応結果「査定書送付／査定書投函」（または「実施：査定書送付」）か、
    「送れない理由＋送付予定日」の記録。理由を入れた顧客も予定日になれば再び対象。入れ忘れは翌日以降「持ち越し」で残る。 */
-const SAT={start:'2026/12/16',media:/^イエウール$/,form:'',showHold:false};
+const SAT={start:'2026/12/16',skip:/^(手動登録)?$/,form:'',showHold:false};
 const SAT_SENT=/^査定書(送付|投函)(済み)?$/;
 const SAT_SENT_ST=/査定書(送付|投函)済み|査定書送付後|査定書3日後/;
 const SAT_CLOSED=/^(連絡不要|見送り|対応終了|他社進行中|売却済み|媒介取得済み)$/;
@@ -1408,7 +1408,7 @@ function satHold(c){let b=c.sateiHold&&c.sateiHold.memo?{time:String(c.sateiHold
   if(!b)return null;const due=(b.memo.match(/送付予定\s*(\d{4}\/\d{2}\/\d{2})/)||[])[1]||'';
   return {time:b.time,no:/^査定書不要/.test(b.memo),due,reason:b.memo.replace(/^査定書(未送付|不要)[:：]\s*/,'').replace(/\s*／\s*送付予定.*$/,'')};}
 function satState(c){
-  if(!c||!SAT.media.test(String(c.media||'').trim()))return null;
+  if(!c||SAT.skip.test(String(c.media||'').trim()))return null;
   const rd=String(c.received||'').slice(0,10);if(!/^\d{4}\/\d{2}\/\d{2}$/.test(rd)||rd<SAT.start)return null;
   const t=satDay(),x={c,rd,today:rd===t};
   const sent=satSentAt(c);if(sent&&sent.slice(0,10)>=rd)return Object.assign(x,{st:'sent',at:sent});
@@ -1451,7 +1451,7 @@ function satRow(x){const c=x.c,busy=SAT.busy===c.key;
   const how=el('select',{'aria-label':c.name+'の送付方法',disabled:busy},[el('option',{value:'',text:'✓ 送付済みにする'}),...['メール','郵送','投函','手渡し'].map(v=>el('option',{value:v,text:v+'で送った'}))]);
   how.addEventListener('change',()=>{const v=how.value;how.value='';if(v)satSend(c,v);});
   return el('li',{className:'sat-row'},[el('div',{className:'l1'},[tag,el('button',{type:'button',className:'nm',text:c.name,title:'詳細を開く',onclick:()=>openDrawer(c.key)}),
-      el('span',{className:'mt',text:when+'・担当 '+(c.staff||'未設定')+(x.st==='due'?'・予定 '+x.hold.due.slice(5)+'（'+x.hold.reason+'）':'')}),
+      el('span',{className:'mt',text:(c.media||'')+'・'+when+'・担当 '+(c.staff||'未設定')+(x.st==='due'?'・予定 '+x.hold.due.slice(5)+'（'+x.hold.reason+'）':'')}),
       how,el('button',{type:'button',disabled:busy,text:'送れない理由',onclick:()=>{SAT.form=SAT.form===c.key?'':c.key;renderSatei(true);}}),busy?el('span',{className:'mt',text:'保存中…'}):null]),
     SAT.form===c.key?satForm(x):null]);}
 function renderSatei(force){
@@ -1463,8 +1463,8 @@ function renderSatei(force){
   const nT=todays.length,nS=todays.filter(x=>x.st==='sent').length,nH=todays.filter(x=>x.st==='hold'||x.st==='closed').length;
   const carry=pend.filter(x=>x.st!=='todo').length,todo=pend.length-carry;
   box.className='sat '+(pend.length?'ng':'ok');
-  const head=el('div',{className:'h'},[el('b',{text:pend.length?'⚠ イエウール査定書 未送付 '+pend.length+'件':'✅ イエウール査定書 未送付なし'}),
-    el('span',{text:'今日の反響 '+nT+'件（送付済み '+nS+'・理由／対象外 '+nH+'・未 '+todo+'）'+(carry?'／持ち越し・予定日 '+carry+'件':'')}),
+  const head=el('div',{className:'h'},[el('b',{text:pend.length?'⚠ 査定書 未送付 '+pend.length+'件':'✅ 査定書 未送付なし'}),
+    el('span',{text:'対象：イエウール・住まいステップ・おうちクラベルなど（手動登録以外）／今日の反響 '+nT+'件（送付済み '+nS+'・理由／対象外 '+nH+'・未 '+todo+'）'+(carry?'／持ち越し・予定日 '+carry+'件':'')}),
     pend.length?el('span',{className:'rule',text:'その日の反響は、その日のうちに「送付済み」か「送れない理由」を入れてください。入れていない顧客は翌日以降も残ります。'}):null,
     holds.length?el('button',{type:'button',className:'lnk',text:(SAT.showHold?'▲':'▼')+' 予定日待ち '+holds.length+'件',onclick:()=>{SAT.showHold=!SAT.showHold;renderSatei(true);}}):null]);
   const kids=[head];
@@ -1876,7 +1876,7 @@ function init(){
   header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));g('sbMoView').after(g('sbGoalView'));g('sbGoalView').after(g('sbDayView'));
   g('sbMoReload').addEventListener('click',()=>loadMonthly(true));g('sbGoalReload').addEventListener('click',()=>loadGoal(true));g('sbGoalPrev').addEventListener('click',()=>{GO.year--;renderGoal();});g('sbGoalNext').addEventListener('click',()=>{GO.year++;renderGoal();});g('sbGoalStaff').addEventListener('change',()=>{GO.staff=g('sbGoalStaff').value;renderGoal();});g('sbMoStaff').addEventListener('change',()=>renderMonthly());root.remove();
   document.querySelectorAll('#sbTabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
-  g('sbTabs').before(el('section',{id:'sbSatei',className:'sat','aria-label':'イエウール査定書の当日送付チェック'}));g('sbTabs').append(el('button',{type:'button',id:'sbSatPill',hidden:true,title:'未送付の一覧へ',onclick:()=>{const b=g('sbSatei');b.scrollIntoView({behavior:'smooth',block:'start'});}}));
+  g('sbTabs').before(el('section',{id:'sbSatei',className:'sat','aria-label':'反響の査定書 当日送付チェック'}));g('sbTabs').append(el('button',{type:'button',id:'sbSatPill',hidden:true,title:'未送付の一覧へ',onclick:()=>{const b=g('sbSatei');b.scrollIntoView({behavior:'smooth',block:'start'});}}));
   (function satFirst(n){if(typeof data!=='undefined'&&data&&data.customers)renderSatei(true);else if(n<120)setTimeout(()=>satFirst(n+1),1000);})(0);
   ['sbFStaff','sbFTag','sbFOver'].forEach(id=>g(id).addEventListener('change',()=>{copyCalStaff();renderBoard();syncUrl();}));
   g('sbCalStaff').addEventListener('change',()=>{g('sbFStaff').value=g('sbCalStaff').value;copyCalStaff();renderCal();renderBoard();syncUrl();});
