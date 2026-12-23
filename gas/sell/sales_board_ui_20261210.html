@@ -260,6 +260,32 @@
 .sb-dg table.mo .today{box-shadow:inset 0 0 0 2px #b7791f}
 .sb-dg th.we{color:#b91c1c}
 .sb-dg .note{font-size:12.5px;color:#61728a;line-height:1.6;max-width:1100px}
+/* イエウール査定書の当日送付チェック */
+#sbSatei{margin:8px 20px 0;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.5}
+#sbSatei.ok{background:#ecfdf3;border:1px solid #a7e3bf;color:#166534}
+#sbSatei.ng{background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d}
+#sbSatei .h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+#sbSatei .h b{font-size:16px}#sbSatei.ng .h b{color:#b91c1c}
+#sbSatei .rule{font-size:12.5px;color:#991b1b;flex-basis:100%}
+#sbSatei ul{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:5px}
+#sbSatei .sat-row{background:#fff;border:1px solid #fecaca;border-radius:8px;padding:5px 8px}
+#sbSatei .l1{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#sbSatei .bd{font-size:12px;border-radius:999px;padding:1px 9px;color:#fff;white-space:nowrap}
+#sbSatei .bd.carry{background:#b91c1c}#sbSatei .bd.due{background:#c2410c}#sbSatei .bd.todo{background:#ca8a04}
+#sbSatei .nm{font:inherit;font-weight:700;color:#1e3a8a;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#sbSatei .mt{color:#475569;font-size:13px}
+#sbSatei select,#sbSatei button:not(.nm):not(.lnk),#sbSatei input[type=text],#sbSatei input[type=date]{font:inherit;font-size:13.5px;padding:3px 8px;border:1px solid #c5d0dc;border-radius:6px;background:#fff;color:#203047}
+#sbSatei button.go{background:#225d9c;color:#fff;border-color:#225d9c}
+#sbSatei .lnk{font:inherit;font-size:13px;background:none;border:0;color:#166534;cursor:pointer;text-decoration:underline;padding:0}
+#sbSatei.ng .lnk{color:#7f1d1d}
+#sbSatei .sat-form{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px dashed #fecaca}
+#sbSatei .sat-form input[type=text]{min-width:220px;flex:1}
+#sbSatei .due{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center}#sbSatei .due[hidden]{display:none}
+#sbSatei .na{font-size:12.5px;color:#475569;display:inline-flex;gap:3px;align-items:center}
+#sbSatei ul.hold li{font-size:13px;display:flex;gap:8px;flex-wrap:wrap}
+#sbTabs #sbSatPill{margin-left:auto;align-self:center;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+#sbTabs #sbSatPill[hidden]{display:none}
+@media (max-width:760px){#sbSatei{margin:6px 8px 0}}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -554,7 +580,7 @@ function loadBoard(force){
 function hasData(){return typeof data!=='undefined'&&data&&Array.isArray(data.customers);}
 function whenData(fn){if(hasData())fn();else setTimeout(()=>whenData(fn),200);}
 
-function refresh(){if(!SB.ready)return;try{const ae=document.activeElement,typing=ae&&ae.closest&&ae.closest('#sbBoardView .sb-na-edit,#sbCalView .sb-na-edit');if(typing)SB.reRender=true;else{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();}if(SB.tab==='goal')renderGoal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
+function refresh(){try{renderSatei();}catch(e){console.error(e);}if(!SB.ready)return;try{const ae=document.activeElement,typing=ae&&ae.closest&&ae.closest('#sbBoardView .sb-na-edit,#sbCalView .sb-na-edit');if(typing)SB.reRender=true;else{if(SB.tab==='board')renderBoard();if(SB.tab==='cal')renderCal();}if(SB.tab==='goal')renderGoal();renderPanel();renderDrawer();decorateList();decorateHeader();}catch(e){console.error(e);}}
 /* 顧客対応画面（既存の一覧・顧客名）にタグを小さく添える。既存の描画が終わった後に足すだけ */
 function tagsOf(c){if(!SB.ready||!c)return [];const r=recOf(c);return r&&r.tags||[];}
 function tagSpans(tags){return tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}));}
@@ -1363,6 +1389,93 @@ function dgCopyPrev(){const d=DG.date,p=dgAdd(d,-1),D=DG.data;
   if(!items.length){toast(dgMd(p)+'の目標で、'+dgMd(d)+'の空欄に入れられるものはありません');return;}
   if(!confirm(dgMd(p)+'の目標を'+dgMd(d)+'へコピーします（'+items.length+'件・入力済みの欄はそのまま）'))return;
   dgSave(items,()=>toast(dgMd(d)+'に目標を'+items.length+'件入れました'));renderDaily();}
+/* ---------- イエウール査定書の当日送付チェック（売りのみ） ----------
+   対象：媒体イエウールの反響（開始日以降）。完了＝対応結果「査定書送付／査定書投函」（または「実施：査定書送付」）か、
+   「送れない理由＋送付予定日」の記録。理由を入れた顧客も予定日になれば再び対象。入れ忘れは翌日以降「持ち越し」で残る。 */
+const SAT={start:'2026/12/16',media:/^イエウール$/,form:'',showHold:false};
+const SAT_SENT=/^査定書(送付|投函)(済み)?$/;
+const SAT_SENT_ST=/査定書(送付|投函)済み|査定書送付後|査定書3日後/;
+const SAT_CLOSED=/^(連絡不要|見送り|対応終了|他社進行中|売却済み|媒介取得済み)$/;
+const SAT_WAIT=['物件情報が足りず作成中','本人と話して後日送付することに','郵送先（住所）を確認中','連絡がつかず送付方法が決まらない','その他'];
+const SAT_NO=['本人が査定書は不要と言った','売却予定なし・いたずら','重複の反響（別の行で対応中）'];
+function satDay(){return dayStr(todayDay());}
+function satIso(d){return d.replace(/\//g,'-');}
+function satAdd(d,n){return dayStr(Math.round(Date.parse(satIso(d)+'T00:00:00Z')/DAY)+n);}
+function satHist(c){return (data&&data.history&&data.history[c.key])||[];}
+function satSentAt(c){let t=String(c.sateiAt||'');satHist(c).forEach(h=>{const tm=String(h.time||'');if((SAT_SENT.test(String(h.action||'').trim())||/^実施: [^ ]*査定書送付/.test(String(h.memo||'')))&&tm>t)t=tm;});return t;}
+function satHold(c){let b=c.sateiHold&&c.sateiHold.memo?{time:String(c.sateiHold.time||''),memo:String(c.sateiHold.memo)}:null;
+  satHist(c).forEach(h=>{const m=String(h.memo||''),tm=String(h.time||'');if(/^査定書(未送付|不要)[:：]/.test(m)&&(!b||tm>b.time))b={time:tm,memo:m};});
+  if(!b)return null;const due=(b.memo.match(/送付予定\s*(\d{4}\/\d{2}\/\d{2})/)||[])[1]||'';
+  return {time:b.time,no:/^査定書不要/.test(b.memo),due,reason:b.memo.replace(/^査定書(未送付|不要)[:：]\s*/,'').replace(/\s*／\s*送付予定.*$/,'')};}
+function satState(c){
+  if(!c||!SAT.media.test(String(c.media||'').trim()))return null;
+  const rd=String(c.received||'').slice(0,10);if(!/^\d{4}\/\d{2}\/\d{2}$/.test(rd)||rd<SAT.start)return null;
+  const t=satDay(),x={c,rd,today:rd===t};
+  const sent=satSentAt(c);if(sent&&sent.slice(0,10)>=rd)return Object.assign(x,{st:'sent',at:sent});
+  if(SAT_SENT_ST.test(String(c.status||'')))return Object.assign(x,{st:'sent',at:''});
+  if(SAT_CLOSED.test(String(c.status||'').trim()))return Object.assign(x,{st:'closed',why:'ステータス「'+c.status+'」'});
+  const h=satHold(c);
+  if(h&&h.time.slice(0,10)>=rd){if(h.no)return Object.assign(x,{st:'closed',why:'査定書不要：'+h.reason,hold:h});
+    if(h.due&&h.due>t)return Object.assign(x,{st:'hold',hold:h});return Object.assign(x,{st:'due',hold:h});}
+  return Object.assign(x,{st:x.today?'todo':'carry',late:Math.round((Date.parse(satIso(t))-Date.parse(satIso(rd)))/DAY)});}
+function satStaff(c){const me=(g('staff')&&g('staff').value)||'';const ok=data.staff||[];
+  if(me&&ok.includes(me))return me;if(ok.includes(c.staff))return c.staff;toast('ページ上部の「担当者」で自分の名前を選んでから記録してください',true);return '';}
+function satSend(c,how){const staff=satStaff(c);if(!staff)return;const act=how==='投函'?'査定書投函':'査定書送付';
+  if(!confirm(c.name+' さんに査定書を送付済み（'+how+'）として記録します。\n対応結果「'+act+'」・記録者 '+staff))return;
+  SAT.busy=c.key;renderSatei(true);
+  sendRecord(c,{staff,action:act,memo:'査定書を送付しました（'+how+'）',label:act},()=>{SAT.busy='';toast(c.name+'：査定書の送付を記録しました');renderSatei(true);},
+    m=>{SAT.busy='';toast(c.name+'：記録できませんでした：'+m,true);renderSatei(true);});}
+function satForm(x){const c=x.c,t=satDay();
+  const rs=el('select',{'aria-label':'送れない理由'},[el('option',{value:'',text:'理由を選ぶ'}),el('optgroup',{label:'あとで送る（予定日に再表示）'},SAT_WAIT.map(v=>el('option',{value:'w:'+v,text:v}))),el('optgroup',{label:'査定書は送らない（対象から外す）'},SAT_NO.map(v=>el('option',{value:'n:'+v,text:v})))]);
+  const det=el('input',{type:'text',maxLength:120,placeholder:'くわしく（任意・その他は必須）','aria-label':'理由のくわしい内容'});
+  const due=el('input',{type:'date','aria-label':'送付予定日',min:satIso(satAdd(t,1)),value:satIso(satAdd(t,1))});
+  const na=el('input',{type:'checkbox',checked:true});
+  const dueBox=el('span',{className:'due'},[el('label',null,['送付予定日 ',due]),el('label',{className:'na'},[na,'NA（次回対応）もこの日の「査定書送付」にする'])]);
+  rs.addEventListener('change',()=>{dueBox.hidden=/^n:/.test(rs.value);});
+  const msg=el('span',{className:'sb-msg'});
+  const save=el('button',{type:'button',className:'go',text:'理由を記録',onclick:()=>{
+    const v=rs.value,no=/^n:/.test(v),r=v.slice(2),d=det.value.trim();
+    if(!v){msg.className='sb-msg err';msg.textContent='理由を選んでください';return;}
+    if(r==='その他'&&!d){msg.className='sb-msg err';msg.textContent='「その他」はくわしい内容を入れてください';return;}
+    if(!no&&!(due.value&&due.value>satIso(t))){msg.className='sb-msg err';msg.textContent='送付予定日は明日以降を入れてください';return;}
+    const staff=satStaff(c);if(!staff)return;
+    const memo=(no?'査定書不要: ':'査定書未送付: ')+r+(d?'（'+d+'）':'')+(no?'':' ／ 送付予定 '+due.value.replace(/-/g,'/'));
+    save.disabled=true;msg.className='sb-msg';msg.textContent='保存中…';
+    sendRecord(c,{staff,action:'メモ追加',memo,label:no?'査定書不要':'査定書の送付予定'},()=>{
+      SAT.form='';if(!no&&na.checked)saveNa(c,due.value,'査定書送付（予定）',()=>{});toast(c.name+'：'+(no?'査定書不要として記録しました':'送付予定 '+due.value.slice(5).replace('-','/')+' を記録しました'));renderSatei(true);},
+      m=>{save.disabled=false;msg.className='sb-msg err';msg.textContent='保存できませんでした：'+m;});}});
+  return el('div',{className:'sat-form'},[rs,det,dueBox,save,el('button',{type:'button',text:'やめる',onclick:()=>{SAT.form='';renderSatei(true);}}),msg]);}
+function satRow(x){const c=x.c,busy=SAT.busy===c.key;
+  const tag=x.st==='carry'?el('b',{className:'bd carry',text:'持ち越し'+x.late+'日'}):x.st==='due'?el('b',{className:'bd due',text:'送付予定日'+(x.hold.due&&x.hold.due<satDay()?'を過ぎています':'')}):el('b',{className:'bd todo',text:'今日中'});
+  const when=(x.today?'今日 ':(+x.rd.slice(5,7))+'/'+(+x.rd.slice(8,10))+' ')+(String(c.received||'').slice(11,16)||'')+' 受付';
+  const how=el('select',{'aria-label':c.name+'の送付方法',disabled:busy},[el('option',{value:'',text:'✓ 送付済みにする'}),...['メール','郵送','投函','手渡し'].map(v=>el('option',{value:v,text:v+'で送った'}))]);
+  how.addEventListener('change',()=>{const v=how.value;how.value='';if(v)satSend(c,v);});
+  return el('li',{className:'sat-row'},[el('div',{className:'l1'},[tag,el('button',{type:'button',className:'nm',text:c.name,title:'詳細を開く',onclick:()=>openDrawer(c.key)}),
+      el('span',{className:'mt',text:when+'・担当 '+(c.staff||'未設定')+(x.st==='due'?'・予定 '+x.hold.due.slice(5)+'（'+x.hold.reason+'）':'')}),
+      how,el('button',{type:'button',disabled:busy,text:'送れない理由',onclick:()=>{SAT.form=SAT.form===c.key?'':c.key;renderSatei(true);}}),busy?el('span',{className:'mt',text:'保存中…'}):null]),
+    SAT.form===c.key?satForm(x):null]);}
+function renderSatei(force){
+  const box=g('sbSatei'),pill=g('sbSatPill');if(!box||typeof data==='undefined'||!data||!data.customers)return;
+  if(!force&&SAT.form&&box.contains(document.activeElement))return;
+  const all=data.customers.map(satState).filter(Boolean),t=satDay();
+  const todays=all.filter(x=>x.today),pend=all.filter(x=>x.st==='todo'||x.st==='carry'||x.st==='due'),holds=all.filter(x=>x.st==='hold');
+  const ord={carry:0,due:1,todo:2};pend.sort((a,b)=>ord[a.st]-ord[b.st]||a.rd.localeCompare(b.rd)||String(a.c.received).localeCompare(String(b.c.received)));
+  const nT=todays.length,nS=todays.filter(x=>x.st==='sent').length,nH=todays.filter(x=>x.st==='hold'||x.st==='closed').length;
+  const carry=pend.filter(x=>x.st!=='todo').length,todo=pend.length-carry;
+  box.className='sat '+(pend.length?'ng':'ok');
+  const head=el('div',{className:'h'},[el('b',{text:pend.length?'⚠ イエウール査定書 未送付 '+pend.length+'件':'✅ イエウール査定書 未送付なし'}),
+    el('span',{text:'今日の反響 '+nT+'件（送付済み '+nS+'・理由／対象外 '+nH+'・未 '+todo+'）'+(carry?'／持ち越し・予定日 '+carry+'件':'')}),
+    pend.length?el('span',{className:'rule',text:'その日の反響は、その日のうちに「送付済み」か「送れない理由」を入れてください。入れていない顧客は翌日以降も残ります。'}):null,
+    holds.length?el('button',{type:'button',className:'lnk',text:(SAT.showHold?'▲':'▼')+' 予定日待ち '+holds.length+'件',onclick:()=>{SAT.showHold=!SAT.showHold;renderSatei(true);}}):null]);
+  const kids=[head];
+  if(pend.length)kids.push(el('ul',null,pend.map(satRow)));
+  if(SAT.showHold&&holds.length)kids.push(el('ul',{className:'hold'},holds.map(x=>el('li',null,[el('button',{type:'button',className:'nm',text:x.c.name,onclick:()=>openDrawer(x.c.key)}),el('span',{className:'mt',text:'送付予定 '+x.hold.due.slice(5)+'・'+x.hold.reason+'・担当 '+(x.c.staff||'未設定')})]))));
+  const fk=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):'';
+  box.replaceChildren(...kids);
+  if(fk){const f=[...box.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===fk);if(f)f.focus();}
+  if(pill){pill.hidden=!pend.length;pill.textContent='査定書 未送付 '+pend.length;}
+}
+setInterval(()=>{try{renderSatei();}catch(e){console.error(e);}},15000);
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
@@ -1763,6 +1876,8 @@ function init(){
   header.after(g('sbTabs'));main.after(g('sbBoardView'));g('sbBoardView').after(g('sbCalView'));g('sbCalView').after(g('sbMoView'));g('sbMoView').after(g('sbGoalView'));g('sbGoalView').after(g('sbDayView'));
   g('sbMoReload').addEventListener('click',()=>loadMonthly(true));g('sbGoalReload').addEventListener('click',()=>loadGoal(true));g('sbGoalPrev').addEventListener('click',()=>{GO.year--;renderGoal();});g('sbGoalNext').addEventListener('click',()=>{GO.year++;renderGoal();});g('sbGoalStaff').addEventListener('change',()=>{GO.staff=g('sbGoalStaff').value;renderGoal();});g('sbMoStaff').addEventListener('change',()=>renderMonthly());root.remove();
   document.querySelectorAll('#sbTabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+  g('sbTabs').before(el('section',{id:'sbSatei',className:'sat','aria-label':'イエウール査定書の当日送付チェック'}));g('sbTabs').append(el('button',{type:'button',id:'sbSatPill',hidden:true,title:'未送付の一覧へ',onclick:()=>{const b=g('sbSatei');b.scrollIntoView({behavior:'smooth',block:'start'});}}));
+  (function satFirst(n){if(typeof data!=='undefined'&&data&&data.customers)renderSatei(true);else if(n<120)setTimeout(()=>satFirst(n+1),1000);})(0);
   ['sbFStaff','sbFTag','sbFOver'].forEach(id=>g(id).addEventListener('change',()=>{copyCalStaff();renderBoard();syncUrl();}));
   g('sbCalStaff').addEventListener('change',()=>{g('sbFStaff').value=g('sbCalStaff').value;copyCalStaff();renderCal();renderBoard();syncUrl();});
   bindQ('sbQ',()=>{const r=filtered(all());if(r.length===1)openDrawer(r[0].c.key);});bindQ('sbCalQ',()=>{const h=g('sbCalHits').querySelector('.sb-chip');if(h&&g('sbCalHits').querySelectorAll('.sb-chip').length===1)h.click();});
