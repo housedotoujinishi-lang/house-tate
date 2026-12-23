@@ -1241,7 +1241,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261223-3';
+var SB1215_BUILD = '20261223-4';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
@@ -1337,7 +1337,7 @@ function dailyOwnActuals20261222_(ss, ym) {
     vals.forEach(function (r) {
       var ms = salesBoardMs20261210_(r[0]); if (!ms) return;
       var act = String(r[C.cAct] || '').trim(); if (!act) return;
-      var staff = String(r[C.cStaff] || '').trim() || '未入力', cust = String(r[C.cCust] || '').trim();
+      var staff = dailyName20261223_(r[C.cStaff]) || '未入力', cust = String(r[C.cCust] || '').trim();
       var cat = salesBoardMonthlyCat20261210_(act, r[C.cRes]);
       if (cat === 0 || cat === 1 || (C.call && C.call.test(act)) || dailyPhoned20261222_(r[C.cMemo])) evs.push([ms, staff, '架電', '']);
       if (C.apo.test(act)) evs.push([ms, staff, 'アポ', cust]);
@@ -1349,7 +1349,7 @@ function dailyOwnActuals20261222_(ss, ym) {
     bl.getRange(2, 1, bl.getLastRow() - 1, 8).getValues().forEach(function (r) {
       if (String(r[5]).trim() !== 'ステージ') return;
       var ms = salesBoardMs20261210_(r[0]); if (!ms) return;
-      var to = String(r[7] || '').trim(), staff = String(r[1] || '').trim() || '未入力', cust = String(r[C.boardCust] || '').trim();
+      var to = String(r[7] || '').trim(), staff = dailyName20261223_(r[1]) || '未入力', cust = String(r[C.boardCust] || '').trim();
       if (to === C.apoStage) evs.push([ms, staff, 'アポ', cust]);
       if (to === C.winStage) evs.push([ms, staff, items[3], cust]);
     });
@@ -1379,7 +1379,7 @@ function dailyFlyers20261222_(ym) {
       var r = vals[j], d = dailyDay20261222_(r[col.d]); if (!d || d.slice(0, 7) !== ym) continue;
       var n = Number(String(r[col.n] == null ? '' : r[col.n]).replace(/[,，枚\s]/g, '')); if (!isFinite(n) || n <= 0) continue;
       var side = col.k >= 0 && SB1222_FLYER_SELL.test(String(r[col.k] || '')) ? '売り' : '買い';
-      var staff = (col.s >= 0 ? String(r[col.s] || '').trim() : '') || '未入力', key = side + '|' + d + '|' + staff;
+      var staff = (col.s >= 0 ? dailyName20261223_(r[col.s]) : '') || '未入力', key = side + '|' + d + '|' + staff;
       out[key] = (out[key] || 0) + Math.round(n); used++;
     }
   });
@@ -1453,12 +1453,12 @@ function dailyGoalLoad20261222(req) {
   var gs = gb.getSheetByName(SB1222_GOAL_SHEET);
   if (gs && gs.getLastRow() >= 2) gs.getRange(2, 1, gs.getLastRow() - 1, 5).getValues().forEach(function (r) {
     var d = dailyDay20261222_(r[0]); if (d.slice(0, 7) !== ym || r[4] === '' || r[4] == null) return;
-    goals.push({ d: d, side: String(r[1]).trim(), staff: String(r[2]).trim(), item: String(r[3]).trim(), v: Number(r[4]) || 0 });
+    goals.push({ d: d, side: String(r[1]).trim(), staff: dailyName20261223_(r[2]), item: String(r[3]).trim(), v: Number(r[4]) || 0 });
   });
   var as = gb.getSheetByName(SB1222_ACT_SHEET);
   if (as && as.getLastRow() >= 2) as.getRange(2, 1, as.getLastRow() - 1, 5).getValues().forEach(function (r) {
     var d = dailyDay20261222_(r[1]); if (d.slice(0, 7) !== ym) return;
-    acts.push({ d: d, side: String(r[0]).trim(), staff: String(r[2]).trim(), item: String(r[3]).trim(), n: Number(r[4]) || 0 });
+    acts.push({ d: d, side: String(r[0]).trim(), staff: dailyName20261223_(r[2]), item: String(r[3]).trim(), n: Number(r[4]) || 0 });
   });
   return { side: SB1214_SIDE, ym: ym, items: SB1222_ITEMS, goals: goals, acts: acts, at: dailyStamps20261222_(gb), hide: salesGoalHide20261214_(gb),
     flyErr: sync.flyErr || '', err: sync.err || '', today: Utilities.formatDate(new Date(), SB1210_TZ, 'yyyy-MM-dd') };
@@ -1471,7 +1471,7 @@ function dailyGoalSave20261222(req) {
 }
 function dailyGoalSave20261222__impl_(req) {
   var list = (req && Array.isArray(req.items) ? req.items : [req]).slice(0, 400).map(function (it) {
-    var d = String(it && it.d || '').trim(), side = String(it && it.side || '').trim(), staff = String(it && it.staff || '').trim().slice(0, 40), item = String(it && it.item || '').trim();
+    var d = String(it && it.d || '').trim(), side = String(it && it.side || '').trim(), staff = dailyName20261223_(it && it.staff).slice(0, 40), item = String(it && it.item || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('日付が不正です');
     if (!SB1222_ITEMS[side] || SB1222_ITEMS[side].indexOf(item) < 0) throw new Error('項目が不正です');
     if (!staff) throw new Error('担当者が必要です');
@@ -1501,4 +1501,10 @@ function dailyGoalSave20261222__impl_(req) {
     }
     return { changed: changed, items: out };
   } finally { lock.releaseLock(); }
+}
+
+// 担当者名だけにする（「名前 / メールアドレス」やアドレスだけの古い記録をそろえる）
+function dailyName20261223_(v) {
+  var s = String(v == null ? '' : v).replace(/\s*\/\s*\S+@\S+/g, '').trim();
+  return /@/.test(s) ? '' : s;
 }

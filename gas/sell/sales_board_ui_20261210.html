@@ -1316,10 +1316,10 @@ function dgBgSync(){if(document.visibilityState&&document.visibilityState!=='vis
   try{google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>{}).dailyGoalSync20261222({quiet:true});}catch(e){}}
 setTimeout(dgBgSync,45000);setInterval(dgBgSync,5*60000);
 function dgIdx(){const D=DG.data,G={},A={};
-  (D.goals||[]).forEach(x=>{G[x.d+'|'+x.side+'|'+x.staff+'|'+x.item]=x.v;});
-  (D.acts||[]).forEach(x=>{const k=x.d+'|'+x.side+'|'+x.staff+'|'+x.item;A[k]=(A[k]||0)+x.n;});return {G,A};}
+  const N=s=>whoName(s)||'未入力';(D.goals||[]).forEach(x=>{x.staff=N(x.staff);G[x.d+'|'+x.side+'|'+x.staff+'|'+x.item]=x.v;});
+  (D.acts||[]).forEach(x=>{x.staff=N(x.staff);const k=x.d+'|'+x.side+'|'+x.staff+'|'+x.item;A[k]=(A[k]||0)+x.n;});return {G,A};}
 function dgStaff(){const D=DG.data,hide=new Set((D.hide||[]).concat(['未入力',DG_TOTAL,'店舗全体'])),s=[];
-  const push=n=>{n=String(n||'').trim();if(n&&!hide.has(n)&&!DG_SKIP.test(n)&&!s.includes(n))s.push(n);};
+  const push=n=>{n=whoName(n);if(n&&!hide.has(n)&&!DG_SKIP.test(n)&&!s.includes(n))s.push(n);};
   (typeof data!=='undefined'&&data&&data.staff||[]).forEach(push);(D.goals||[]).forEach(x=>push(x.staff));
   (D.acts||[]).forEach(x=>{if(x.n>0)push(x.staff);});return s;}
 /* 店舗合計：全担当者（表示しない担当者も含む）の合計 */
