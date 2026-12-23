@@ -277,8 +277,10 @@
 #sbSatei .bd{font-size:11.5px;border-radius:999px;padding:0 8px;color:#fff;white-space:nowrap;flex:none}
 #sbSatei .bd.carry{background:#b91c1c}#sbSatei .bd.due{background:#c2410c}#sbSatei .bd.todo{background:#ca8a04}
 #sbSatei .nm{font:inherit;font-weight:700;color:#1e3a8a;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;flex:none}
-#sbSatei .mt{color:#475569;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:60px}
-#sbSatei .acts,#sbSatei .pend{display:flex;gap:4px;align-items:center;flex:none;margin-left:auto}
+#sbSatei .l1 .nm{min-width:6.5em;text-align:left}
+#sbSatei .l1 .bd{min-width:5.2em;text-align:center}
+#sbSatei .mt{color:#475569;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 250px;min-width:60px}
+#sbSatei .acts,#sbSatei .pend{display:flex;gap:4px;align-items:center;flex:none}
 #sbSatei .lb{font-size:12px;color:#166534}
 #sbSatei .acts button,#sbSatei .sat-form button,#sbSatei .undo{font:inherit;font-size:12.5px;padding:2px 9px;border-radius:6px;cursor:pointer;line-height:1.4}
 #sbSatei button.ok{background:#16a34a;color:#fff;border:1px solid #16a34a}#sbSatei button.ok:hover{background:#15803d}
@@ -427,6 +429,7 @@ const g=id=>document.getElementById(id);
 function el(tag,props,kids){const e=document.createElement(tag);if(props)Object.keys(props).forEach(k=>{if(k==='style')e.style.cssText=props[k];else if(k==='text')e.textContent=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else if(k in e&&k!=='list')e[k]=props[k];else e.setAttribute(k,props[k]);});(kids||[]).forEach(c=>{if(c!=null)e.append(c);});return e;}
 function yen(n){return n==null?'—':Math.round(n).toLocaleString('ja-JP')+'円';}
 function man(n){return n==null?'価格未入力':(Math.round(n/1000)/10).toLocaleString('ja-JP')+'万円';}
+function whoName(s){return String(s||'').replace(/\s*\/\s*\S+@\S+/g,'').replace(/\S+@\S+/g,'').trim();}
 function toast(msg,err){const t=el('div',{className:'sb-toast'+(err?' err':''),text:msg});document.body.append(t);setTimeout(()=>t.remove(),err?6000:2500);}
 function undoToast(msg,undo){document.querySelectorAll('.sb-toast.undo').forEach(e=>e.remove());const t=el('div',{className:'sb-toast undo'},[el('span',{text:msg}),el('button',{type:'button',text:'元に戻す',onclick:()=>{t.remove();undo();}})]);document.body.append(t);setTimeout(()=>t.remove(),8000);}
 function dayOf(ms){return Math.floor((ms+JST)/DAY);}
@@ -558,7 +561,7 @@ function liveMerge(d,ev){
   const evKeys=new Set(ev.filter(e=>e.key&&(e.kind==='cust'||e.kind==='board')&&!/一括/.test(e.what||'')).map(e=>e.key)),sheetEdit=ev.some(e=>e.kind==='sheet');
   const nm=k=>(cur.get(k)||added.find(c=>c.key===k)||{}).name;
   const ppl=[...touched].filter(k=>evKeys.has(k)&&!liveIsMine(k)&&nm(k));
-  const by=k=>{const e=[...ev].reverse().find(x=>x.key===k&&x.by);return e?e.by+'さんが':'';};
+  const by=k=>{const e=[...ev].reverse().find(x=>x.key===k&&x.by);return e?whoName(e.by)+'さんが':'';};
   if(ppl.length===1)liveToast('🔄 '+nm(ppl[0])+' を'+by(ppl[0])+'更新しました（反映済み）');
   else if(ppl.length>1)liveToast('🔄 ほかの人の更新を反映しました：'+ppl.slice(0,3).map(nm).join('、')+(ppl.length>3?' ほか'+(ppl.length-3)+'件':''));
   else if(sheetEdit){const sh=[...touched].filter(k=>!added.some(c=>c.key===k)&&!liveIsMine(k)&&nm(k));if(sh.length&&sh.length<=10)liveToast('🔄 シートの直接編集を反映しました：'+sh.slice(0,3).map(nm).join('、')+(sh.length>3?' ほか'+(sh.length-3)+'件':''));}
@@ -577,7 +580,7 @@ function liveBoard(r,ev){
   const now=Date.now();Object.keys(r.records.byKey||{}).forEach(k=>{if(JSON.stringify((old.byKey||{})[k]||null)!==JSON.stringify(r.records.byKey[k]))LIVE.hit[k]=now;});
   try{refreshDocs();}catch(e){}
   refresh();
-  const names=[...new Set(ev.filter(e=>e.kind==='board'&&e.key&&!liveIsMine(e.key)).map(e=>(e.by?e.by+'さん：':'')+(e.name||'')+'（'+e.what+'）'))];
+  const names=[...new Set(ev.filter(e=>e.kind==='board'&&e.key&&!liveIsMine(e.key)).map(e=>(e.by?whoName(e.by)+'さん：':'')+(e.name||'')+'（'+e.what+'）'))];
   if(names.length)liveToast('🔄 営業ボードを更新：'+names.slice(0,3).join('、')+(names.length>3?' ほか':''));
 }
 function liveGoal(){LIVE.goalAt=Date.now();
@@ -1294,6 +1297,7 @@ function buildDocs(box,c){
 const DG={data:null,loading:false,ym:null,date:null,staff:'',err:'',stale:false};
 const DG_LABEL={'チラシ':'チラシ枚数','架電':'架電回数','アポ':'アポ獲得','媒介':'媒介獲得','買付':'買付'};
 const DG_TOTAL='店舗合計';
+const DG_SKIP=/芳村/;/* 日別目標では追わない人（行にも店舗合計にも入れない） */
 function dgJst(ms){return new Date(ms+9*3600e3).toISOString().slice(0,10);}
 function dgAdd(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);}
 function dgWd(d){return '日月火水木金土'[new Date(d+'T00:00:00Z').getUTCDay()];}
@@ -1315,11 +1319,11 @@ function dgIdx(){const D=DG.data,G={},A={};
   (D.goals||[]).forEach(x=>{G[x.d+'|'+x.side+'|'+x.staff+'|'+x.item]=x.v;});
   (D.acts||[]).forEach(x=>{const k=x.d+'|'+x.side+'|'+x.staff+'|'+x.item;A[k]=(A[k]||0)+x.n;});return {G,A};}
 function dgStaff(){const D=DG.data,hide=new Set((D.hide||[]).concat(['未入力',DG_TOTAL,'店舗全体'])),s=[];
-  const push=n=>{n=String(n||'').trim();if(n&&!hide.has(n)&&!s.includes(n))s.push(n);};
+  const push=n=>{n=String(n||'').trim();if(n&&!hide.has(n)&&!DG_SKIP.test(n)&&!s.includes(n))s.push(n);};
   (typeof data!=='undefined'&&data&&data.staff||[]).forEach(push);(D.goals||[]).forEach(x=>push(x.staff));
   (D.acts||[]).forEach(x=>{if(x.n>0)push(x.staff);});return s;}
 /* 店舗合計：全担当者（表示しない担当者も含む）の合計 */
-function dgSum(M,d,side,item){let t=0,has=false;Object.keys(M).forEach(k=>{const p=k.split('|');if(p[0]===d&&p[1]===side&&p[3]===item){t+=M[k];has=true;}});return has?t:null;}
+function dgSum(M,d,side,item){let t=0,has=false;Object.keys(M).forEach(k=>{const p=k.split('|');if(p[0]===d&&p[1]===side&&p[3]===item&&!DG_SKIP.test(p[2])){t+=M[k];has=true;}});return has?t:null;}
 function dgVal(M,d,side,staff,item){return staff===DG_TOTAL?dgSum(M,d,side,item):(M[d+'|'+side+'|'+staff+'|'+item]);}
 function dgCls(a,goal,d,today){if(goal==null||goal===''||d>today)return '';return a>=goal?'ok':d<today?'ng':'run';}
 function dgSave(items,done){const by=(g('staff')&&g('staff').value)||'';

@@ -368,7 +368,8 @@ function salesBoardWho20261210_(name) {
   var email = '';
   try { email = Session.getActiveUser().getEmail() || ''; } catch (e) {}
   name = String(name || '').trim();
-  return [name, email].filter(Boolean).join(' / ') || '不明';
+  // 画面・ログには名前だけを残す（メールアドレスは載せない）
+  return name || (email ? email.split('@')[0] : '') || '不明';
 }
 
 function salesBoardEnsureSheet20261210_(ss, name, headers) {
@@ -1155,7 +1156,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261222-1';
+var SB1215_BUILD = '20261223-1';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
@@ -1164,7 +1165,7 @@ function liveTouch20261215_(ev) {
       var cur = null; try { cur = JSON.parse(c.get(SB1215_LIVE_KEY) || 'null'); } catch (e) {}
       cur = cur || { v: 0, ev: [] };
       var now = Date.now(), v = Math.max(now, (Number(cur.v) || 0) + 1);
-      var e2 = { v: v, at: now, kind: String(ev && ev.kind || 'cust'), key: String(ev && ev.key || '').slice(0, 200), name: String(ev && ev.name || '').slice(0, 60), by: String(ev && ev.by || '').slice(0, 60), what: String(ev && ev.what || '').slice(0, 40) };
+      var e2 = { v: v, at: now, kind: String(ev && ev.kind || 'cust'), key: String(ev && ev.key || '').slice(0, 200), name: String(ev && ev.name || '').slice(0, 60), by: String(ev && ev.by || '').replace(/\s*\/\s*\S+@\S+/g, '').replace(/\S+@\S+/g, '').slice(0, 60), what: String(ev && ev.what || '').slice(0, 40) };
       var list = (cur.ev || []).filter(function (x) { return now - (x.at || 0) < 15 * 60 * 1000; });
       list.push(e2); if (list.length > 40) list = list.slice(-40);
       c.put(SB1215_LIVE_KEY, JSON.stringify({ v: v, ev: list }), 21600);
