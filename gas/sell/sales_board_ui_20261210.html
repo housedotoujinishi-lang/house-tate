@@ -309,6 +309,21 @@ button.sb-pr.fix{box-shadow:inset 0 0 0 1.5px currentColor}button.sb-pr.fix::aft
 .sb-prm button{font:inherit;font-size:13px;line-height:22px;min-width:30px;padding:0 8px;border-radius:7px;cursor:pointer}
 .sb-prm button.on{outline:2px solid #203047;outline-offset:1px}
 .sb-prm .auto{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155}
+/* カード上の金額修正・タグ編集 */
+.sb-card .pzw{display:inline}
+.sb-card .pzb{font:inherit;background:none;border:0;padding:0 2px;margin:0;cursor:pointer;border-radius:4px;color:inherit;display:inline-flex;align-items:baseline;gap:3px}
+.sb-card .pzb:hover{background:#eef4ff;box-shadow:0 0 0 1px #93c5fd}.sb-card .pzb .pen{font-size:10px;color:#94a3b8}
+.sb-card .pze{display:inline-flex;gap:3px;align-items:center}.sb-card .pzi{width:78px;font:inherit;font-size:13px;padding:1px 4px;border:1px solid #2563eb;border-radius:5px}
+.sb-card .pze .u{font-size:11px;color:#64748b}.sb-card .pze button{font:inherit;font-size:11px;padding:1px 6px;border-radius:5px;cursor:pointer;border:1px solid #cbd5e1;background:#fff}
+.sb-card .pze button.ok{background:#225d9c;border-color:#225d9c;color:#fff}
+.sb-tagadd{font:inherit;font-size:11px;line-height:16px;padding:0 7px;border-radius:8px;border:1px dashed #94a3b8;background:#fff;color:#475569;cursor:pointer}.sb-tagadd:hover{background:#f1f5f9}
+.sb-tgm{position:absolute;z-index:60;width:320px;max-width:calc(100vw - 8px);background:#fff;border:1px solid #c5d0dc;border-radius:10px;padding:8px;box-shadow:0 6px 18px rgba(15,23,42,.18);font-size:13px}
+.sb-tgm .hd{font-size:12px;color:#475569;margin-bottom:6px}
+.sb-tgm .tl{display:flex;flex-wrap:wrap;gap:5px;max-height:180px;overflow-y:auto;margin-bottom:8px}
+.sb-tgm .tg{font:inherit;font-size:12px;cursor:pointer;border:1px solid var(--t);background:#fff;color:var(--t);opacity:.75}
+.sb-tgm .tg.on{background:var(--t);color:#fff;opacity:1}
+.sb-tgm .nw{display:flex;gap:4px}.sb-tgm .nw input{flex:1;min-width:0;font:inherit;font-size:13px;padding:3px 6px;border:1px solid #c5d0dc;border-radius:6px}
+.sb-tgm .nw button{font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid #225d9c;background:#225d9c;color:#fff;cursor:pointer}.sb-tgm .nw button.x{background:#fff;color:#475569;border-color:#cbd5e1}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -862,9 +877,9 @@ function card(x,s){
   const d=el('div',{className:'sb-card',style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
     el('div',{className:'nm'},[el('span',null,[c.name,/^[ABC]$/.test(x.rank)?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),prBtn(c,x)])]),
     c.phone?el('div',{className:'ph'},['📞 ',phoneEl(c)]):null,
-    el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
+    el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',pzEl(c,x)]),
     naSlot,
-    (showMedia(c)||x.tags.length||x.fm||x.fa!=null||x.mm||!LOST_STAGES.has(x.stage))?el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t}))]):null,
+    el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t})),tagBtn(c,x)]),
     sel]);
   naSlot.replaceWith(naLine(c,d,next,'sb-na1'));
   if(liveHit(c.key))d.classList.add('sb-hit');
@@ -1550,6 +1565,51 @@ function prMenu(c,x,anchor){document.querySelectorAll('.sb-prm').forEach(m=>m.re
   const first=m.querySelector('button.on')||m.querySelector('button');if(first)first.focus();
   const off=ev=>{if(!m.isConnected||!m.contains(ev.target)){m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);}};
   const esc=ev=>{if(ev.key==='Escape'){m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);anchor.focus();}};
+  setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
+/* ---------- カード上で金額（想定価格）を直す・タグを付け外し／新規追加 ---------- */
+function pzEl(c,x){const ai=/^AI概算/.test(x.priceBasis);
+  const b=el('button',{type:'button',className:'pz pzb',title:'押すと金額を手で直せます（万円）'+(ai?'\n今の金額はAIの概算です':''),'aria-label':c.name+'の金額 '+man(x.price)+(ai?'（AI概算）':'')+'。押して修正',
+    onclick:e=>{e.stopPropagation();pzEdit(c,x,w);},onmousedown:e=>e.stopPropagation()},[el('b',{text:man(x.price)}),ai?el('span',{className:'sb-ai',text:'AI概算'}):null,el('span',{className:'pen',text:'✎'})]);
+  const w=el('span',{className:'pzw'},[b]);return w;}
+function pzEdit(c,x,w){const card=w.closest('.sb-card');if(card)card.draggable=false;
+  const v=x.price==null?'':String(Math.round(x.price/1000)/10);
+  const inp=el('input',{type:'number',min:0,step:10,inputMode:'decimal',value:v,className:'pzi','aria-label':c.name+'の金額（万円）',placeholder:'万円'});
+  const box=el('span',{className:'sb-na-edit pze',onclick:e=>e.stopPropagation(),onmousedown:e=>e.stopPropagation()},[inp,el('span',{className:'u',text:'万円'}),
+    el('button',{type:'button',className:'ok',text:'保存',onmousedown:e=>e.preventDefault(),onclick:e=>{e.stopPropagation();done(true);}}),
+    el('button',{type:'button',className:'x',text:'×',title:'やめる',onmousedown:e=>e.preventDefault(),onclick:e=>{e.stopPropagation();done(false);}})]);
+  let fin=false;
+  const done=save=>{if(fin)return;fin=true;if(card)card.draggable=true;try{inp.blur();}catch(e){}
+    const t=inp.value.trim();const yen=t===''?'':Math.round(Number(t)*10000);
+    if(!save||String(yen)===String(x.price==null?'':x.price)){SB.reRender=false;refresh();return;}
+    if(t!==''&&!(Number(t)>=0)){toast('金額は数字（万円）で入れてください',true);SB.reRender=false;refresh();return;}
+    const rec=recOf(c),keep=rec?{price:rec.price,priceBasis:rec.priceBasis}:null;
+    if(rec){rec.price=yen===''?null:yen;rec.priceBasis=yen===''?'':'手入力';}
+    SB.reRender=false;refresh();
+    saveSb(c,{price:yen},err=>{if(err&&rec){Object.assign(rec,keep);refresh();return;}if(!err)toast(c.name+'：金額を'+(yen===''?'消しました':man(yen)+'にしました'));},true);};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}});
+  inp.addEventListener('blur',()=>setTimeout(()=>{if(!fin&&!box.contains(document.activeElement))done(true);},150));
+  w.replaceChildren(box);inp.focus();inp.select();}
+function tagBtn(c,x){return el('button',{type:'button',className:'sb-tagadd',text:'＃＋',title:'タグを付ける・外す・新しく作る','aria-label':c.name+'のタグを編集',
+  onclick:e=>{e.stopPropagation();tagMenu(c,x,e.currentTarget);},onmousedown:e=>e.stopPropagation()});}
+function tagMenu(c,x,anchor){document.querySelectorAll('.sb-tgm').forEach(m=>m.remove());
+  let cur=x.tags.slice(),timer=null;
+  const all=()=>{const s=new Set(SB.settings.tags.map(t=>t.name));Object.values(SB.records.byKey||{}).forEach(r=>(r.tags||[]).forEach(t=>s.add(t)));cur.forEach(t=>s.add(t));return [...s];};
+  const push=()=>{const rec=recOf(c),keep=rec?rec.tags.slice():null;if(rec){rec.tags=cur.slice();}refresh();
+    clearTimeout(timer);timer=setTimeout(()=>{const send=cur.slice();saveSb(c,{tags:send},err=>{if(err&&rec){rec.tags=keep;refresh();draw();}},true);},700);};
+  const list=el('div',{className:'tl'});
+  const draw=()=>list.replaceChildren(...all().map(t=>{const on=cur.includes(t);return el('button',{type:'button',className:'sb-tag tg'+(on?' on':''),style:'--t:'+tagColor(t),'aria-pressed':on?'true':'false',text:(on?'✓ ':'')+t,
+    onclick:e=>{e.stopPropagation();cur=on?cur.filter(v=>v!==t):cur.concat([t]);draw();push();}});}));
+  const nw=el('input',{type:'text',maxLength:29,placeholder:'新しいタグ（例：ローン相談）','aria-label':'新しいタグの名前'});
+  const add=()=>{let t=nw.value.replace(/[,，、\s]+/g,'').trim();if(!t)return;if(t.charAt(0)!=='#'&&t.charAt(0)!=='＃')t='#'+t;t=t.replace(/^＃/,'#');if(t.length>30){toast('タグは29文字までです',true);return;}
+    if(!cur.includes(t))cur=cur.concat([t]);nw.value='';draw();push();nw.focus();};
+  nw.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();add();}else if(e.key==='Escape')close();});
+  const m=el('div',{className:'sb-tgm',role:'dialog','aria-label':c.name+'のタグ',onclick:e=>e.stopPropagation()},[el('div',{className:'hd',text:c.name+' のタグ（押すと付く／もう一度押すと外れる）'}),list,
+    el('div',{className:'nw'},[nw,el('button',{type:'button',text:'追加',onclick:e=>{e.stopPropagation();add();}}),el('button',{type:'button',className:'x',text:'閉じる',onclick:e=>{e.stopPropagation();close();}})])]);
+  draw();document.body.append(m);
+  const r=anchor.getBoundingClientRect(),W=document.documentElement.clientWidth;
+  m.style.top=(window.scrollY+r.bottom+4)+'px';m.style.left=(window.scrollX+Math.max(4,Math.min(r.left,W-m.offsetWidth-4)))+'px';
+  const off=ev=>{if(!m.contains(ev.target))close();};const esc=ev=>{if(ev.key==='Escape')close();};
+  function close(){if(!m.isConnected)return;m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);}
   setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
