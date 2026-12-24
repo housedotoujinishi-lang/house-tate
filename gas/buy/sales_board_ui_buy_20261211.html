@@ -844,8 +844,15 @@ function renderFcNow(allRows){
     else bd.append(el('div',{className:'em',text:'まだありません。「＋売上見込」の画面で「媒介見込み月」を入れると、ここに出ます。'}));}
   box.replaceChildren(hd,sm,nt,bd);
 }
-function moveStage(x,to){const prev=x.manual?x.stage:'',from=x.stage;
-  saveSb(x.c,{stage:to},err=>{if(err)return renderBoard();undoToast(x.c.name+'：「'+from+'」→「'+to+'」',()=>saveSb(x.c,{stage:prev},e=>{if(!e)toast(x.c.name+'：元に戻しました');},true));},true);}
+/* ステージ変更：ドロップした瞬間に画面を動かし、保存は裏で（失敗したら元に戻す） */
+function stageLocal(c,st){let rec=recOf(c),tmp=false;const snap=rec?{stage:rec.stage,stageAt:rec.stageAt}:null;
+  if(!rec){rec={id:cid(c),key:c.key,stage:'',price:null,priceBasis:'',rank:'',tags:[],stageAt:0,fm:'',fa:null,mm:''};if(rec.id)SB.records.byId[rec.id]=rec;SB.records.byKey[c.key]=rec;tmp=true;}
+  rec.stage=st;rec.stageAt=Date.now();SB.reRender=false;refresh();
+  return ()=>{if(tmp){if(rec.id&&SB.records.byId[rec.id]===rec)delete SB.records.byId[rec.id];if(SB.records.byKey[c.key]===rec)delete SB.records.byKey[c.key];}else Object.assign(rec,snap);refresh();};}
+function moveStage(x,to){const c=x.c,prev=x.manual?x.stage:'',from=x.stage;
+  const back=stageLocal(c,to);
+  saveSb(c,{stage:to},err=>{if(err){back();return;}
+    undoToast(c.name+'：「'+from+'」→「'+to+'」',()=>{const back2=stageLocal(c,prev);saveSb(c,{stage:prev},e=>{if(e){back2();return;}toast(c.name+'：元に戻しました');},true);});},true);}
 function card(x,s){
   const c=x.c;const naTxt=String(c.nextContent||'').replace(/\s+/g,' ').trim();
   const next=el('span',{title:naTxt?'NA：'+(c.next||'日付なし')+'　'+naTxt+'（押すと変更）':'押すとNAを入力'},[x.nextDay==null?el('span',{text:'NA：—'}):el('span',{className:x.diff<0?'od':x.diff===0?'td':x.diff<=7?'soon':'',text:'NA：'+dayStr(x.nextDay).slice(5)+'('+'日月火水木金土'[new Date(x.nextDay*DAY).getUTCDay()]+')'+(x.diff<0?' '+(-x.diff)+'日経過':'')}),naTxt?el('span',{className:'nt',text:naTxt}):null]);
