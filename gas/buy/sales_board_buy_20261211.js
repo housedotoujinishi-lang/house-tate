@@ -318,7 +318,7 @@ function salesBoardSave20261210__impl_(req) {
     }
     if ('rank' in req) {
       var rank = String(req.rank || '').trim().toUpperCase();
-      if (rank && !/^[ABC]$/.test(rank)) throw new Error('手動ランクは A・B・C・空欄 のいずれかです');
+      if (rank && !/^(?:[ABC]|固定[ABCD])$/.test(rank)) throw new Error('手動ランクは A・B・C・固定A〜固定D・空欄 のいずれかです');
       if (rank !== String(before[4] || '').trim()) { after[4] = rank; changes.push(['手動ランク', before[4], rank]); }
     }
     if ('tags' in req) {
@@ -1156,7 +1156,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261223-2';
+var SB1215_BUILD = '20261224-1';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;

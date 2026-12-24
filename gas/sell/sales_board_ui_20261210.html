@@ -301,6 +301,12 @@
 #sbTabs #sbSatPill{margin-left:auto;align-self:center;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 #sbTabs #sbSatPill[hidden]{display:none}
 @media (max-width:760px){#sbSatei{margin:6px 8px 0}#sbSatei .l1{flex-wrap:wrap;gap:4px 8px}#sbSatei .acts{margin-left:0}#sbSatei .lb{display:none}}
+button.sb-pr{border:0;font-family:inherit;cursor:pointer}button.sb-pr:hover{filter:brightness(.93);box-shadow:0 0 0 2px rgba(32,48,71,.18)}
+button.sb-pr.fix{box-shadow:inset 0 0 0 1.5px currentColor}button.sb-pr.fix::after{content:'固';font-size:8px;margin-left:2px;vertical-align:1px}
+.sb-prm{position:absolute;z-index:60;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid #c5d0dc;border-radius:10px;padding:5px 6px;box-shadow:0 6px 18px rgba(15,23,42,.18)}
+.sb-prm button{font:inherit;font-size:13px;line-height:22px;min-width:30px;padding:0 8px;border-radius:7px;cursor:pointer}
+.sb-prm button.on{outline:2px solid #203047;outline-offset:1px}
+.sb-prm .auto{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -484,9 +490,11 @@ function calc(c){
   if(diff!=null)score+=(w['次回対応日']||0)*(diff<0?1:diff===0?0.8:diff<=3?0.3:0);
   score+=(w['放置日数']||0)*Math.min(1,idle/idleCap);
   score=Math.round(Math.max(0,Math.min(100,score)));
-  const rank=rec&&rec.rank||'',bonus=rank?(SB.settings.ranks[rank]||0):0;
+  const rank=rec&&rec.rank||'',fix=(/^固定([ABCD])$/.exec(rank)||[])[1]||'',bonus=rank&&!fix?(SB.settings.ranks[rank]||0):0;
+  /* 手で固定した優先度（A〜D）は、点数をその帯に収めて表示・並び順に反映する */
+  let total=score+bonus;if(fix){const bd={A:[80,999],B:[60,79],C:[40,59],D:[-999,39]}[fix];total=Math.max(bd[0],Math.min(bd[1],total));}
   const fm=rec&&rec.fm||'',fa=rec&&rec.fa!=null?rec.fa:null,fcAmt=fa,mm=rec&&rec.mm||''; /* 売上見込は各担当が手入力した金額だけ（自動では入れない） */
-  return {c,rec,fm,fa,fcAmt,mm,stage:s.stage,stageAt:s.at,manual:s.manual,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,total:score+bonus};
+  return {c,rec,fm,fa,fcAmt,mm,stage:s.stage,stageAt:s.at,manual:s.manual,price,priceBasis:price==null?'価格未入力':(rec.priceBasis||'手入力'),tags,fee,prob,weighted,nextDay:nd,diff,idle,score,rank,fix,total};
 }
 function all(){return (data&&data.customers||[]).map(calc);}
 
@@ -850,7 +858,7 @@ function card(x,s){
   stages().forEach(o=>sel.add(new Option(o.name,o.name)));sel.value=x.stage;
   const naSlot=el('span');
   const d=el('div',{className:'sb-card',style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
-    el('div',{className:'nm'},[el('span',null,[c.name,x.rank?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),el('span',{className:'sb-pr sb-pr-'+prio(x.total),title:'対応優先度（スコア'+x.total+'）',text:prio(x.total)})])]),
+    el('div',{className:'nm'},[el('span',null,[c.name,/^[ABC]$/.test(x.rank)?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),prBtn(c,x)])]),
     c.phone?el('div',{className:'ph'},['📞 ',phoneEl(c)]):null,
     el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',el('b',{className:'pz',text:man(x.price)}),/^AI概算/.test(x.priceBasis)?el('span',{className:'sb-ai',text:'AI概算'}):null]),
     naSlot,
@@ -986,7 +994,7 @@ function buildSales(body,c,after){
   stageSel.value=x.manual?x.stage:'';
   const price=el('input',{type:'number',id:pre+'Price',min:'0',step:'10',placeholder:'例：2980',oninput:mark});
   price.value=x.price!=null?String(Math.round(x.price/10000*10)/10):'';
-  const rankSel=el('select',{id:pre+'Rank',onchange:mark});[['','なし'],['A','A（+'+(SB.settings.ranks.A||0)+'）'],['B','B（'+(SB.settings.ranks.B||0)+'）'],['C','C（'+(SB.settings.ranks.C||0)+'）']].forEach(o=>rankSel.add(new Option(o[1],o[0])));rankSel.value=x.rank;
+  const rankSel=el('select',{id:pre+'Rank',onchange:mark});[['','なし'],['A','A（+'+(SB.settings.ranks.A||0)+'）'],['B','B（'+(SB.settings.ranks.B||0)+'）'],['C','C（'+(SB.settings.ranks.C||0)+'）'],['固定A','優先度をAに固定'],['固定B','優先度をBに固定'],['固定C','優先度をCに固定'],['固定D','優先度をDに固定']].forEach(o=>rankSel.add(new Option(o[1],o[0])));rankSel.value=x.rank;
   const fcM=el('input',{type:'month',id:pre+'FcM',oninput:mark,'aria-label':'見込み月'});fcM.value=x.fm||'';
   const fcA=el('input',{type:'number',id:pre+'FcA',min:'0',step:'0.1',placeholder:'例：120（空欄＝金額未定）',oninput:mark});fcA.value=x.fa!=null?String(x.fa):'';
   const mmI=el('input',{type:'month',id:pre+'MmM',oninput:mark,'aria-label':'媒介見込み月'});mmI.value=x.mm||'';
@@ -1021,7 +1029,7 @@ function buildSales(body,c,after){
       el('div',{text:'想定価格：'+man(x.price)+'（根拠：'+x.priceBasis+'）'}),
       el('div',{text:'売上見込：'+(x.fa!=null?manV(x.fa):'金額未定')+' ｜ '+(x.fm?x.fm.replace('-','年')+'月':'月未定（月を入れると「売上目標」タブにも出ます）')+(GO_SIDE==='売り'&&x.mm?' ｜ 媒介見込 '+x.mm.replace('-','年')+'月':'')}),
       el('div',{text:'参考：想定価格からの見込み手数料（税別・片手）：'+yen(x.fee)+(lc.on?' ｜ 低廉特例ON':'')}),
-      el('div',{text:'対応優先度：'+prio(x.total)+'（スコア'+x.total+'）｜ 内訳 '+x.score+(x.rank?' ＋ ランク'+x.rank+'（'+(SB.settings.ranks[x.rank]||0)+'）＝ '+x.total:'')+' ｜ 最終接触から '+x.idle+'日'})]),
+      el('div',{text:'対応優先度：'+prio(x.total)+'（スコア'+x.total+'）｜ 内訳 '+x.score+(x.fix?' → 手で'+x.fix+'に固定':x.rank?' ＋ ランク'+x.rank+'（'+(SB.settings.ranks[x.rank]||0)+'）＝ '+x.total:'')+' ｜ 最終接触から '+x.idle+'日'})]),
     el('div',null,[btn,msg]));
   showChips();
 }
@@ -1500,6 +1508,25 @@ function renderSatei(force){
   if(pill){pill.hidden=!pend.length;pill.textContent='査定書 未送付 '+pend.length;}
 }
 setInterval(()=>{try{renderSatei();}catch(e){console.error(e);}},15000);
+/* ---------- カードのA〜Dを押してその場で優先度を変える（手で固定／自動に戻す） ---------- */
+const PR_LABEL={A:'今すぐ注力',B:'今週中に',C:'通常',D:'後回し可'};
+function prBtn(c,x){const p=prio(x.total);
+  return el('button',{type:'button',className:'sb-pr sb-pr-'+p+(x.fix?' fix':''),text:p,title:'対応優先度 '+p+(x.fix?'（手で固定）':'（自動・スコア'+x.total+'）')+'：押すと変えられます','aria-label':c.name+'の対応優先度 '+p+(x.fix?'（固定）':'')+'。押して変更',
+    onclick:e=>{e.stopPropagation();e.preventDefault();prMenu(c,x,e.currentTarget);},onmousedown:e=>e.stopPropagation(),draggable:false});}
+function prMenu(c,x,anchor){document.querySelectorAll('.sb-prm').forEach(m=>m.remove());
+  const cur=x.fix||'';
+  const pick=v=>{m.remove();const nv=v?'固定'+v:(x.fix?'':x.rank);if(nv===x.rank)return;
+    const rec=recOf(c),keep=rec?rec.rank:null;if(rec){rec.rank=nv;refresh();}
+    saveSb(c,{rank:nv},err=>{if(err){if(rec){rec.rank=keep;refresh();}return;}toast(c.name+'：優先度を'+(v?v+'（'+PR_LABEL[v]+'）に固定しました':'自動に戻しました'));},true);};
+  const m=el('div',{className:'sb-prm',role:'menu','aria-label':c.name+'の優先度を選ぶ'},[
+    ...['A','B','C','D'].map(v=>el('button',{type:'button',role:'menuitem',className:'sb-pr sb-pr-'+v+(cur===v?' on':''),text:v,title:v+'：'+PR_LABEL[v],onclick:ev=>{ev.stopPropagation();pick(v);}})),
+    el('button',{type:'button',role:'menuitem',className:'auto'+(cur?'':' on'),text:'自動',title:'自動計算に戻す（期限切れ・見込み額・放置日数から）',onclick:ev=>{ev.stopPropagation();pick('');}})]);
+  document.body.append(m);const r=anchor.getBoundingClientRect(),W=document.documentElement.clientWidth;
+  m.style.top=(window.scrollY+r.bottom+4)+'px';m.style.left=(window.scrollX+Math.max(4,Math.min(r.right-m.offsetWidth,W-m.offsetWidth-4)))+'px';
+  const first=m.querySelector('button.on')||m.querySelector('button');if(first)first.focus();
+  const off=ev=>{if(!m.isConnected||!m.contains(ev.target)){m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);}};
+  const esc=ev=>{if(ev.key==='Escape'){m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);anchor.focus();}};
+  setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
