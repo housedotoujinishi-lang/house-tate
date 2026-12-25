@@ -301,6 +301,11 @@ button.sb-pr.fix{box-shadow:inset 0 0 0 1.5px currentColor}button.sb-pr.fix::aft
 .sb-tgm .tg.on{background:var(--t);color:#fff;opacity:1}
 .sb-tgm .nw{display:flex;gap:4px}.sb-tgm .nw input{flex:1;min-width:0;font:inherit;font-size:13px;padding:3px 6px;border:1px solid #c5d0dc;border-radius:6px}
 .sb-tgm .nw button{font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid #225d9c;background:#225d9c;color:#fff;cursor:pointer}.sb-tgm .nw button.x{background:#fff;color:#475569;border-color:#cbd5e1}
+.sb-stadd{font:inherit;font-size:11px;line-height:17px;padding:0 7px;border-radius:8px;border:1px dashed #d97706;background:#fffbeb;color:#b45309;cursor:pointer;font-weight:700}.sb-stadd:hover{background:#fef3c7}
+.sb-stm{position:absolute;z-index:60;min-width:180px;max-width:calc(100vw - 8px);background:#fff;border:1px solid #c5d0dc;border-radius:10px;padding:8px;box-shadow:0 6px 18px rgba(15,23,42,.18);font-size:13px}
+.sb-stm .hd{font-size:12px;color:#475569;margin-bottom:6px}.sb-stm .bl{display:flex;flex-wrap:wrap;gap:5px}
+.sb-stm .bl button{font:inherit;font-size:13px;padding:3px 12px;border-radius:7px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;cursor:pointer}.sb-stm .bl button:hover,.sb-stm .bl button:focus{background:#225d9c;color:#fff;border-color:#225d9c}
+.sb-stm .none{font-size:12px;color:#94a3b8}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -865,7 +870,7 @@ function card(x,s){
   const naSlot=el('span');
   const d=el('div',{className:'sb-card p-'+prio(x.total),style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
     el('div',{className:'nm'},[el('span',null,[c.name,/^[ABC]$/.test(x.rank)?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),prBtn(c,x)])]),
-    el('div',{className:'mt'},[[area(c.address)||'エリア不明',c.staff||'担当未割当'].join(' ｜ ')+' ｜ ',pzEl(c,x)]),
+    el('div',{className:'mt'},[(area(c.address)||'エリア不明')+' ｜ ',staffOf(c)?staffOf(c):stAssignBtn(c),' ｜ ',pzEl(c,x)]),
     naSlot,
     el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t})),tagBtn(c,x)]),
     sel]);
@@ -1468,6 +1473,26 @@ function tagMenu(c,x,anchor){document.querySelectorAll('.sb-tgm').forEach(m=>m.r
   m.style.top=(window.scrollY+r.bottom+4)+'px';m.style.left=(window.scrollX+Math.max(4,Math.min(r.left,W-m.offsetWidth-4)))+'px';
   const off=ev=>{if(!m.contains(ev.target))close();};const esc=ev=>{if(ev.key==='Escape')close();};
   function close(){if(!m.isConnected)return;m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);}
+  setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
+/* ---------- 担当未割当のカードから、その場で担当者を付ける ---------- */
+function stAssignBtn(c){return el('button',{type:'button',className:'sb-stadd',text:'＋担当',title:'押すと担当者を選べます（選ぶとすぐシートの担当者欄に保存）','aria-label':c.name+'の担当者を付ける',
+  onclick:e=>{e.stopPropagation();e.preventDefault();stMenu(c,e.currentTarget);},onmousedown:e=>e.stopPropagation()});}
+function stList(){const hide=new Set(SB.hide||[]);
+  const src=CE.staff.length?CE.staff:(data&&Array.isArray(data.staff)&&data.staff.length?data.staff:[...new Set((data&&data.customers||[]).map(staffOf).filter(Boolean))]);
+  return [...new Set(src.map(s=>String(s||'').trim()))].filter(s=>s&&!hide.has(s)&&!NO_STAFF.test(s));}
+function stMenu(c,anchor){document.querySelectorAll('.sb-stm').forEach(m=>m.remove());
+  const close=()=>{m.remove();document.removeEventListener('mousedown',off,true);document.removeEventListener('keydown',esc,true);};
+  const pick=v=>{close();const keep=c.staff;c.staff=v;liveMine(c.key);try{fillFilters();}catch(e){}refresh();
+    google.script.run.withSuccessHandler(r=>{if(r&&r.customer)Object.assign(c,r.customer);else c.staff=v;if(CE.vals[c.key])CE.vals[c.key].staff=v;refresh();try{refreshMain(c);}catch(e){}toast(c.name+'：担当者を「'+v+'」にしました');})
+      .withFailureHandler(e=>{c.staff=keep;try{fillFilters();}catch(e2){}refresh();toast('担当者を保存できませんでした：'+(e&&e.message||e),true);})
+      .salesBoardCustEdit20261215({key:c.key,row:c.row||0,field:'staff',value:v,ifUnassigned:true,by:ceBy()});};
+  const list=stList();
+  const m=el('div',{className:'sb-stm',role:'menu','aria-label':c.name+'の担当者を選ぶ',onclick:e=>e.stopPropagation()},[el('div',{className:'hd',text:c.name+' の担当者'}),
+    el('div',{className:'bl'},list.length?list.map(s=>el('button',{type:'button',role:'menuitem',text:s,onclick:ev=>{ev.stopPropagation();pick(s);}})):[el('span',{className:'none',text:'担当者の一覧が読めませんでした。詳細パネルから入れてください'})])]);
+  document.body.append(m);const r=anchor.getBoundingClientRect(),W=document.documentElement.clientWidth;
+  m.style.top=(window.scrollY+r.bottom+4)+'px';m.style.left=(window.scrollX+Math.max(4,Math.min(r.left,W-m.offsetWidth-4)))+'px';
+  const fb=m.querySelector('button');if(fb)fb.focus();
+  const off=ev=>{if(!m.contains(ev.target))close();};const esc=ev=>{if(ev.key==='Escape'){close();anchor.focus();}};
   setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}

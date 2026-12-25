@@ -1157,6 +1157,9 @@ function salesBoardCustEdit20261215__impl_(req) {
     row = sb1215FindRow_(sh, cfg, key, row);
     if (!row) throw new Error('顧客が見つかりません');
     var cell = sh.getRange(row, f.col), before = sb1215Str_(cell.getValue());
+    if (req.ifUnassigned && f.type === 'staff' && before && !/^(?:未設定|担当者?未設定|未割当|担当未割当|未確認|不明)$/.test(before)) {
+      throw new Error('ほかの人が先に担当者を「' + before + '」にしました。再読み込みしてください');
+    }
     if ('before' in req && before !== sb1215Str_(req.before)) {
       throw new Error('ほかの人が先に「' + f.label + '」を変更しました（今：' + (before || '空欄') + '）。もう一度開いて入力してください');
     }
@@ -1241,7 +1244,7 @@ function salesBoardNaCleanup20261215(req) {
  * ===================================================================== */
 var SB1215_LIVE_KEY = 'sb1215_live_v1';
 /** 画面の版。デプロイのたびに変える → 古い画面を開いたままの人に「再読み込み」を案内する */
-var SB1215_BUILD = '20261225-1';
+var SB1215_BUILD = '20261225-2';
 function liveTouch20261215_(ev) {
   try {
     var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), got = false;
