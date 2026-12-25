@@ -37,7 +37,7 @@
 .sb-pr-A{background:#fde2e2;color:#b42318}.sb-pr-B{background:#ffedd5;color:#b45309}.sb-pr-C{background:#e0f2fe;color:#0369a1}.sb-pr-D{background:#f1f5f9;color:#64748b}
 .sb-card .rk{display:inline-block;min-width:18px;text-align:center;border-radius:4px;font-size:11px;font-weight:bold;color:#fff;margin-left:4px;padding:0 4px}
 .sb-rk-A{background:#c62828}.sb-rk-B{background:#61728a}.sb-rk-C{background:#94a3b8}
-.sb-card .mt{color:#61728a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-card .mt{color:#61728a;white-space:normal;overflow:visible;line-height:1.6}.sb-card .mt .pzw,.sb-card .mt .sb-stadd{white-space:nowrap}
 .sb-card .mt .pz{color:#203047;font-weight:600}
 .sb-card .od{color:#b5534d;font-weight:600}.sb-card .td{background:#fef3a2;color:#5b3b0c;font-weight:bold;padding:0 3px;border-radius:3px}.sb-card .soon{background:#fefbd8;color:#5b3b0c;font-weight:normal;padding:0 3px;border-radius:3px}
 .sb-card select{display:none;width:100%;margin-top:6px;font:inherit;font-size:12px;padding:4px}
@@ -876,6 +876,8 @@ function renderFcNow(allRows){
   box.replaceChildren(hd,sm,nt,bd);
 }
 /* ステージ変更：ドロップした瞬間に画面を動かし、保存は裏で（失敗したら元に戻す） */
+/* ボードの記録がまだ無い客（新しい反響など）でも、押した瞬間に画面へ反映できるよう空の記録を用意 */
+function recEnsure(c){let rec=recOf(c);if(!rec){rec={id:cid(c),key:c.key,stage:'',price:null,priceBasis:'',rank:'',tags:[],stageAt:0,fm:'',fa:null,mm:''};if(rec.id)SB.records.byId[rec.id]=rec;SB.records.byKey[c.key]=rec;}return rec;}
 function stageLocal(c,st){let rec=recOf(c),tmp=false;const snap=rec?{stage:rec.stage,stageAt:rec.stageAt}:null;
   if(!rec){rec={id:cid(c),key:c.key,stage:'',price:null,priceBasis:'',rank:'',tags:[],stageAt:0,fm:'',fa:null,mm:''};if(rec.id)SB.records.byId[rec.id]=rec;SB.records.byKey[c.key]=rec;tmp=true;}
   rec.stage=st;rec.stageAt=Date.now();SB.reRender=false;refresh();
@@ -1571,7 +1573,7 @@ function prBtn(c,x){const p=prio(x.total);
 function prMenu(c,x,anchor){document.querySelectorAll('.sb-prm').forEach(m=>m.remove());
   const cur=x.fix||'';
   const pick=v=>{m.remove();const nv=v?'固定'+v:(x.fix?'':x.rank);if(nv===x.rank)return;
-    const rec=recOf(c),keep=rec?rec.rank:null;if(rec){rec.rank=nv;refresh();}
+    const rec=recEnsure(c),keep=rec.rank;rec.rank=nv;refresh();
     saveSb(c,{rank:nv},err=>{if(err){if(rec){rec.rank=keep;refresh();}return;}toast(c.name+'：優先度を'+(v?v+'（'+PR_LABEL[v]+'）に固定しました':'自動に戻しました'));},true);};
   const m=el('div',{className:'sb-prm',role:'menu','aria-label':c.name+'の優先度を選ぶ'},[
     ...['A','B','C','D'].map(v=>el('button',{type:'button',role:'menuitem',className:'sb-pr sb-pr-'+v+(cur===v?' on':''),text:v,title:v+'：'+PR_LABEL[v],onclick:ev=>{ev.stopPropagation();pick(v);}})),
@@ -1598,7 +1600,7 @@ function pzEdit(c,x,w){const card=w.closest('.sb-card');if(card)card.draggable=f
     const t=inp.value.trim();const yen=t===''?'':Math.round(Number(t)*10000);
     if(!save||String(yen)===String(x.price==null?'':x.price)){SB.reRender=false;refresh();return;}
     if(t!==''&&!(Number(t)>=0)){toast('金額は数字（万円）で入れてください',true);SB.reRender=false;refresh();return;}
-    const rec=recOf(c),keep=rec?{price:rec.price,priceBasis:rec.priceBasis}:null;
+    const rec=recEnsure(c),keep={price:rec.price,priceBasis:rec.priceBasis};
     if(rec){rec.price=yen===''?null:yen;rec.priceBasis=yen===''?'':'手入力';}
     SB.reRender=false;refresh();
     saveSb(c,{price:yen},err=>{if(err&&rec){Object.assign(rec,keep);refresh();return;}if(!err)toast(c.name+'：金額を'+(yen===''?'消しました':man(yen)+'にしました'));},true);};
@@ -1610,7 +1612,7 @@ function tagBtn(c,x){return el('button',{type:'button',className:'sb-tagadd',tex
 function tagMenu(c,x,anchor){document.querySelectorAll('.sb-tgm').forEach(m=>m.remove());
   let cur=x.tags.slice(),timer=null;
   const all=()=>{const s=new Set(SB.settings.tags.map(t=>t.name));Object.values(SB.records.byKey||{}).forEach(r=>(r.tags||[]).forEach(t=>s.add(t)));cur.forEach(t=>s.add(t));return [...s];};
-  const push=()=>{const rec=recOf(c),keep=rec?rec.tags.slice():null;if(rec){rec.tags=cur.slice();}refresh();
+  const push=()=>{const rec=recEnsure(c),keep=rec.tags.slice();rec.tags=cur.slice();refresh();
     clearTimeout(timer);timer=setTimeout(()=>{const send=cur.slice();saveSb(c,{tags:send},err=>{if(err&&rec){rec.tags=keep;refresh();draw();}},true);},700);};
   const list=el('div',{className:'tl'});
   const draw=()=>list.replaceChildren(...all().map(t=>{const on=cur.includes(t);return el('button',{type:'button',className:'sb-tag tg'+(on?' on':''),style:'--t:'+tagColor(t),'aria-pressed':on?'true':'false',text:(on?'✓ ':'')+t,
