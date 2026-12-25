@@ -676,9 +676,11 @@ function calHits(rows){const box=g('sbCalHits'),msg=g('sbCalQMsg');if(!box)retur
 /* ---------- 営業ボード ---------- */
 function fillFilters(){
   const fs=g('sbFStaff'),ft=g('sbFTag'),cs=fs.value,ct=ft.value;
-  fs.replaceChildren(new Option('担当者：すべて',''),new Option('未割当','__none'));
-  const hide=new Set(SB.hide||[]),cs0=(data.customers||[]).map(c=>c.staff).filter(Boolean);
-  const staff=[...new Set(cs0.filter(s=>!hide.has(s)))].sort();staff.forEach(s=>fs.add(new Option(s,s)));
+  /* 担当者未設定の客もプルダウンから選べるように（件数つき。「未設定」などの文字入りも未設定として数える） */
+  const custs=data.customers||[],noneN=custs.filter(c=>!staffOf(c)).length,cnt={};custs.forEach(c=>{const v=staffOf(c);if(v)cnt[v]=(cnt[v]||0)+1;});
+  fs.replaceChildren(new Option('担当者：すべて（'+custs.length+'件）',''),new Option('担当者未設定（'+noneN+'件）','__none'));
+  const hide=new Set(SB.hide||[]),cs0=custs.map(staffOf).filter(Boolean);
+  const staff=[...new Set(cs0.filter(s=>!hide.has(s)))].sort();staff.forEach(s=>fs.add(new Option(s+'（'+cnt[s]+'件）',s)));
   const hidN=cs0.filter(s=>hide.has(s)).length;if(hidN)fs.add(new Option('退職者など（'+[...hide].join('・')+'）'+hidN+'件','__hidden'));
   ft.replaceChildren(new Option('タグ：すべて',''));SB.settings.tags.forEach(t=>ft.add(new Option(t.name,t.name)));
   fs.value=cs;ft.value=ct;
@@ -686,7 +688,9 @@ function fillFilters(){
   g('sbLegend').replaceChildren(...stages().map(s=>el('span',{style:'--c:'+s.color},[el('i'),s.name])),el('span',{className:'lg-new'},[el('i'),'受付から1週間以内（背景が黄色）']),el('span',{className:'lg-ng'},[el('s',{text:'075-000'}),' 番号に斜線＝電話番号誤り']));
 }
 function copyCalStaff(){const fs=g('sbFStaff'),cs=g('sbCalStaff');if(!fs||!cs)return;cs.replaceChildren(...[...fs.options].map(o=>new Option(o.text,o.value)));cs.value=fs.value;cs.classList.toggle('on',!!fs.value);}
-function staffOk(x){const fs=g('sbFStaff').value;return !fs||(fs==='__none'?!x.c.staff:fs==='__hidden'?(SB.hide||[]).includes(x.c.staff):x.c.staff===fs);}
+const NO_STAFF=/^(?:未設定|担当者?未設定|未割当|担当未割当|未確認|不明|なし|-|－|—)?$/;
+function staffOf(c){const v=String(c&&c.staff||'').trim();return NO_STAFF.test(v)?'':v;}
+function staffOk(x){const fs=g('sbFStaff').value,v=staffOf(x.c);return !fs||(fs==='__none'?!v:fs==='__hidden'?(SB.hide||[]).includes(v):v===fs);}
 function filtered(rows){
   const fs=g('sbFStaff').value,ft=g('sbFTag').value,fo=g('sbFOver').checked;
   return rows.filter(x=>matchQ(x.c)&&staffOk(x)&&(!ft||x.tags.includes(ft))&&(!fo||(x.diff!=null&&x.diff<0&&x.stage!=='見送り')));
@@ -933,7 +937,7 @@ function renderCal(){
   const dated=rows.filter(x=>x.nextDay!=null&&!(x.stage==='見送り'&&x.diff<0));
   const over=dated.filter(x=>x.diff<0&&x.stage!=='見送り').sort((a,b)=>a.nextDay-b.nextDay);
   g('sbOverdue').replaceChildren(el('h3',{text:'期限切れ '+over.length+'件'}),...(over.length?over.map(x=>chip(x,x.c.name+' '+dayStr(x.nextDay).slice(5))):[el('span',{className:'sb-sub',text:'期限切れはありません'})]));
-  g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'未割当':fsv==='__hidden'?'退職者など':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
+  g('sbCalCount').textContent=(fsv?'【'+(fsv==='__none'?'担当者未設定':fsv==='__hidden'?'退職者など':fsv)+'】':'')+'次回対応日あり '+dated.length+'件（期限切れ '+over.length+'件は上に表示。見送りの期限切れは除く）／ 顧客一覧 '+rows.length+'件';
   const byDay={};dated.forEach(x=>(byDay[x.nextDay]||(byDay[x.nextDay]=[])).push(x));
   Object.values(byDay).forEach(l=>l.sort((a,b)=>b.total-a.total));
   const cal=g('sbCal');cal.replaceChildren();cal.classList.toggle('sb-week',SB.cal.mode==='week');
