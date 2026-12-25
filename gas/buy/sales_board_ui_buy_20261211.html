@@ -870,6 +870,7 @@ function card(x,s){
   const naSlot=el('span');
   const d=el('div',{className:'sb-card p-'+prio(x.total),style:'--c:'+s.color,draggable:true,title:'押すと右側に詳細を表示',onclick:()=>openDrawer(c.key)},[
     el('div',{className:'nm'},[el('span',null,[c.name,/^[ABC]$/.test(x.rank)?el('span',{className:'rk sb-rk-'+x.rank,text:x.rank}):null]),el('span',{className:'r'},[telBtn(c),qrBtn(c,'＋ログ更新'),prBtn(c,x)])]),
+    c.phone?el('div',{className:'ph'},['📞 ',phoneEl(c)]):null,
     el('div',{className:'mt'},[(area(c.address)||'エリア不明')+' ｜ ',staffOf(c)?staffOf(c):stAssignBtn(c),' ｜ ',pzEl(c,x)]),
     naSlot,
     el('div',{className:'sb-tags'},[showMedia(c)?el('span',{className:'sb-media',text:c.media}):null,fcChip(x),mmChip(x),...x.tags.map(t=>el('span',{className:'sb-tag',style:'--t:'+tagColor(t),text:t})),tagBtn(c,x)]),
