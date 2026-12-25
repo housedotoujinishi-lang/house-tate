@@ -329,6 +329,13 @@ button.sb-pr.fix{box-shadow:inset 0 0 0 1.5px currentColor}button.sb-pr.fix::aft
 .sb-stm .hd{font-size:12px;color:#475569;margin-bottom:6px}.sb-stm .bl{display:flex;flex-wrap:wrap;gap:5px}
 .sb-stm .bl button{font:inherit;font-size:13px;padding:3px 12px;border-radius:7px;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a8a;cursor:pointer}.sb-stm .bl button:hover,.sb-stm .bl button:focus{background:#225d9c;color:#fff;border-color:#225d9c}
 .sb-stm .none{font-size:12px;color:#94a3b8}
+html,body{overscroll-behavior-x:none}
+.sb-board{overscroll-behavior-x:contain}.sb-board.grab{cursor:grabbing;user-select:none}
+.sb-bnav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;background:rgba(246,248,251,.96);padding:5px 2px;margin:4px 0 6px;border-bottom:1px solid #e2e8f0;backdrop-filter:blur(2px)}
+.sb-bnav .ar{font:inherit;font-size:13px;width:32px;height:28px;border-radius:8px;border:1px solid #c5d0dc;background:#fff;color:#203047;cursor:pointer;flex:none}.sb-bnav .ar:hover{background:#eef4ff}.sb-bnav .ar:disabled{opacity:.35;cursor:default}
+.sb-bnav .ch{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}.sb-bnav .ch::-webkit-scrollbar{display:none}
+.sb-bnav .cj{font:inherit;font-size:12px;white-space:nowrap;padding:3px 9px;border-radius:999px;border:1px solid #d5dde7;border-left:4px solid var(--c);background:#fff;color:#475569;cursor:pointer;flex:none}
+.sb-bnav .cj.on{background:#eef4ff;color:#203047;border-color:#93c5fd;border-left-color:var(--c);font-weight:700}
 .sb-goal h3{font-size:18px;margin:18px 0 6px;color:#203047}
 .sb-goal .wrap{overflow-x:auto;margin-bottom:6px;-webkit-overflow-scrolling:touch}
 .sb-goal table{border-collapse:collapse;background:#fff;font-size:15.5px;min-width:100%}
@@ -741,7 +748,7 @@ function renderBoard(){
   const staffMap={};fcL.forEach(x=>{const k=x.c.staff||'未割当';staffMap[k]=Math.round(((staffMap[k]||0)+x.fa)*10)/10;});
   g('sbSub').replaceChildren(el('div',null,[el('b',{text:'売上見込（ステージ別） '}),...(byStage.length?byStage:[el('span',{text:'まだ入力がありません'})])]),el('div',null,[el('b',{text:'売上見込（担当者別） '}),...Object.keys(staffMap).sort((a,b)=>staffMap[b]-staffMap[a]).map(k=>el('span',{text:k+' '+manV(staffMap[k])}))]));
   g('sbCount').textContent='表示 '+rows.length+'件 ／ 顧客一覧 '+allRows.length+'件';
-  const board=g('sbBoard');board.replaceChildren();
+  const board=g('sbBoard'),keepX=board.scrollLeft;board.replaceChildren();
   stages().forEach(s=>{
     const list=rows.filter(x=>x.stage===s.name).sort((a,b)=>b.total-a.total||(a.nextDay??1e9)-(b.nextDay??1e9));
     const fl=list.filter(x=>x.fa>0),amt=fcSum(fl);
@@ -755,6 +762,7 @@ function renderBoard(){
     if(list.length>limit)col.append(el('button',{type:'button',className:'sb-more',text:'残り'+(list.length-limit)+'件を表示',onclick:()=>{SB.showAll[s.name]=true;renderBoard();}}));
     board.append(col);
   });
+  board.scrollLeft=keepX;boardNav();
 }
 /* ---------- 見込み月・見込み額をその場で入力（営業ボードのカード・今月の見込み客から） ---------- */
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number),t=y*12+m-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');}
@@ -1649,6 +1657,29 @@ function stMenu(c,anchor){document.querySelectorAll('.sb-stm').forEach(m=>m.remo
   const fb=m.querySelector('button');if(fb)fb.focus();
   const off=ev=>{if(!m.contains(ev.target))close();};const esc=ev=>{if(ev.key==='Escape'){close();anchor.focus();}};
   setTimeout(()=>{document.addEventListener('mousedown',off,true);document.addEventListener('keydown',esc,true);},0);}
+/* ---------- 営業ボードの左右移動（スワイプで前のページに戻らない・列へ滑らかに移動） ---------- */
+function boardNav(){const board=g('sbBoard');if(!board)return;
+  let nav=g('sbBoardNav');
+  if(!nav){nav=el('div',{id:'sbBoardNav',className:'sb-bnav',role:'toolbar','aria-label':'営業ボードの列へ移動'});board.before(nav);
+    board.addEventListener('scroll',()=>{clearTimeout(board.__navT);board.__navT=setTimeout(boardNavMark,60);},{passive:true});
+    /* カード以外の余白をつかんで左右にドラッグ */
+    board.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('.sb-card,button,select,input,textarea,a,label,.sb-more'))return;
+      const x0=e.clientX,s0=board.scrollLeft;let moved=false;board.classList.add('grab');
+      const mv=ev=>{const dx=ev.clientX-x0;if(Math.abs(dx)>3)moved=true;board.scrollLeft=s0-dx;ev.preventDefault();};
+      const up=()=>{board.classList.remove('grab');document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);};
+      document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);e.preventDefault();});}
+  const cols=[...board.querySelectorAll('.sb-col')];
+  const go=dx=>board.scrollBy({left:dx,behavior:'smooth'});
+  nav.replaceChildren(el('button',{type:'button',className:'ar',text:'◀',title:'左へ','aria-label':'ボードを左へ',onclick:()=>go(-Math.max(260,board.clientWidth*.8))}),
+    el('div',{className:'ch'},cols.map(c=>{const h=c.querySelector('h3 span');return el('button',{type:'button',className:'cj',style:'--c:'+(c.style.getPropertyValue('--c')||'#94a3b8'),text:h?h.textContent:c.dataset.stage,title:'「'+c.dataset.stage+'」の列へ移動',
+      onclick:()=>board.scrollTo({left:Math.max(0,c.offsetLeft-board.offsetLeft-8),behavior:'smooth'})});})),
+    el('button',{type:'button',className:'ar',text:'▶',title:'右へ','aria-label':'ボードを右へ',onclick:()=>go(Math.max(260,board.clientWidth*.8))}));
+  boardNavMark();}
+function boardNavMark(){const board=g('sbBoard'),nav=g('sbBoardNav');if(!board||!nav)return;const L=board.scrollLeft,R=L+board.clientWidth,bl=board.offsetLeft;
+  const cols=[...board.querySelectorAll('.sb-col')],bs=nav.querySelectorAll('.cj');
+  cols.forEach((c,i)=>{const a=c.offsetLeft-bl,b=a+c.offsetWidth;if(bs[i])bs[i].classList.toggle('on',b>L+20&&a<R-20);});
+  const on=nav.querySelector('.cj.on'),ch=nav.querySelector('.ch');if(on&&ch){const want=on.offsetLeft-ch.offsetLeft-40;if(Math.abs(ch.scrollLeft-want)>30)ch.scrollTo({left:Math.max(0,want),behavior:'smooth'});}
+  const ar=nav.querySelectorAll('.ar');if(ar[0])ar[0].disabled=L<=2;if(ar[1])ar[1].disabled=R>=board.scrollWidth-2;}
 /* ---------- 右からの詳細パネル ---------- */
 function openDrawer(key){const c=(data&&data.customers||[]).find(v=>v.key===key);if(!c)return;if(SB.drawerKey!==key)CE.open=null;SB.drawerKey=key;try{ceRead(c,e=>{if(!e&&SB.drawerKey===c.key&&!CE.open)renderDrawer();});}catch(e){console.error(e);}syncUrl();const b=g('sbDrawerBody');if(b){b.dataset.key='';b.dataset.dirty='';}buildRecord(c);renderDrawer();g('sbDrawer').classList.add('open');g('sbDrawerBg').classList.add('open');g('sbDrawer').setAttribute('aria-hidden','false');setTimeout(()=>{const x=g('sbDrawerClose');if(x)x.focus();},50);}
 function closeDrawer(){const had=SB.drawerKey;SB.drawerKey=null;if(had)syncUrl();const d=g('sbDrawer');if(!d)return;d.classList.remove('open');g('sbDrawerBg').classList.remove('open');d.setAttribute('aria-hidden','true');}
